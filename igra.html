@@ -52,8 +52,12 @@ input[type=number]{width:80px;padding:6px;font-size:16px;margin-right:6px}
 .net{background:#1e2a1a;border:1px solid #4a6a3a;border-radius:5px;padding:5px 8px;margin-bottom:6px;font-size:12px}.wait{font-size:16px}
 input{font:inherit;padding:6px;background:#211a10;color:#f0e2c0;border:1px solid #7a6440;border-radius:4px}
 select{font:inherit;padding:4px;background:#2a2114;color:#f0e2c0;border:1px solid #7a6440}
+#trk{position:absolute;left:8px;bottom:8px;background:rgba(14,12,9,.88);border:1px solid #8a6a2e;border-radius:8px;padding:6px 8px;color:#eadcb6;font:12px/1.25 system-ui,sans-serif;max-height:60%;overflow:auto;z-index:5}
+#trk table{border-collapse:collapse} #trk th{font-weight:600;color:#e8c46a;padding:2px 6px;text-align:left;white-space:nowrap} #trk td{padding:1px 6px;white-space:nowrap} #trk td.n{color:#9d8a63;text-align:right;padding-right:2px}
+#trk tr.top td{color:#ffe08a;font-weight:600} #trk .d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;border:1px solid #000;vertical-align:0}
+#trk .hd{cursor:pointer;font-weight:700;color:#e8c46a;margin-bottom:3px} #trk.min table{display:none}
 </style></head><body>
-<div id="app"><div id="mapw"><div id="top"></div><a href="index.html" style="position:absolute;right:8px;top:8px;z-index:3;color:#e9c98a;background:rgba(15,12,8,.85);border:1px solid #6b5a3a;border-radius:6px;padding:5px 10px;font-size:13px;text-decoration:none">Карта</a>
+<div id="app"><div id="mapw"><div id="trk" style="display:none"></div><div id="top"></div><a href="index.html" style="position:absolute;right:8px;top:8px;z-index:3;color:#e9c98a;background:rgba(15,12,8,.85);border:1px solid #6b5a3a;border-radius:6px;padding:5px 10px;font-size:13px;text-decoration:none">Карта</a>
 <svg id="map" viewBox="0 660 5120 3436" preserveAspectRatio="xMidYMid meet"><g id="cam"><image href="map.jpg" x="0" y="660" width="5120" height="3436"/><g id="terr"></g><g id="units"></g></g></svg></div>
 <div id="panel"></div></div><div id="gate"></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -156,7 +160,11 @@ const FACTIONS = {
  'Люди Востока': {c:'#d26a2a', home:'Харад'},
  'Хоббиты':      {c:'#9bbf4a', home:'Шир'},
 };
-const HIST_ORDER = ['Гондор','Рохан','Гномы','Имладрис','Лотлориэн','Лихолесье','Мордор','Изенгард','Мглистые горы','Арнор','Ангмар','Люди Востока','Хоббиты'];
+const TRACK_START = {
+ arken:['Гномы','Люди Востока','Рохан','Имладрис','Арнор','Гондор','Лотлориэн','Ангмар','Лихолесье','Изенгард','Мглистые горы','Хоббиты','Мордор'],
+ palantir:['Имладрис','Лотлориэн','Лихолесье','Арнор','Гондор','Рохан','Хоббиты','Люди Востока','Гномы','Ангмар','Мглистые горы','Мордор','Изенгард'],
+ ring:['Гондор','Рохан','Арнор','Лихолесье','Лотлориэн','Имладрис','Ангмар','Гномы','Люди Востока','Изенгард','Мордор','Мглистые горы','Хоббиты']};
+const HIST_ORDER = TRACK_START.arken;
 
 // Карты героев: [имя, сила, мечи, щиты, текст]
 const HEROES = {
@@ -195,8 +203,8 @@ function newGame(fnames){
   const players=fnames.map(f=>({f, coins:3, hand:HEROES[f].map((_,i)=>i), discard:[], alive:true, home:T(FACTIONS[f].home)}));
   const units=Array(N).fill(null).map(()=>[]), owner=Array(N).fill(-1), bld=Array(N).fill(null).map(()=>({}));
   players.forEach((p,pi)=>{ units[p.home]=['п']; owner[p.home]=pi; });
-  const hist=[...players.keys()].sort((a,b)=>HIST_ORDER.indexOf(players[a].f)-HIST_ORDER.indexOf(players[b].f));
-  G={players,units,owner,bld,orders:Array(N).fill(null),round:1,phase:'build',arken:[...hist],palantir:[...hist],ring:[...hist],
+  const ord=k=>[...players.keys()].sort((a,b)=>TRACK_START[k].indexOf(players[a].f)-TRACK_START[k].indexOf(players[b].f));
+  G={players,units,owner,bld,orders:Array(N).fill(null),round:1,phase:'build',arken:ord('arken'),palantir:ord('palantir'),ring:ord('ring'),
      ringUsed:false,idx:0,log:['Игра началась. Раунд 1.'],battle:null,sel:null,winner:null,gate:null,cur:null};
   startPlan();
 }
@@ -587,7 +595,16 @@ const LIGHT=['#ffffff','#e6c23a','#8fb3d9','#c8892b'];
 
 function viewer(){ return NET.on?myIndex():G.cur; }
 function renderAny(){ render(); }
+function renderTracks(){
+  const el=document.getElementById('trk'); if(!el) return;
+  if(!G||!G.arken){ el.style.display='none'; return; }
+  const cols=[['Аркенстон',G.arken],['Палантир',G.palantir],['Кольцо',G.ring]].map(([n,l])=>[n,l.filter(i=>P(i).alive)]);
+  const rows=Math.max(...cols.map(c=>c[1].length)); let h='<div class="hd" onclick="this.parentNode.classList.toggle(\'min\')">Треки ▾</div><table><tr><th></th>'+cols.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr>';
+  for(let r=0;r<rows;r++){ h+=`<tr class="${r===0?'top':''}"><td class="n">${r+1}</td>`+cols.map(c=>{ const pi=c[1][r]; return pi==null?'<td></td>':`<td><span class="d" style="background:${fc(pi)}"></span>${esc(P(pi).f)}</td>`; }).join('')+'</tr>'; }
+  el.innerHTML=h+'</table>'; el.style.display='block';
+}
 function render(){
+  renderTracks();
   if(G&&NET.on&&G.gate&&G.gate.pi===myIndex()){ G.gate=null; focus=null; }
   if(G){ save(); if(NET.on){ const s0=JSON.stringify(G); if(s0!==NET.last){ G.v=(G.v||0)+1; save(); netPushState(); } } }
   for(let t=0;t<N;t++){ const o=G?G.owner[t]:-1, p=paths[t];
