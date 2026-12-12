@@ -987,7 +987,8 @@ function renderPanel(){
 }
 let ET=null, psTab=null;
 function fitTray(){ const R=document.documentElement; R.style.removeProperty('--th'); if(!G) return;
-  requestAnimationFrame(()=>{ const need=panel.scrollHeight+2, have=panel.clientHeight; if(need<=have) return;
+  requestAnimationFrame(()=>{ const have=panel.offsetHeight; panel.style.height='auto'; const need=Math.max(panel.offsetHeight,panel.scrollHeight)+2; panel.style.height='';
+    if(need<=have && panel.scrollWidth<=panel.clientWidth+2) return;
     const mob=innerWidth<=760, max=innerHeight*(mob?0.62:0.5); R.style.setProperty('--th',Math.min(need,max)+'px'); }); }
 addEventListener('resize',()=>{ if(G) fitTray(); });
 const rbtn=(k,t,js)=>`<span class="rbt" title="${t}" onclick="${js}"><img src="ui/b_${k}.png" alt="${t}"><img class="h" src="ui/b_${k}${k==='key'?'_h':'_h'}.png" alt=""><em>${t}</em></span>`;
