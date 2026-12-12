@@ -453,6 +453,10 @@ body.nogame #panel h3{text-align:center;background:none}
 #pal .coin{left:162px!important;top:80px!important;width:96px!important;height:132px!important}
 #pal .coin b{font-size:26px}
 #pal .coin small,#pal .coin i{margin-top:2px}
+
+/* подпись кнопки у палантира — над кнопкой, поверх соседних */
+#rb .rbt:hover{z-index:5}
+#rb .rbt em{top:auto!important;bottom:calc(100% + 6px);border:1px solid rgba(232,196,106,.5);border-radius:6px;padding:3px 8px!important;z-index:5}
 </style><link rel="preload" as="image" href="map.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/coin.png"><link rel="preload" as="image" href="ui/decree.svg"><link rel="preload" as="image" href="ui/t_ark.png"><link rel="preload" as="image" href="ui/t_pal.png"><link rel="preload" as="image" href="ui/t_ring.png"><link rel="preload" as="image" href="ui/b_key.png"><link rel="preload" as="image" href="ui/b_flag.png"><link rel="preload" as="image" href="ui/b_wflag.png"><link rel="preload" as="image" href="ui/b_players.png"><link rel="preload" as="image" href="ui/b_new.png"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -1222,7 +1226,7 @@ function fitTray(){ const R=document.documentElement; R.style.removeProperty('--
     if(need<=have && panel.scrollWidth<=panel.clientWidth+2) return;
     const mob=innerWidth<=760, max=mob?Math.max(innerHeight*0.55,innerHeight-200):Math.max(innerHeight*0.38,280); R.style.setProperty('--th',Math.min(need,max)+'px'); }); }
 addEventListener('resize',()=>{ if(G) fitTray(); });
-const rbtn=(k,t,js)=>`<span class="rbt" title="${t}" onclick="${js}"><img src="ui/b_${k}.png" alt="${t}"><img class="h" src="ui/b_${k}_h.png" alt=""><em>${t}</em></span>`;
+const rbtn=(k,t,js)=>`<span class="rbt" onclick="${js}"><img src="ui/b_${k}.png" alt="${t}"><img class="h" src="ui/b_${k}_h.png" alt=""><em>${t}</em></span>`;
 function askSurrender(){ const pi=NET.on?myIndex():G.cur; if(pi==null||!P(pi).alive){ alert('Сейчас некому сдаваться'); return; }
   ask(`${P(pi).f}: сдаться? Все ваши войска и постройки исчезнут, земли станут ничьими, вы выбываете из игры.`,()=>{ msg=surrender(pi)||''; focus=null; render(); }); }
 function psBody(){
