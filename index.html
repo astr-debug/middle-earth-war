@@ -163,10 +163,7 @@ select{max-width:100%}
 select option{background:#1d140a;color:#ffe7a3}
 #map{cursor:grab}#map.drag,#map.drag *{cursor:grabbing!important}
 /* нижняя панель: две колонки, без прокрутки */
-@media (min-width:761px){
- body:not(.nogame) #panel{columns:2 360px;column-gap:34px;column-fill:balance}
- body:not(.nogame) #panel h3{column-span:all}
-}
+#panel{overflow-x:hidden!important;overflow-y:auto}
 #panel .ti,#panel .ob,#panel .ml,#panel p,#panel .net,#panel .msg,#panel label.ck{break-inside:avoid}
 #panel .ti{margin:4px 0;padding:7px 12px}
 #panel p{margin:4px 0}
@@ -181,6 +178,7 @@ select option{background:#1d140a;color:#ffe7a3}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
 #pal .coin i.dc{font-size:14px;margin-top:2px}
 #pal .coin i.dc img.cnic{width:28px;height:auto;vertical-align:-3px}
+@media (max-height:740px){ body.nogame #panel{max-height:98vh!important;padding:12px 26px!important} body.nogame #panel h3{font-size:16px;margin:2px 0!important} .mtitle{margin:0 0 2px} #panel #jc{padding:3px 8px} body.nogame #panel button{padding:5px 14px} .fs{margin:4px 0 6px} .mtitle img{width:30px;height:30px} .mtitle span{font-size:24px} body.nogame #panel p{font-size:14px} .fs .ck{padding:4px 10px} .sep{margin:6px 0 2px} }
 /* стартовое меню */
 body.nogame #panel{left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(780px,94vw);height:auto;max-height:90vh;border-image:url(ui/battle_frame.png) 60 60 60 60 fill/30px stretch;padding:28px 40px 30px;text-align:center}
 body.nogame #top{display:none!important}body.govr #panel,body.govr #rb,body.govr #pal{visibility:hidden}body.nogame #mapw{bottom:0}body.nogame #mapw svg{filter:brightness(.55)}
@@ -989,7 +987,7 @@ let ET=null, psTab=null;
 function fitTray(){ const R=document.documentElement; R.style.removeProperty('--th'); if(!G) return;
   requestAnimationFrame(()=>{ const have=panel.offsetHeight; panel.style.height='auto'; const need=Math.max(panel.offsetHeight,panel.scrollHeight)+2; panel.style.height='';
     if(need<=have && panel.scrollWidth<=panel.clientWidth+2) return;
-    const mob=innerWidth<=760, max=innerHeight*(mob?0.62:0.5); R.style.setProperty('--th',Math.min(need,max)+'px'); }); }
+    const mob=innerWidth<=760, max=Math.max(innerHeight*(mob?0.62:0.6),innerHeight-(mob?170:220)); R.style.setProperty('--th',Math.min(need,max)+'px'); }); }
 addEventListener('resize',()=>{ if(G) fitTray(); });
 const rbtn=(k,t,js)=>`<span class="rbt" title="${t}" onclick="${js}"><img src="ui/b_${k}.png" alt="${t}"><img class="h" src="ui/b_${k}${k==='key'?'_h':'_h'}.png" alt=""><em>${t}</em></span>`;
 function askSurrender(){ const pi=NET.on?myIndex():G.cur; if(pi==null||!P(pi).alive){ alert('Сейчас некому сдаваться'); return; }
