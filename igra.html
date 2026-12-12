@@ -121,6 +121,11 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--gold);font-family:Cinze
 #trk .tcell img{width:30px;height:30px;filter:drop-shadow(0 0 2px #000)}
 #trk .tcell i{position:absolute;right:-3px;bottom:-3px;font-style:normal;font-family:Cinzel,serif;font-size:10px;color:#ffe7a3;text-shadow:0 0 2px #000,0 0 2px #000}
 #trk .tcell.first img{filter:drop-shadow(0 0 6px #ffd56e)}
+img.cnic{width:1.05em;height:1.1em;vertical-align:-0.18em;margin-left:2px;filter:drop-shadow(0 1px 1px #000)}
+#pal .coin i img.cnic{width:20px;height:21px}
+.ringbtn{text-align:center;margin:2px 0 6px}
+.ringbtn button{display:inline-flex;align-items:center;gap:8px;font-size:15px;padding:6px 20px 6px 8px;border-image-source:url(ui/btn_orange.png);color:#2a1608;text-shadow:0 1px 0 rgba(255,235,180,.6)}
+.ringbtn img{width:34px;height:34px}.ringbtn small{color:#4a2a0a;font-size:12px}
 /* --- таблица боя --- */
 .bt{width:100%;border-collapse:collapse;margin:8px 0;font-size:16px}
 .bt td,.bt th{border-bottom:1px solid rgba(232,196,106,.2);padding:4px;text-align:center}.bt td:first-child{text-align:left;color:var(--dim)}
@@ -838,7 +843,7 @@ function render(){
   renderPanel(); renderBattle(); renderResult();
 }
 function playersBox(){
-  return `<div class="pl"><div class="pr hd"><span></span><span>Фракция</span><span>🪙</span><span>Терр.</span><span title="Аркенстон / Палантир / Кольцо">А/П/К</span></div>`+G.arken.map(pi=>{ const p=P(pi); return `<div class="pr ${p.alive?'':'dead'}">${crest(pi)}<b>${esc(p.f)}</b><span>${(NET.on?pi===myIndex():pi===G.cur)?p.coins:'?'}</span><span>${terrCount(pi)}</span><span>${G.arken.indexOf(pi)+1}/${G.palantir.indexOf(pi)+1}/${G.ring.indexOf(pi)+1}</span></div>`; }).join('')+`</div>`;
+  return `<div class="pl"><div class="pr hd"><span></span><span>Фракция</span><span><img class="cnic" src="ui/coin.png" alt="монет"></span><span>Терр.</span><span title="Аркенстон / Палантир / Кольцо">А/П/К</span></div>`+G.arken.map(pi=>{ const p=P(pi); return `<div class="pr ${p.alive?'':'dead'}">${crest(pi)}<b>${esc(p.f)}</b><span>${(NET.on?pi===myIndex():pi===G.cur)?p.coins:'?'}</span><span>${terrCount(pi)}</span><span>${G.arken.indexOf(pi)+1}/${G.palantir.indexOf(pi)+1}/${G.ring.indexOf(pi)+1}</span></div>`; }).join('')+`</div>`;
 }
 function terrInfo(t){ if(t==null) return ''; const o=G.owner[t], b=G.bld[t];
   const bl=[CASTLE.has(t)?'замок':'',b.fort?'крепость':'',b.mine?'рудник':'',b.barracks?'казарма':''].filter(Boolean).join(', ');
@@ -858,13 +863,13 @@ function renderPanel(){
     h+=`<h3>Владычество</h3><p>Монет: <b>${P(pi).coins}</b>. Указов: <b>${decreeLimit(pi)-(G.decrees||0)}</b> из ${decreeLimit(pi)}. Выберите свою территорию на карте.</p>`;
     if(focus!=null&&G.owner[focus]===pi){ const t=focus, rec=canRecruitAt(t), w=hasWalls(t), b=G.bld[t];
       h+=terrInfo(t)+`<div class="ob">`+
-      btn('Пехота — 1🪙',`act(${t},'п')`,!rec)+btn('Осадное орудие — 1🪙',`act(${t},'о')`,!rec)+
-      btn('Пехота → кавалерия — 1🪙',`act(${t},'up_к')`,!rec)+btn('Кавалерия → стражи — 1🪙',`act(${t},'up_э')`,!rec)+
-      btn('Рудник — 1🪙',`act(${t},'mine')`,w||b.mine)+btn('Казарма — 1🪙',`act(${t},'barracks')`,w||b.barracks)+
-      btn('Крепость — 3🪙',`act(${t},'fort')`,CASTLE.has(t)||b.fort||hasFort(pi))+(b.fort?btn('Разрушить крепость',`if(confirm('Разрушить крепость?'))act(${t},'destroyFort')`):'')+`</div>`+(G.units[t].length?`<div class="ob">`+[...new Set(G.units[t])].map(x=>btn('Распустить: '+UNIT[x].name.toLowerCase(),`act(${t},'disband_${x}')`)).join('')+`</div>`:'');
+      btn('Пехота — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'п')`,!rec)+btn('Осадное орудие — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'о')`,!rec)+
+      btn('Пехота → кавалерия — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'up_к')`,!rec)+btn('Кавалерия → стражи — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'up_э')`,!rec)+
+      btn('Рудник — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'mine')`,w||b.mine)+btn('Казарма — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'barracks')`,w||b.barracks)+
+      btn('Крепость — 3<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'fort')`,CASTLE.has(t)||b.fort||hasFort(pi))+(b.fort?btn('Разрушить крепость',`if(confirm('Разрушить крепость?'))act(${t},'destroyFort')`):'')+`</div>`+(G.units[t].length?`<div class="ob">`+[...new Set(G.units[t])].map(x=>btn('Распустить: '+UNIT[x].name.toLowerCase(),`act(${t},'disband_${x}')`)).join('')+`</div>`:'');
       if(!rec) h+=`<p><small>Нанимать и улучшать войска можно в замке, крепости или там, где есть казарма.</small></p>`;
     } else if(focus!=null) h+=terrInfo(focus);
-    h+=`<p><small>Лимиты: пехота ${count(pi,'п')}/7, кавалерия ${count(pi,'к')}/5, стражи ${count(pi,'э')}/1, осадные ${count(pi,'о')}/3, крепость ${hasFort(pi)?1:0}/1. Доход в начале раунда: ${income(pi)}🪙.</small></p>`; ET={label:'Готово',js:'buildDone();focus=null;render()'};
+    h+=`<p><small>Лимиты: пехота ${count(pi,'п')}/7, кавалерия ${count(pi,'к')}/5, стражи ${count(pi,'э')}/1, осадные ${count(pi,'о')}/3, крепость ${hasFort(pi)?1:0}/1. Доход в начале раунда: ${income(pi)}<img class="cnic" src="ui/coin.png" alt="монет">.</small></p>`; ET={label:'Готово',js:'buildDone();focus=null;render()'};
   }
   else if(G.phase==='plan'||G.phase==='palantir'){
     const used=usedOrders(pi);
@@ -914,7 +919,7 @@ function renderHud(){
   if(psTab&&ttl){ pw.style.display='flex'; pw.innerHTML=`<div class="pwb"><h3>${ttl}</h3>${btn('Закрыть',"psTab=null;renderHud()",false,'x')}<div class="pwc">${psBody()}</div></div>`; } else pw.style.display='none';
   renderTrackStrip();
   const me=NET.on?myIndex():G.cur, cur=G.cur;
-  pal.innerHTML=`<div class="globe">${cur!=null&&G.phase!=='over'?`<img src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>ходит</small>`:''}</div><div class="coin"><small>Раунд</small><b>${G.round}</b><small>${ph}</small>${me!=null?`<i>${P(me).coins} 🪙</i>`:''}</div>`;
+  pal.innerHTML=`<div class="globe">${cur!=null&&G.phase!=='over'?`<img src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>ходит</small>`:''}</div><div class="coin"><small>Раунд</small><b>${G.round}</b><small>${ph}</small>${me!=null?`<i>${P(me).coins} <img class="cnic" src="ui/coin.png" alt="монет"></i>`:''}</div>`;
   document.getElementById('rb').innerHTML=rbtn('key','Правила',"psTab=psTab==='rules'?null:'rules';renderHud()")+rbtn('flag','Журнал',"psTab=psTab==='log'?null:'log';renderHud()")+rbtn('wflag','Сдаться','askSurrender()')+rbtn('players','Игроки',"psTab=psTab==='players'?null:'players';renderHud()")+rbtn('new','Новая игра',"if(confirm(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.'))resetGame()");
   if(ET){ et.style.display=''; et.innerHTML=`<button onclick="${ET.js}">${ET.label}</button>`; } else et.style.display='none';
 }
@@ -977,12 +982,12 @@ function battlePanel(ro,noHead){
     if(a.kind==='thranduil'){ const used=usedOrders(pi); h+=`<div class="ob">`+Object.keys(ORD).filter(k=>!used.has(k)).map(k=>btn(ORD[k].label,`answer('${k}');render()`)).join('')+skip+`</div>`; }
     if(a.kind==='malbeth'||a.kind==='grobok') h+=`<div class="ob">`+a.opts.map(t=>btn(esc(D.names[t])+(a.kind==='malbeth'?' · '+ORD[G.orders[t].k].label:''),`answer(${t});render()`)).join('')+skip+`</div>`;
     if(a.kind==='golf') h+=`<div class="ob">`+sideUnits(a.side).map((u,i)=>btn('Уничтожить: '+UNIT[u].name,`answer(${i});render()`)).join('')+skip+`</div>`;
-    if(a.kind==='alatar') h+=sideUnits(a.side).map((u,i)=>`<label class="ck"><input type="checkbox" class="av" value="${i}">${UNIT[u].name} (+${UNIT[u].str}🪙)</label>`).join('')+btn('Уничтожить выбранных',"answer([...document.querySelectorAll('.av:checked')].map(x=>+x.value));render()",false,'main')+skip;
+    if(a.kind==='alatar') h+=sideUnits(a.side).map((u,i)=>`<label class="ck"><input type="checkbox" class="av" value="${i}">${UNIT[u].name} (+${UNIT[u].str}<img class="cnic" src="ui/coin.png" alt="монет">)</label>`).join('')+btn('Уничтожить выбранных',"answer([...document.querySelectorAll('.av:checked')].map(x=>+x.value));render()",false,'main')+skip;
     if(a.kind==='bilbo') h+=`<div class="ob">`+btn('Аркенстон',"answer('arken');render()")+btn('Палантир',"answer('palantir');render()")+btn('Кольцо',"answer('ring');render()")+`</div>`;
     if(a.kind==='supreq') h+=`<div class="ob">`+a.opts.map(t=>btn(esc(D.names[t])+' ('+esc(P(G.owner[t]).f)+')',`answer(${t});render()`)).join('')+skip+`</div>`;
     if(a.kind==='consent') h+=`<div class="ob">`+btn('Да, поддержать',"answer(true);render()",false,'main')+btn('Нет','answer(false);render()')+`</div>`;
     if(a.kind==='coins'||a.kind==='gulmatar') h+=`<input id="numv" type="number" min="0" value="0">`+btn('Готово',"answer(+document.getElementById('numv').value);render()",false,'main');
-    if(a.kind==='saleme') h+=`<div class="ob">`+a.opts.map(([u,i])=>btn(UNIT[u].name+' — '+UNIT[u].str+'🪙',`answer(${i});render()`)).join('')+skip+`</div>`;
+    if(a.kind==='saleme') h+=`<div class="ob">`+a.opts.map(([u,i])=>btn(UNIT[u].name+' — '+UNIT[u].str+'<img class="cnic" src="ui/coin.png" alt="монет">',`answer(${i});render()`)).join('')+skip+`</div>`;
     return h; }
   if(b.stage==='kill'){ const L=b.res.L, list=sideUnits(L); return head+`<h4>Выберите ${b.ask.n} своих отряд(а), которые погибнут</h4>`+list.map((u,i)=>`<label class="ck"><input type="checkbox" class="kv" value="${i}">${UNIT[u].name}</label>`).join('')+btn('Уничтожить',`const v=[...document.querySelectorAll('.kv:checked')].map(x=>+x.value); if(v.length!==${b.ask.n}){alert('Выберите ровно ${b.ask.n}');} else {killAnswer(v);render();}`,false,'main'); }
   if(b.stage==='retreat'){ const a=b.ask;
@@ -996,13 +1001,12 @@ function battlePanel(ro,noHead){
   const r=battleCalc(), fA=P(b.att).f, fD=P(b.def).f;
   const row=(l,a,d)=>`<tr><td>${l}</td><td>${a}</td><td>${d}</td></tr>`;
   const rt=G.ring.find(i=>P(i).alive); const canRing=!G.ringUsed&&!b.ring&&(rt===b.att||rt===b.def)&&(!NET.on||me===rt);
-  return head+`<table class="bt"><tr><th></th><th style="color:${fc(b.att)}">${esc(fA)}</th><th style="color:${fc(b.def)}">${esc(fD)}</th></tr>
+  return head+(canRing?`<div class="ringbtn"><button onclick="G.battle.ring='${rt===b.att?'a':'d'}';render()"><img src="ui/t_ring.png" alt="">Использовать Кольцо <small>+1, ${esc(P(rt).f)}</small></button></div>`:'')+`<table class="bt"><tr><th></th><th style="color:${fc(b.att)}">${esc(fA)}</th><th style="color:${fc(b.def)}">${esc(fD)}</th></tr>
   ${row('Войска',r.a.units,r.d.units)}${row('Приказ',r.a.order,r.d.order)}${row(G.units[b.to].length?'Замок / крепость':'Пустая территория','',r.d.walls)}${row('Поддержка',r.a.support,r.d.support)}${row('Герой',r.a.card,r.d.card)}${(r.a.extra||r.d.extra)?row('Свойства героев',r.a.extra,r.d.extra):''}${row('Кольцо',r.a.ring,r.d.ring)}
   <tr class="tot"><td>Итого</td><td>${r.a.total}</td><td>${r.d.total}</td></tr>${row('Мечи 🗡',r.a.sw,r.d.sw)}${row('Щиты 🛡',r.a.sh,r.d.sh)}</table>
   <div class="cards two">${cardOf('a')?cardHtml(cardOf('a'),null,P(b.att).f):''}${cardOf('d')?cardHtml(cardOf('d'),null,P(b.def).f):''}</div>
   ${b.notes.length?`<p><small>${b.notes.map(esc).join('<br>')}</small></p>`:''}
   <p><small>Мечи не добавляют силу: проигравший теряет столько отрядов, сколько у победителя мечей минус его щиты, и сам выбирает, какие. При равенстве сил побеждает тот, кто выше на треке Кольца.</small></p>
-  ${canRing?btn(`Использовать Кольцо (+1, ${esc(P(rt).f)})`,`G.battle.ring='${rt===b.att?'a':'d'}';render()`):''}
   <div class="ob">${(NET.on&&me!==b.att)?'<small>Бой завершает атакующий</small>':btn('Завершить бой','battleResolve();render()',false,'main')}</div>`;
 }
 function renderSetup(){
