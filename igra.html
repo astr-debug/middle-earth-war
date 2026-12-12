@@ -116,8 +116,65 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--gold);font-family:Cinze
 #trk tr.top td{color:#ffe08a;font-weight:700} #trk .d{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:4px;border:1px solid #000;vertical-align:0}
 #trk .crest{width:16px;height:16px;margin-right:3px}
 #trk .hd{cursor:pointer;font-family:Cinzel,serif;font-weight:700;color:var(--gold);margin-bottom:3px} #trk.min table{display:none}
+
+/* ===== раскладка экрана «Войны Кольца» (по файлам StrategicHUD.apt и др.) ===== */
+#app{display:block;position:relative}
+#mapw{position:absolute;inset:0}
+#panel{position:absolute;right:0;bottom:0;width:min(80.6vw,1150px);height:clamp(230px,33vh,360px);z-index:6;box-sizing:border-box;
+ background:none;box-shadow:none;border:0;border-image:url(ui/tray.png) 44 64 44 232 fill/22px 32px 22px 116px stretch;padding:24px 40px 22px 124px;overflow:auto;font-size:15.5px}
+#panel h3{background:none;padding:0;margin:2px 0 6px}
+#panel .pl{display:none}
+/* палантир — слева внизу */
+#pal{position:absolute;left:4px;bottom:4px;width:257px;height:220px;background:url(ui/palantir.png) 0 0/257px 220px no-repeat;z-index:6}
+#pal .globe{position:absolute;left:4px;top:18px;width:176px;height:200px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;
+ background:radial-gradient(circle at 40% 35%,rgba(70,90,120,.45),rgba(0,0,0,0) 60%)}
+#pal .globe img{width:86px;height:86px;filter:drop-shadow(0 0 12px rgba(255,210,120,.55))}
+#pal .globe b{font-family:Cinzel,serif;color:#ffe7a3;font-size:14px;margin-top:4px}
+#pal .globe small{font-size:12px}
+#pal .coin{position:absolute;left:156px;top:62px;width:96px;height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#pal .coin i{font-style:normal;font-family:Cinzel,serif;color:#ffe7a3;font-size:14px;margin-top:6px}
+#pal .coin small{font-size:12px;text-align:center;line-height:1.1}
+#pal .coin b{font-family:Cinzel,serif;font-size:30px;color:#ffe7a3;text-shadow:0 0 10px rgba(255,190,80,.7)}
+#pal .k1,#pal .k2{position:absolute;top:16px;width:36px;height:46px;cursor:pointer;border-radius:50%}
+#pal .k1{left:40px}#pal .k2{left:84px}
+#pal .k1:hover,#pal .k2:hover{box-shadow:0 0 12px rgba(255,210,120,.8)}
+/* кнопка конца хода — справа сверху */
+#et{position:absolute;right:0;top:0;z-index:7}
+#et button{width:166px;height:57px;border:0;border-image:none;background:url(ui/endturn.png) 0 0/166px 57px no-repeat;margin:0;padding:0 0 2px;font-size:16px;font-weight:700;color:#ffe7a3;text-shadow:0 0 8px #000,0 1px 2px #000}
+#et button:hover{filter:brightness(1.3) drop-shadow(0 0 10px rgba(255,200,90,.9))}
+.navlink{right:176px!important}
+/* окно игроков — сверху по центру, выезжает вниз */
+#ps{position:absolute;left:50%;transform:translateX(-50%);top:0;width:min(670px,94vw);z-index:7}
+#ps .bar{position:relative;height:66px;background:url(ui/ps_bar.png) center/100% 100% no-repeat}
+#ps .pill{position:absolute;left:50%;transform:translateX(-50%);top:0;width:30%;height:30px;line-height:22px;text-align:center;font-family:Cinzel,serif;font-size:12.5px;color:#fff1c4;text-shadow:0 0 6px #000;cursor:pointer;white-space:nowrap}
+#ps .tabs{position:absolute;left:3%;right:3%;top:41px;height:22px;display:flex}
+#ps .tab{flex:1;text-align:center;line-height:20px;font-family:Cinzel,serif;font-size:12.5px;color:#e8d6a6;cursor:pointer;text-shadow:0 1px 2px #000}
+#ps .tab.on,#ps .tab:hover{color:#fff;text-shadow:0 0 8px #ffb53a}
+#ps .body{max-height:52vh;overflow:auto;background:rgba(0,0,0,.86);border-left:5px solid #f3c35a;border-right:5px solid #f3c35a;border-bottom:2px solid #b8862c;box-shadow:inset 6px 0 10px -6px #ffcf6a,inset -6px 0 10px -6px #ffcf6a;padding:10px 16px;font-size:15px}
+#ps .body .pl{display:block;margin:0;background:none;border:0;box-shadow:none}
+.tt{border-collapse:collapse;width:100%}.tt th{font-family:Cinzel,serif;color:var(--gold);text-align:left;font-size:12px;padding:2px 6px}.tt td{padding:2px 6px;white-space:nowrap}.tt td.n{color:#9d8a63;text-align:right}.tt tr.top td{color:#ffe08a;font-weight:700}
+/* окно боя — рамка StrategicBattlePrompt */
+.bx{width:min(860px,96vw);padding:0;background:none;border:0;border-image:url(ui/battle_frame.png) 60 60 190 60 fill/30px 30px 95px 30px stretch;box-shadow:0 0 80px rgba(0,0,0,.95);overflow:visible;max-height:none;display:flex;flex-direction:column;height:min(94vh,auto)}
+.bxb{overflow:auto;max-height:calc(94vh - 125px);padding:22px 26px 6px}
+.bxf{height:95px;margin-top:-20px;display:flex;align-items:center;justify-content:center;gap:24px;padding:14px 20px 0;box-sizing:border-box}
+.bxf button.main{border-image-source:url(ui/btn_dark.png);color:#f6e7bf;text-shadow:0 1px 2px #000;min-width:170px}
+.bxf .ftx{font-family:Cinzel,serif;color:#9d8a63}
+.bx .x{z-index:2}
+@media (max-width:760px){
+ #panel{width:100%;height:48%;border-image:url(ui/tray.png) 44 64 44 120 fill/22px 26px 22px 30px stretch;padding:24px 28px 20px 34px}
+ #pal{display:none!important}
+ #mapw{bottom:48%}
+ #ps{bottom:auto!important;top:0!important}
+ #ps .body{max-height:40vh!important}
+ #et{transform:scale(.75);transform-origin:top right;top:56px}
+ .cards{grid-template-columns:1fr 1fr!important}
+ #ps{top:auto;bottom:48%;left:0;transform:none;width:100%}
+ #ps .bar{height:52px}#ps .tabs{top:31px}#ps .pill{font-size:11px;top:2px}
+ #ps.open .body{max-height:30vh}
+ .navlink{display:none}
+}
 </style></head><body>
-<div id="app"><div id="mapw"><div id="trk" style="display:none"></div><div id="top"></div><a href="index.html" class="navlink">Карта</a>
+<div id="app"><div id="mapw"><div id="trk" style="display:none"></div><div id="top"></div><a href="index.html" class="navlink">Карта</a><div id="ps" style="display:none"></div><div id="et" style="display:none"></div><div id="pal" style="display:none"></div>
 <svg id="map" viewBox="0 660 5120 3436" preserveAspectRatio="xMidYMid meet"><defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".85"/></filter></defs><g id="cam"><image href="map.jpg" x="0" y="660" width="5120" height="3436"/><g id="terr"></g><g id="units"></g></g></svg></div>
 <div id="panel"></div></div><div id="gate"></div><div id="battle"></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -662,7 +719,7 @@ function img(attrs){ const e=el('image',attrs); e.setAttributeNS('http://www.w3.
 function viewer(){ return NET.on?myIndex():G.cur; }
 function renderAny(){ render(); }
 function renderTracks(){
-  const el=document.getElementById('trk'); if(!el) return;
+  const el=document.getElementById('trk'); if(!el) return; el.style.display='none'; return;
   if(!G||!G.arken){ el.style.display='none'; return; }
   if(!el.dataset.init){ el.dataset.init=1; if(innerWidth<760) el.classList.add('min'); }
   const cols=[['Аркенстон',G.arken],['Палантир',G.palantir],['Кольцо',G.ring]].map(([n,l])=>[n,l.filter(i=>P(i).alive)]);
@@ -699,10 +756,11 @@ function render(){
       img({href:hidden?'ui/ord_back.png':'ui/ord_'+od.k+'.png',x:x-sz/2,y:oy,width:sz,height:sz,filter:'url(#sh)'});
       if(hidden) el('text',{x,y:oy+sz*0.66,'font-size':30*k,class:'ol'},'?'); }
   }
-  if(!G){ topb.innerHTML='<b>Битва за Средиземье</b>'; renderBattle(); gateEl.style.display='none'; if(NET.on) renderLobby(); else renderSetup(); return; }
+  if(!G){ topb.style.display=''; topb.innerHTML='<b>Битва за Средиземье</b>'; renderBattle(); renderHud(); gateEl.style.display='none'; if(NET.on) renderLobby(); else renderSetup(); return; }
   const ph={build:'Владычество',plan:'Замыслы',palantir:'Палантир',attack:'Приказы',over:'Игра окончена'}[G.phase];
   topb.innerHTML=`<b>Раунд ${G.round}</b> · ${ph}${G.cur!=null&&G.phase!=='over'?` · ход: ${crest(G.cur)}${esc(P(G.cur).f)}`:''}`;
   if(NET.on){ const me=myIndex(); topb.innerHTML+=me!=null?` · вы: ${crest(me)}${esc(P(me).f)}`:' · зритель'; }
+  topb.style.display='none';
   if(G.gate&&!NET.on){ gateEl.style.display='flex'; gateEl.innerHTML=`<div class="gbox"><div class="ringbg"><img src="${crestF(P(G.gate.pi).f)}" alt=""></div><h2>Передайте устройство: ${esc(P(G.gate.pi).f)}</h2><p>${esc(G.gate.msg)}</p><button class="main" onclick="G.gate=null;focus=null;render()">Я — ${esc(P(G.gate.pi).f)}, показать</button></div>`; }
   else gateEl.style.display='none';
   renderPanel(); renderBattle();
@@ -716,6 +774,7 @@ function terrInfo(t){ if(t==null) return ''; const o=G.owner[t], b=G.bld[t];
 function btn(label,js,dis,cls){ return `<button ${dis?'disabled':''} class="${cls||''}" onclick="${js}">${label}</button>`; }
 function act(t,w){ msg=buyAt(t,w)||''; render(); }
 function renderPanel(){
+  ET=null;
   let h=msg?`<div class="msg">${esc(msg)}</div>`:'';
   const pi=G.cur;
   const waiting = NET.on && G.phase!=='over' && (G.gate ? G.gate.pi!==myIndex() : pi!==myIndex()) && !(G.battle&&G.battle.stage==='reveal'&&myIndex()===G.battle.def);
@@ -733,7 +792,7 @@ function renderPanel(){
       btn('Крепость — 3🪙',`act(${t},'fort')`,CASTLE.has(t)||b.fort||hasFort(pi))+(b.fort?btn('Разрушить крепость',`if(confirm('Разрушить крепость?'))act(${t},'destroyFort')`):'')+`</div>`+(G.units[t].length?`<div class="ob">`+[...new Set(G.units[t])].map(x=>btn('Распустить: '+UNIT[x].name.toLowerCase(),`act(${t},'disband_${x}')`)).join('')+`</div>`:'');
       if(!rec) h+=`<p><small>Нанимать и улучшать войска можно в замке, крепости или там, где есть казарма.</small></p>`;
     } else if(focus!=null) h+=terrInfo(focus);
-    h+=`<p><small>Лимиты: пехота ${count(pi,'п')}/7, кавалерия ${count(pi,'к')}/5, стражи ${count(pi,'э')}/1, осадные ${count(pi,'о')}/3, крепость ${hasFort(pi)?1:0}/1. Доход в начале раунда: ${income(pi)}🪙.</small></p>`+btn('Готово — передать ход','buildDone();focus=null;render()',false,'main');
+    h+=`<p><small>Лимиты: пехота ${count(pi,'п')}/7, кавалерия ${count(pi,'к')}/5, стражи ${count(pi,'э')}/1, осадные ${count(pi,'о')}/3, крепость ${hasFort(pi)?1:0}/1. Доход в начале раунда: ${income(pi)}🪙.</small></p>`; ET={label:'Готово',js:'buildDone();focus=null;render()'};
   }
   else if(G.phase==='plan'||G.phase==='palantir'){
     const used=usedOrders(pi);
@@ -742,8 +801,8 @@ function renderPanel(){
       h+=`<div class="ti"><b>${esc(D.names[focus])}</b></div><div class="ob">`+Object.keys(ORD).map(k=>btn(ORD[k].label,`setOrder(${focus},'${k}');${G.phase==='palantir'?'palantirDone();':''}render()`,(used.has(k)&&!(cur&&cur.k===k))||(ORD[k].t!=='D'&&!G.units[focus].length)||(G.phase==='palantir'&&!cur),cur&&cur.k===k?'on':'')).join('')+(G.phase==='plan'?btn('Убрать',`setOrder(${focus},null);render()`):'')+`</div>`;
     } else if(focus!=null) h+=terrInfo(focus);
     if(G.phase==='plan'){ const mine=[]; for(let t=0;t<N;t++) if(G.owner[t]===pi&&(G.units[t].length||hasBuildings(t))) mine.push(`<span class="${G.orders[t]?'ok':'no'}" onclick="focus=${t};render()">${esc(D.names[t])}${G.orders[t]?' · '+ORD[G.orders[t].k].label:''}</span>`);
-      h+=`<div class="ml">${mine.join('')}</div><p><small>Свободные приказы: ${Object.keys(ORD).filter(k=>!used.has(k)).map(k=>ORD[k].label).join(', ')||'нет'}</small></p>`+btn('Готово — передать ход','planDone();focus=null;render()',false,'main'); }
-    else h+=btn('Ничего не менять','palantirDone();focus=null;render()',false,'main');
+      h+=`<div class="ml">${mine.join('')}</div><p><small>Свободные приказы: ${Object.keys(ORD).filter(k=>!used.has(k)).map(k=>ORD[k].label).join(', ')||'нет'}</small></p>`; ET={label:'Готово',js:'planDone();focus=null;render()'}; }
+    else ET={label:'Не менять',js:'palantirDone();focus=null;render()'};
   }
   else if(G.phase==='attack'&&G.battle){ h+=battleTab(); }
   else if(G.phase==='attack'&&G.sel){ const sl=G.sel;
@@ -755,11 +814,27 @@ function renderPanel(){
       `<div class="ob">`+btn('В поход',"msg=attackGo()||'';render()",false,'main')+btn('Другая цель',"G.sel.stage='to';render()")+`</div>`; }
   }
   if(!['build','plan','palantir'].includes(G.phase)&&focus!=null&&!G.battle) h+=terrInfo(focus);
-  h+=playersBox();
-  h+=`<details><summary>Журнал</summary><div class="log">${G.log.slice().reverse().map(esc).join('<br>')}</div></details>`;
-  h+=`<details><summary>Правила кратко</summary>${RULES}</details>`;
-  h+=`<p>`+btn('Новая игра',"if(confirm('Начать новую игру? Текущая будет удалена.'))resetGame()")+`</p>`;
-  panel.innerHTML=h;
+  panel.innerHTML=h; renderHud();
+}
+let ET=null, psTab=null;
+function psBody(){
+  if(psTab==='players') return playersBox();
+  if(psTab==='tracks'){ const cols=[['Аркенстон',G.arken],['Палантир',G.palantir],['Кольцо',G.ring]].map(([n,l])=>[n,l.filter(i=>P(i).alive)]); const rows=Math.max(...cols.map(c=>c[1].length));
+    let h='<table class="tt"><tr><th></th>'+cols.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr>'; for(let r=0;r<rows;r++) h+=`<tr class="${r===0?'top':''}"><td class="n">${r+1}</td>`+cols.map(c=>{ const pi=c[1][r]; return pi==null?'<td></td>':`<td>${crest(pi)}${esc(P(pi).f)}</td>`; }).join('')+'</tr>'; return h+'</table>'; }
+  if(psTab==='log') return `<div class="log">${G.log.slice().reverse().map(esc).join('<br>')}</div>`;
+  if(psTab==='rules') return RULES+`<p>`+btn('Новая игра',"if(confirm('Начать новую игру? Текущая будет удалена.'))resetGame()")+`</p>`;
+  return ''; }
+function renderHud(){
+  const ps=document.getElementById('ps'), et=document.getElementById('et'), pal=document.getElementById('pal');
+  if(!G){ ps.style.display=et.style.display=pal.style.display='none'; return; }
+  ps.style.display=pal.style.display=''; 
+  const ph={build:'Владычество',plan:'Замыслы',palantir:'Палантир',attack:'Приказы',over:'Игра окончена'}[G.phase];
+  const tab=(k,l)=>`<span class="tab ${psTab===k?'on':''}" onclick="psTab=psTab==='${k}'?null:'${k}';renderHud()">${l}</span>`;
+  ps.className=psTab?'open':'';
+  ps.innerHTML=`<div class="bar"><div class="pill" title="Игроки" onclick="psTab=psTab?null:'players';renderHud()"></div><div class="tabs">${tab('players','Игроки')}${tab('tracks','Треки')}</div></div>${psTab?`<div class="body">${psBody()}</div>`:''}`;
+  const me=NET.on?myIndex():G.cur, cur=G.cur;
+  pal.innerHTML=`<div class="globe">${cur!=null&&G.phase!=='over'?`<img src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>ходит</small>`:''}</div><div class="coin"><small>Раунд</small><b>${G.round}</b><small>${ph}</small>${me!=null?`<i>${P(me).coins} 🪙</i>`:''}</div><span class="k1" title="Правила" onclick="psTab=psTab==='rules'?null:'rules';renderHud()"></span><span class="k2" title="Журнал" onclick="psTab=psTab==='log'?null:'log';renderHud()"></span>`;
+  if(ET){ et.style.display=''; et.innerHTML=`<button onclick="${ET.js}">${ET.label}</button>`; } else et.style.display='none';
 }
 let cardFac=null;
 function cardHtml(c,click,f){ f=f||cardFac; const im=f&&CARDIMG[f+'|'+c[0]];
@@ -775,7 +850,8 @@ function renderBattle(){ const bEl=document.getElementById('battle'); if(!bEl) r
   if(waiting){ const w=G.gate?G.gate.pi:pi; inner=battleHead()+`<p style="text-align:center" class="wait">Решает ${crest(w)}<b>${esc(P(w).f)}</b>. Ждём…</p>`+(b.stage==='reveal'?battlePanel(true,true):''); }
   else inner=battlePanel(false,true);
   bEl.className=battleMin?'min':''; bEl.style.display='flex';
-  bEl.innerHTML=`<button class="tab" onclick="battleMin=false;render()">⚔ Бой за «${esc(D.names[b.to])}»</button><div class="bx">${btn('Свернуть','battleMin=true;render()',false,'x')}${inner}${msg?`<div class="msg">${esc(msg)}</div>`:''}</div>`; }
+  bEl.innerHTML=`<button class="tab" onclick="battleMin=false;render()">⚔ Бой за «${esc(D.names[b.to])}»</button><div class="bx">${btn('Свернуть','battleMin=true;render()',false,'x')}<div class="bxb">${inner}${msg?`<div class="msg">${esc(msg)}</div>`:''}</div><div class="bxf"></div></div>`;
+  const ft=bEl.querySelector('.bxf'); bEl.querySelectorAll('.bxb button.main').forEach(b=>ft.appendChild(b)); if(!ft.children.length) ft.innerHTML='<span class="ftx">Бой</span>'; }
 function battleHead(){ const b=G.battle, r=b.stage==='reveal'?battleCalc():null;
   const win=r?(r.a.total>r.d.total?'a':r.a.total<r.d.total?'d':''):'';
   const side=(pi,role,tot,sd)=>`<div class="side${win===sd?' win':''}">${crest(pi)}<b>${esc(P(pi).f)}</b><small>${role}</small>${r?`<div class="n">${tot}</div>`:''}</div>`;
