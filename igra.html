@@ -1050,16 +1050,21 @@ const EDGE=26, EDGE_SPEED=1100; let mx=-1,my=-1,edgeOn=false,edgeT=0;
 function edgeDir(){
   if(mx<0||ptrs.size) return null;
   const el=document.elementFromPoint(mx,my); if(!el||!svg.contains(el)) return null;
-  const W=innerWidth, pr=panel.getBoundingClientRect(), bottom=(pr.height&&pr.top<innerHeight)?pr.top:innerHeight;
-  let dx=0,dy=0;
-  if(mx<EDGE) dx=1-mx/EDGE; else if(mx>W-EDGE) dx=-(1-(W-mx)/EDGE);
-  if(my<EDGE) dy=1-my/EDGE; else if(my>bottom-EDGE&&my<=bottom) dy=-(1-(bottom-my)/EDGE);
-  return (dx||dy)?{dx:Math.max(-1,Math.min(1,dx))*.6+Math.sign(dx)*.4,dy:Math.max(-1,Math.min(1,dy))*.6+Math.sign(dy)*.4}:null;
+  const W=innerWidth, pr=panel.getBoundingClientRect(), H=(pr.height&&pr.top<innerHeight)?pr.top:innerHeight;
+  // насколько близко к краю (0 — далеко, 1 — у самого края)
+  const near=Math.max(1-mx/EDGE, 1-(W-mx)/EDGE, 1-my/EDGE, 1-(H-my)/EDGE);
+  if(near<=0||my>H) return null;
+  // направление — от центра экрана к курсору, под любым углом
+  const vx=mx-W/2, vy=my-H/2, L=Math.hypot(vx,vy)||1, k=.45+.55*Math.min(1,near);
+  return {dx:-vx/L*k, dy:-vy/L*k};
 }
+let edgeV={x:0,y:0};
 function edgeLoop(ts){
-  const d=edgeDir(); if(!d){ edgeOn=false; return; }
-  const dt=Math.min(.05,(ts-(edgeT||ts))/1000); edgeT=ts;
-  const m=svg.getScreenCTM(); tx+=d.dx*EDGE_SPEED*dt/m.a; ty+=d.dy*EDGE_SPEED*dt/m.d; clamp(); applyCam();
+  const d=edgeDir(); const dt=Math.min(.05,(ts-(edgeT||ts))/1000); edgeT=ts;
+  const tgx=d?d.dx:0, tgy=d?d.dy:0, a=Math.min(1,dt*8);   // плавный разгон и торможение
+  edgeV.x+=(tgx-edgeV.x)*a; edgeV.y+=(tgy-edgeV.y)*a;
+  if(!d&&Math.hypot(edgeV.x,edgeV.y)<.02){ edgeV={x:0,y:0}; edgeOn=false; return; }
+  const m=svg.getScreenCTM(); tx+=edgeV.x*EDGE_SPEED*dt/m.a; ty+=edgeV.y*EDGE_SPEED*dt/m.d; clamp(); applyCam();
   requestAnimationFrame(edgeLoop);
 }
 addEventListener('mousemove',e=>{ mx=e.clientX; my=e.clientY; if(!edgeOn&&edgeDir()){ edgeOn=true; edgeT=0; requestAnimationFrame(edgeLoop); } });
