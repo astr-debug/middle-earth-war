@@ -213,6 +213,75 @@ select option{background:#1d140a;color:#ffe7a3}
 .tc2>b{font-family:Cinzel,serif;color:var(--gold2)}.tc2 p{margin:4px 0 0;font-size:14px;line-height:1.35;color:#e8dab6}
 #tut .tf{height:95px;flex:none;display:flex;align-items:center;justify-content:center;padding-top:10px}
 @media (max-width:760px){.chips{display:none}.steps li{font-size:13px}.steps li:not(.now){display:none}}
+/* ===== атмосфера ===== */
+#mapw{overflow:hidden}
+#mapw:before{content:"";position:absolute;inset:0;background:url(ui/map_blur.jpg) center/cover no-repeat;z-index:0;pointer-events:none}
+#map{position:relative;z-index:1}
+#trk,#top,#et,#pal,#rb{z-index:6}
+.fog{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.22;mix-blend-mode:screen;
+ background:radial-gradient(ellipse 40% 30% at 20% 30%,rgba(200,210,230,.55),transparent 70%),radial-gradient(ellipse 35% 25% at 75% 65%,rgba(200,210,230,.45),transparent 70%),radial-gradient(ellipse 30% 22% at 55% 20%,rgba(220,220,235,.35),transparent 70%);
+ background-size:200% 200%;animation:fog 60s ease-in-out infinite alternate}
+@keyframes fog{0%{background-position:0% 0%,100% 100%,50% 0%}100%{background-position:100% 60%,0% 30%,20% 100%}}
+.embers{position:absolute;inset:0;pointer-events:none;z-index:3;width:100%;height:100%}
+#units image{filter:drop-shadow(0 3px 3px rgba(0,0,0,.85))}
+.tr{transition:fill .25s,stroke-width .2s}
+.tr:hover{filter:brightness(1.25)}
+/* живой палантир */
+#pal .globe:before{content:"";position:absolute;inset:8% 6%;border-radius:50%;z-index:-1;
+ background:conic-gradient(from 0deg,rgba(60,110,190,.0),rgba(90,150,230,.35),rgba(30,60,120,.05),rgba(120,170,240,.3),rgba(60,110,190,0));filter:blur(10px);animation:spin 14s linear infinite}
+#pal .globe:after{content:"";position:absolute;inset:14% 12%;border-radius:50%;z-index:-1;background:radial-gradient(circle at 38% 30%,rgba(190,220,255,.35),rgba(40,70,130,.18) 45%,transparent 70%);animation:pulse 4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
+#pal .globe{isolation:isolate}
+#pal .globe img{animation:crestbreath 4s ease-in-out infinite}
+@keyframes crestbreath{0%,100%{filter:drop-shadow(0 0 8px rgba(255,210,120,.4))}50%{filter:drop-shadow(0 0 18px rgba(255,210,120,.85))}}
+/* блеск на кнопках */
+button{position:relative;overflow:hidden}
+button.main:after,#et button:after{content:"";position:absolute;top:0;bottom:0;left:-60%;width:40%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.45),transparent);transform:skewX(-20deg);animation:shine 4.5s ease-in-out infinite;pointer-events:none}
+@keyframes shine{0%,70%{left:-60%}100%{left:130%}}
+/* баннер смены хода */
+#tban{position:fixed;left:50%;top:18%;z-index:7;display:flex;align-items:center;gap:18px;transform:translateX(-50%);pointer-events:none;opacity:0}
+#tban.go{animation:tban 2.6s ease-out forwards}
+@keyframes tban{0%{opacity:0;transform:translateX(-50%) scale(.7)}12%{opacity:1;transform:translateX(-50%) scale(1.04)}20%{transform:translateX(-50%) scale(1)}78%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-20px)}}
+#tban .tbr{position:relative;width:150px;height:150px;display:flex;align-items:center;justify-content:center}
+#tban .tbg{position:absolute;inset:0;background:url(ui/ring_tengwar.png) center/contain no-repeat;filter:sepia(1) saturate(3) brightness(1.15) drop-shadow(0 0 12px rgba(255,180,60,.9));animation:spin 8s linear infinite}
+#tban:before{content:"";position:absolute;inset:-40px -80px;background:radial-gradient(ellipse at center,rgba(0,0,0,.7),transparent 70%);z-index:-1}
+#tban .tbs{position:absolute;inset:-30%;background:url(ui/ringsmoke.png) center/contain no-repeat;opacity:.3;animation:spin 20s linear infinite reverse}
+#tban img{position:relative;width:78px;height:78px;filter:drop-shadow(0 0 14px rgba(255,210,120,.9))}
+#tban .tbt{display:flex;flex-direction:column;text-shadow:0 2px 4px #000,0 0 18px #000}
+#tban small{font-family:Cinzel,serif;color:#e8c46a;font-size:15px;letter-spacing:2px;text-transform:uppercase}
+#tban b{font-family:Cinzel,serif;font-size:clamp(26px,4vw,44px);color:#fff1c4;text-shadow:0 0 16px rgba(255,190,80,.7),0 2px 3px #000}
+/* вход в бой */
+#battle.enter .bx{animation:bxin .55s cubic-bezier(.2,1.3,.4,1)}
+@keyframes bxin{0%{transform:scale(.6);opacity:0;filter:brightness(2.2)}60%{opacity:1}100%{transform:scale(1);filter:brightness(1)}}
+#battle.enter .vs .side:first-child{animation:sl .6s .15s both ease-out}
+#battle.enter .vs .side:last-child{animation:sr .6s .15s both ease-out}
+#battle.enter .ring{animation:rflash .9s .25s both}
+@keyframes sl{from{transform:translateX(-60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes sr{from{transform:translateX(60px);opacity:0}to{transform:none;opacity:1}}
+@keyframes rflash{0%{transform:scale(.3);opacity:0;filter:brightness(3)}60%{transform:scale(1.12);opacity:1}100%{transform:scale(1);filter:none}}
+.side .n{animation:numin .5s both}
+@keyframes numin{from{transform:scale(1.8);opacity:0}to{transform:none;opacity:1}}
+.cards .card{animation:cardin .45s both}
+.cards .card:nth-child(2){animation-delay:.05s}.cards .card:nth-child(3){animation-delay:.1s}.cards .card:nth-child(4){animation-delay:.15s}.cards .card:nth-child(5){animation-delay:.2s}.cards .card:nth-child(6){animation-delay:.25s}.cards .card:nth-child(7){animation-delay:.3s}
+@keyframes cardin{from{transform:translateY(30px) rotate(-3deg);opacity:0}to{transform:none;opacity:1}}
+.card.full:hover{transform:translateY(-6px) scale(1.03);filter:drop-shadow(0 0 14px rgba(255,210,110,.75))}
+/* окна появляются плавно */
+#pw .pwb,#bres .cr,#gover .gob,#tut .tb{animation:pop .25s ease-out}
+.vbig span{animation:vin 1s both cubic-bezier(.2,1.4,.4,1)}
+@keyframes vin{0%{transform:scale(2.4);opacity:0;letter-spacing:30px}100%{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+/* компактная нижняя панель */
+.steps{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 6px}
+.steps li{font-size:14px}
+.steps li:not(.now) span:last-child{display:none}
+.steps li:not(:last-child):after{content:"›";color:#6b5326;margin-left:4px}
+.steps .sn{width:20px;height:20px;line-height:20px;font-size:11px}
+#panel{font-size:14.5px;padding-top:18px!important;padding-bottom:16px!important}
+#panel h3{font-size:17px;margin:0 0 4px}
+#panel button{padding:5px 12px;font-size:12.5px;margin:2px}
+.bg{padding:1px 0}.bgl{width:96px;font-size:11px}
+#panel small{font-size:12.5px}
+.ml span{padding:3px 11px;font-size:12px}
 /* стартовое меню */
 body.nogame #panel{left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(780px,94vw);height:auto;max-height:90vh;border-image:url(ui/battle_frame.png) 60 60 60 60 fill/30px stretch;padding:28px 40px 30px;text-align:center}
 body.nogame #top{display:none!important}body.govr #panel,body.govr #rb,body.govr #pal{visibility:hidden}body.nogame #mapw{bottom:0}body.nogame #mapw svg{filter:brightness(.55)}
@@ -256,7 +325,7 @@ body.nogame #panel h3{text-align:center;background:none}
 .bx h3,.bx h4{font-family:Cinzel,serif;color:var(--gold);text-align:center;margin:8px 0}
 .bx .x{position:absolute;right:12px;top:8px;padding:3px 12px;font-size:12px}
 .vs{display:grid;grid-template-columns:1fr 150px 1fr;align-items:center;margin:0 0 6px}
-.side{border:0;border-image:url(ui/armypanel.png) 20 30 26 30 fill/14px 18px 18px 18px stretch;padding:10px 14px 18px;text-align:center;box-shadow:inset 0 0 0 999px rgba(0,0,0,.25)}
+.side{border:0;border-image:url(ui/frame_gold.png) 14 fill/12px stretch;padding:10px 14px 12px;text-align:center;box-shadow:inset 0 0 0 999px rgba(0,0,0,.25)}
 .side img{width:64px;height:64px;filter:drop-shadow(0 0 8px rgba(0,0,0,.9))}
 .side b{display:block;font-family:Cinzel,serif;font-size:17px;color:#fff1c4}
 .side .n{font-family:Cinzel,serif;font-size:42px;color:#fff;text-shadow:0 0 14px rgba(255,190,80,.8)}
@@ -964,7 +1033,7 @@ function render(){
   topb.style.display='none';
   if(G.gate&&!NET.on){ gateEl.style.display='flex'; gateEl.innerHTML=`<div class="gbox"><div class="ringbg"><img src="${crestF(P(G.gate.pi).f)}" alt=""></div><h2>Передайте устройство: ${esc(P(G.gate.pi).f)}</h2><p>${esc(G.gate.msg)}</p><button class="main" onclick="G.gate=null;focus=null;render()">Я — ${esc(P(G.gate.pi).f)}, показать</button></div>`; }
   else gateEl.style.display='none';
-  renderPanel(); renderBattle(); renderResult(); renderOver(); renderAlert(); renderTut();
+  renderPanel(); renderBattle(); renderResult(); renderOver(); renderAlert(); renderTut(); if(!G.gate&&!G.battle) turnBanner();
 }
 function playersBox(){
   return `<div class="pl"><div class="pr hd"><span></span><span>Фракция</span><span><img class="cnic" src="ui/coin.png" alt="монет"></span><span>Терр.</span><span title="Аркенстон / Палантир / Кольцо">А/П/К</span></div>`+G.arken.map(pi=>{ const p=P(pi); return `<div class="pr ${p.alive?'':'dead'}">${crest(pi)}<b>${esc(p.f)}</b><span>${(NET.on?pi===myIndex():pi===G.cur)?p.coins:'?'}</span><span>${terrCount(pi)}</span><span>${G.arken.indexOf(pi)+1}/${G.palantir.indexOf(pi)+1}/${G.ring.indexOf(pi)+1}</span></div>`; }).join('')+`</div>`;
@@ -1032,7 +1101,7 @@ function steps(list,act){ return `<ol class="steps">`+list.map((t,i)=>`<li class
 function fitTray(){ const R=document.documentElement; R.style.removeProperty('--th'); if(!G) return;
   requestAnimationFrame(()=>{ const have=panel.offsetHeight; panel.style.height='auto'; const need=Math.max(panel.offsetHeight,panel.scrollHeight)+2; panel.style.height='';
     if(need<=have && panel.scrollWidth<=panel.clientWidth+2) return;
-    const mob=innerWidth<=760, max=Math.max(innerHeight*(mob?0.62:0.6),innerHeight-(mob?170:220)); R.style.setProperty('--th',Math.min(need,max)+'px'); }); }
+    const mob=innerWidth<=760, max=mob?Math.max(innerHeight*0.55,innerHeight-200):Math.max(innerHeight*0.38,280); R.style.setProperty('--th',Math.min(need,max)+'px'); }); }
 addEventListener('resize',()=>{ if(G) fitTray(); });
 const rbtn=(k,t,js)=>`<span class="rbt" title="${t}" onclick="${js}"><img src="ui/b_${k}.png" alt="${t}"><img class="h" src="ui/b_${k}${k==='key'?'_h':'_h'}.png" alt=""><em>${t}</em></span>`;
 function askSurrender(){ const pi=NET.on?myIndex():G.cur; if(pi==null||!P(pi).alive){ alert('Сейчас некому сдаваться'); return; }
@@ -1079,6 +1148,22 @@ window.alert=t=>{ msg=String(t); renderAlert(); };
 let askQ=null;
 function ask(text,fn){ askQ={text,fn}; renderAlert(); }
 function askAns(y){ const q=askQ; askQ=null; renderAlert(); if(y&&q) q.fn(); }
+let lastTurnKey=null;
+function turnBanner(){ if(!G||G.phase==='over'||G.cur==null) return; const key=G.round+'|'+G.phase+'|'+G.cur;
+  if(key===lastTurnKey) return; const first=lastTurnKey===null; lastTurnKey=key; if(first&&!G.log) return;
+  let el=document.getElementById('tban'); if(!el){ el=document.createElement('div'); el.id='tban'; document.body.appendChild(el); }
+  const ph={build:'Владычество',plan:'Замыслы',palantir:'Палантир',attack:'Приказы'}[G.phase]||'';
+  el.innerHTML=`<div class="tbr"><div class="tbs"></div><div class="tbg"></div><img src="${crestF(P(G.cur).f)}" alt=""></div><div class="tbt"><small>Раунд ${G.round} · ${ph}</small><b>Ходит ${esc(P(G.cur).f)}</b></div>`;
+  el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+(function atmos(){ const w=document.getElementById('mapw'); if(!w) return;
+  const f=document.createElement('div'); f.className='fog'; w.appendChild(f);
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const c=document.createElement('canvas'); c.className='embers'; w.appendChild(c); const x=c.getContext('2d'); let P2=[];
+  function rs(){ c.width=w.clientWidth; c.height=w.clientHeight; } rs(); addEventListener('resize',rs);
+  const n=innerWidth<760?18:42; for(let i=0;i<n;i++) P2.push({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.8,v:.00015+Math.random()*.0005,d:Math.random()*6.28,a:.25+Math.random()*.6});
+  (function tick(){ x.clearRect(0,0,c.width,c.height); for(const p of P2){ p.y-=p.v; p.d+=.01; p.x+=Math.sin(p.d)*.0003; if(p.y<-.02){ p.y=1.02; p.x=Math.random(); }
+    const g=x.createRadialGradient(p.x*c.width,p.y*c.height,0,p.x*c.width,p.y*c.height,p.r*4); g.addColorStop(0,`rgba(255,210,120,${p.a})`); g.addColorStop(1,'rgba(255,150,40,0)'); x.fillStyle=g; x.beginPath(); x.arc(p.x*c.width,p.y*c.height,p.r*4,0,6.28); x.fill(); }
+    requestAnimationFrame(tick); })(); })();
 function renderTut(){ let el=document.getElementById('tut'); if(!el){ el=document.createElement('div'); el.id='tut'; document.body.appendChild(el); }
   let seen=false; try{ seen=localStorage.getItem('ring_tut')==='1'; }catch(e){}
   if(!G||G.gate&&!NET.on||(seen&&!window._tut)){ el.style.display='none'; return; }
@@ -1125,7 +1210,8 @@ function renderBattle(){ const bEl=document.getElementById('battle'); if(!bEl) r
   let inner;
   if(waiting){ const w=G.gate?G.gate.pi:pi; inner=battleHead()+`<p style="text-align:center" class="wait">Решает ${crest(w)}<b>${esc(P(w).f)}</b>. Ждём…</p>`+(b.stage==='reveal'?battlePanel(true,true):''); }
   else inner=battlePanel(false,true);
-  bEl.className=battleMin?'min':''; bEl.style.display='flex';
+  const bid=b.to+'-'+b.att+'-'+G.round; const fresh=window._bid!==bid; window._bid=bid;
+  bEl.className=(battleMin?'min':'')+(fresh?' enter':''); bEl.style.display='flex'; { const tb=document.getElementById('tban'); if(tb&&!battleMin) tb.classList.remove('go'); }
   bEl.innerHTML=`<button class="tab" onclick="battleMin=false;render()">⚔ Бой за «${esc(D.names[b.to])}»</button><div class="bx">${btn('Свернуть','battleMin=true;render()',false,'x')}<div class="bxb">${inner}</div><div class="bxf"></div></div>`;
   const ft=bEl.querySelector('.bxf'), bb=bEl.querySelector('.bxb');
   bb.querySelectorAll('button.main').forEach(b=>{ const ob=b.closest('.ob'); if(ob&&ob.parentNode===bb) ft.appendChild(ob); });
