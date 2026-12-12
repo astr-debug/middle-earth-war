@@ -468,6 +468,10 @@ body.nogame #panel h3{text-align:center;background:none}
 #rb .rbt em{font:600 12px/1.2 Cinzel,Georgia,serif!important;color:#ffe7a3!important;text-shadow:0 1px 2px #000;border-radius:7px!important;padding:5px 11px 6px!important;border:1px solid transparent!important;
  background:linear-gradient(180deg,rgba(46,16,12,.97),rgba(18,7,5,.97)) padding-box,linear-gradient(135deg,#7a4e16,#ffe7a3 30%,#c8922e 55%,#fff0c0 75%,#8a5a18) border-box!important;
  box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 14px rgba(255,180,70,.22),0 8px 22px rgba(0,0,0,.75)}
+
+/* блик на кнопках — только внутри овала */
+button.main,#et button{overflow:hidden;border-radius:999px;isolation:isolate}
+button.main:after,#et button:after{border-radius:999px;top:-20%;bottom:-20%}
 </style><link rel="preload" as="image" href="map.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/coin.png"><link rel="preload" as="image" href="ui/decree.svg"><link rel="preload" as="image" href="ui/t_ark.png"><link rel="preload" as="image" href="ui/t_pal.png"><link rel="preload" as="image" href="ui/t_ring.png"><link rel="preload" as="image" href="ui/b_key.png"><link rel="preload" as="image" href="ui/b_flag.png"><link rel="preload" as="image" href="ui/b_wflag.png"><link rel="preload" as="image" href="ui/b_players.png"><link rel="preload" as="image" href="ui/b_new.png"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
