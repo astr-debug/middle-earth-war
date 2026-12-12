@@ -881,12 +881,14 @@ function cardHtml(c,click,f){ f=f||cardFac; const im=f&&CARDIMG[f+'|'+c[0]];
   if(im) return `<div class="card full" ${click?`onclick="${click}"`:''} onmouseenter="zoomCard('${im}',event)" onmouseleave="zoomCard(null)"><img src="ui/cards/${im}.webp" alt="${esc(c[0])}"><span class="zm" onclick="event.stopPropagation();zoomCard('${im}',null,true)" title="Крупно">🔍</span></div>`;
   return `<div class="card" ${click?`onclick="${click}"`:''}><b>${esc(c[0])} · ${c[1]}</b><div class="ic">${'🗡'.repeat(c[2])}${'🛡'.repeat(c[3])}</div><small>${esc(c[4])}</small></div>`; }
 let battleMin=false;
+document.addEventListener('mouseover',e=>{ const z=document.getElementById('czoom'); if(z&&z.className==='on'&&!(e.target.closest&&e.target.closest('.card.full'))) z.className=''; });
 function zoomCard(im,ev,force){ let z=document.getElementById('czoom'); if(!z){ z=document.createElement('div'); z.id='czoom'; z.onclick=()=>{z.className='';}; document.body.appendChild(z); }
   if(!im){ if(z.className!=='fix') z.className=''; return; }
   if(!force&&(innerWidth<900||matchMedia('(hover:none)').matches)) return;
   z.innerHTML=`<img src="ui/cards/${im}.webp" alt="">`; z.className=force?'fix':'on'; }
 function battleTab(){ const b=G.battle; return `<div class="ti"><b>Бой за «${esc(D.names[b.to])}»</b><br>${crest(b.att)}${esc(P(b.att).f)} против ${crest(b.def)}${esc(P(b.def).f)}</div>`+btn('Открыть окно боя','battleMin=false;render()',false,'main'); }
 function renderBattle(){ const bEl=document.getElementById('battle'); if(!bEl) return;
+  { const z=document.getElementById('czoom'); if(z&&z.className==='on') z.className=''; }
   if(!G||!G.battle||G.phase!=='attack'||(G.gate&&!NET.on)){ bEl.style.display='none'; return; }
   const b=G.battle, pi=G.cur;
   const waiting = NET.on && (G.gate ? G.gate.pi!==myIndex() : pi!==myIndex()) && !(b.stage==='reveal'&&myIndex()===b.def);
