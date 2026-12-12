@@ -75,6 +75,9 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--gold);font-family:Cinze
 .card .ic{text-align:center;font-size:15px;min-height:4px}
 .card small{display:block;color:#e4d6b2;margin-top:3px;line-height:1.25;text-align:center}
 .card .cs{display:none}
+.card.full{border:0;border-image:none;box-shadow:0 4px 14px rgba(0,0,0,.8);padding:0;border-radius:6px;overflow:hidden}
+.card.full img{border-radius:6px}
+.cards{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
 /* --- таблица боя --- */
 .bt{width:100%;border-collapse:collapse;margin:8px 0;font-size:16px}
 .bt td,.bt th{border-bottom:1px solid rgba(232,196,106,.2);padding:4px;text-align:center}.bt td:first-child{text-align:left;color:var(--dim)}
@@ -99,7 +102,7 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--gold);font-family:Cinze
 .ring:before{content:"";position:absolute;inset:0;background:url(ui/ring_tengwar.png) center/contain no-repeat;animation:spin 40s linear infinite;opacity:.9;filter:sepia(1) saturate(3) hue-rotate(-10deg) brightness(1.1)}
 .ring span{position:relative;font-family:Cinzel,serif;font-size:30px;color:#ffe7a3;text-shadow:0 0 12px #ff9b2a,0 0 3px #000}
 @keyframes spin{to{transform:rotate(360deg)}}
-.cards.two{grid-template-columns:1fr 1fr;max-width:420px;margin:10px auto}
+.cards.two{grid-template-columns:1fr 1fr;max-width:480px;margin:10px auto}
 #battle .tab{border-image-source:url(ui/btn_orange.png);color:#2a1608;font-size:15px}
 /* --- экран передачи хода --- */
 #gate{position:fixed;inset:0;background:radial-gradient(ellipse at center,#1b2312,#050604 75%);display:none;align-items:center;justify-content:center;z-index:10;text-align:center}
@@ -760,7 +763,8 @@ function renderPanel(){
 }
 let cardFac=null;
 function cardHtml(c,click,f){ f=f||cardFac; const im=f&&CARDIMG[f+'|'+c[0]];
-  return `<div class="card" ${click?`onclick="${click}"`:''}>${im?`<img src="ui/cards/${im}.jpg" alt="" loading="lazy">`:`<div class="cs">${c[1]}</div>`}<b>${esc(c[0])} · ${c[1]}</b><div class="ic">${'🗡'.repeat(c[2])}${'🛡'.repeat(c[3])}</div><small>${esc(c[4])}</small></div>`; }
+  if(im) return `<div class="card full" ${click?`onclick="${click}"`:''} title="${esc(c[0]+(c[4]?': '+c[4]:''))}"><img src="ui/cards/${im}.jpg" alt="${esc(c[0])}"></div>`;
+  return `<div class="card" ${click?`onclick="${click}"`:''}><b>${esc(c[0])} · ${c[1]}</b><div class="ic">${'🗡'.repeat(c[2])}${'🛡'.repeat(c[3])}</div><small>${esc(c[4])}</small></div>`; }
 let battleMin=false;
 function battleTab(){ const b=G.battle; return `<div class="ti"><b>Бой за «${esc(D.names[b.to])}»</b><br>${crest(b.att)}${esc(P(b.att).f)} против ${crest(b.def)}${esc(P(b.def).f)}</div>`+btn('Открыть окно боя','battleMin=false;render()',false,'main'); }
 function renderBattle(){ const bEl=document.getElementById('battle'); if(!bEl) return;
