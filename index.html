@@ -445,7 +445,14 @@ body.nogame #panel h3{text-align:center;background:none}
 #rb .rbt:hover{transform:scale(1.08)}
 #rb .rbt em{top:46px!important}
 #rb .rbt:nth-child(4){left:23.0px!important;top:21.9px!important}#rb .rbt:nth-child(5){left:66.8px!important;top:-0.9px!important}#rb .rbt:nth-child(1){left:115.3px!important;top:-1.3px!important}#rb .rbt:nth-child(2){left:159.4px!important;top:20.6px!important}#rb .rbt:nth-child(3){left:189.0px!important;top:57.0px!important}
-</style></head><body>
+</style><link rel="preload" as="image" href="map.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/coin.png"><link rel="preload" as="image" href="ui/decree.svg"><link rel="preload" as="image" href="ui/t_ark.png"><link rel="preload" as="image" href="ui/t_pal.png"><link rel="preload" as="image" href="ui/t_ring.png"><link rel="preload" as="image" href="ui/b_key.png"><link rel="preload" as="image" href="ui/b_flag.png"><link rel="preload" as="image" href="ui/b_wflag.png"><link rel="preload" as="image" href="ui/b_players.png"><link rel="preload" as="image" href="ui/b_new.png"><style>
+#boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
+#boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
+#boot b{font:600 15px/1 Georgia,serif;letter-spacing:4px;color:#e8c46a;text-transform:uppercase}
+@keyframes bootspin{to{transform:rotate(360deg)}}
+body:not(.ready) #app{visibility:hidden}
+body.ready #boot{opacity:0;pointer-events:none}
+</style></head><body><div id="boot"><i></i><b>Загрузка</b></div>
 <div id="app"><div id="mapw"><div id="trk" style="display:none"></div><div id="top"></div><div id="ps" style="display:none"></div><div id="et" style="display:none"></div><div id="pal" style="display:none"></div><div id="rb" style="display:none"></div>
 <svg id="map" viewBox="0 660 5120 3436" preserveAspectRatio="xMidYMid meet"><defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".85"/></filter></defs><g id="cam"><image href="map.jpg" x="0" y="660" width="5120" height="3436"/><g id="terr"></g><g id="units"></g></g></svg></div>
 <div id="panel"></div><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#f0c45c"/><stop offset="1" stop-color="#b07a24"/></linearGradient><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe8ff"/><stop offset=".5" stop-color="#4f8fe0"/><stop offset="1" stop-color="#1d4a9a"/></linearGradient><linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e6e6ea"/><stop offset="1" stop-color="#a9aab3"/></linearGradient></defs></svg></div><div id="gate"></div><div id="battle"></div>
@@ -470,11 +477,15 @@ function netPushState(){
 function myIndex(){ if(!G) return null; const i=G.players.findIndex(p=>p.tok===NET.tok); return i<0?null:i; }
 
 // ---- хост ----
+// сетевая библиотека грузится в фоне и не тормозит открытие страницы
+const PEER_URL='https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js';let _peerWait=null;
+function loadPeer(cb){ if(typeof Peer!=='undefined'){cb&&cb();return;} if(!_peerWait){ _peerWait=[]; const s=document.createElement('script'); s.src=PEER_URL; s.async=true;
+  s.onload=()=>{const w=_peerWait;_peerWait=null;w.forEach(f=>f());}; s.onerror=()=>{_peerWait=null; NET.status='Не загрузилась сетевая библиотека. Проверьте интернет и обновите страницу.'; renderAny();}; document.head.appendChild(s);} if(cb)_peerWait.push(cb); }
 function hostRoom(room){
   NET.on=true; NET.host=true; NET.room=room||rid(); lsSet('ring_room',NET.room); lsSet('ring_role','host');
   if(!NET.lobby) NET.lobby={players:[]};
   NET.status='Подключение…'; renderAny();
-  if(typeof Peer==='undefined'){ NET.status='Не загрузилась сетевая библиотека. Проверьте интернет и обновите страницу.'; renderAny(); return; }
+  if(typeof Peer==='undefined'){ loadPeer(()=>hostRoom(NET.room)); return; }
   NET.peer=new Peer(PEER_PREFIX+NET.room);
   NET.peer.on('open',()=>{ NET.status='Комната открыта'; renderAny(); });
   NET.peer.on('disconnected',()=>{ NET.status='Переподключение к серверу…'; renderAny(); setTimeout(()=>{ try{ NET.peer.reconnect(); }catch(e){} },1500); });
@@ -504,7 +515,7 @@ function hostStart(){
 function joinRoom(room){
   NET.on=true; NET.host=false; NET.room=room; lsSet('ring_room',room); lsSet('ring_role','guest');
   NET.status='Подключение к комнате '+room+'…'; renderAny();
-  if(typeof Peer==='undefined'){ NET.status='Не загрузилась сетевая библиотека. Проверьте интернет и обновите страницу.'; renderAny(); return; }
+  if(typeof Peer==='undefined'){ loadPeer(()=>joinRoom(room)); return; }
   NET.peer=new Peer();
   NET.peer.on('open',()=>{ const c=NET.peer.connect(PEER_PREFIX+room,{reliable:true}); NET.hostConn=c;
     c.on('open',()=>{ NET.status='Подключено'; if(G) c.send(JSON.stringify({t:'v',v:G.v||0})); const j=lsGet('ring_join'); if(j&&!G){ try{ const o=JSON.parse(j); c.send(JSON.stringify({t:'join',tok:NET.tok,name:o.name,f:o.f})); }catch(e){} } renderAny(); });
@@ -1390,5 +1401,19 @@ const RULES=`<ol class="rules">
 })();
 // хост пишет ссылку в адресную строку
 const _hostRoom=hostRoom; hostRoom=function(r){ _hostRoom(r); if(!location.hash.includes(NET.room)) history.replaceState(null,'','#room='+NET.room); };
+
+// ---- показываем всё разом: ждём карту, рамки, значки и шрифты ----
+(function waitAssets(){
+  const urls=new Set(['map.jpg']);
+  document.querySelectorAll('style').forEach(st=>{ (st.textContent.match(/url\((ui\/[^)\s'"]+)\)/g)||[]).forEach(m=>urls.add(m.slice(4,-1))); });
+  document.querySelectorAll('img[src]').forEach(i=>{ const s=i.getAttribute('src'); if(s&&!s.startsWith('data:')) urls.add(s); });
+  document.querySelectorAll('image').forEach(i=>{ const s=i.getAttribute('href'); if(s&&!s.startsWith('data:')&&!s.startsWith('#')) urls.add(s); });
+  const one=u=>new Promise(r=>{ const im=new Image(); im.onload=()=>{ (im.decode?im.decode().catch(()=>{}):Promise.resolve()).then(r); }; im.onerror=r; im.src=u; });
+  const all=[...urls].map(one); if(document.fonts&&document.fonts.ready) all.push(document.fonts.ready);
+  let done=false; const show=()=>{ if(done)return; done=true; document.body.classList.add('ready'); setTimeout(()=>{const b=document.getElementById('boot'); b&&b.remove();},600); };
+  Promise.all(all).then(show); setTimeout(show,8000);
+  // сетевая библиотека — в фоне, после показа
+  setTimeout(()=>loadPeer(),300);
+})();
 </script>
 </body></html>
