@@ -85,6 +85,25 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--gold);font-family:Cinze
 #czoom.fix img{width:min(480px,92vw);max-height:92vh;object-fit:contain;border-radius:12px}
 .card .zm{position:absolute;left:6px;bottom:6px;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:rgba(0,0,0,.65);border:1px solid #c9a24e;font-size:15px;cursor:zoom-in}
 .card.full img{image-rendering:auto}
+#bres{position:fixed;inset:0;z-index:12;display:none;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(0,0,0,.6),rgba(0,0,0,.92))}
+.cr{width:min(760px,96vw);box-sizing:border-box;padding:24px 30px 0;border:0;border-image:url(ui/battle_frame.png) 60 60 190 60 fill/30px 30px 95px 30px stretch}
+.cr h3{font-family:Cinzel,serif;color:var(--gold);text-align:center;margin:4px 0 10px}
+.cr .cw{text-align:center;font-size:18px;margin:0 0 10px}.cr .cw b{color:#fff1c4}
+.chd,.crow{display:grid;grid-template-columns:34% 17% 15% 15% 19%;align-items:center;text-align:center}
+.chd{font-family:Cinzel,serif;font-size:12px;color:var(--gold);padding:0 0 4px}
+.crow{height:52px;background:url(ui/cr_row.png) 0 0/100% 100% no-repeat;margin:4px 0;font-size:16px;color:#2a1a08;font-weight:600}
+.crow .c0{display:flex;align-items:center;justify-content:flex-start;padding-left:8px;gap:4px;position:relative}
+.crow .c0 b{font-family:Cinzel,serif;font-size:14px;color:#2a1608}
+.crow .sw{position:absolute;left:-26px;top:-18px;width:30px;filter:drop-shadow(0 0 8px #ffd56e)}
+.crow.w{filter:drop-shadow(0 0 8px rgba(255,210,110,.7))}
+.cft{height:95px;display:flex;align-items:center;justify-content:center;margin-top:-10px}
+.vbig{position:relative;width:min(560px,90vw);height:150px;display:flex;align-items:center;justify-content:center;margin-bottom:6px}
+.vbig .vr{position:absolute;width:230px;height:230px;top:-40px;left:50%;margin-left:-115px;background:url(ui/ring_tengwar.png) center/contain no-repeat;animation:spin 30s linear infinite;opacity:.85}
+.vbig span{position:relative;font-family:Cinzel,serif;font-weight:700;font-size:clamp(40px,9vw,76px);letter-spacing:3px;text-transform:uppercase}
+.vbig.win span{color:#cfe6ff;text-shadow:0 0 18px #3d8bff,0 0 40px #1f5fd6,0 2px 2px #000}
+.vbig.win .vr{filter:sepia(1) saturate(4) hue-rotate(180deg) brightness(1.1)}
+.vbig.lose span{color:#ffd2c8;text-shadow:0 0 18px #ff3a2a,0 0 40px #b3140c,0 2px 2px #000}
+.vbig.lose .vr{background-image:url(ui/ring_red.png);filter:none}
 /* --- таблица боя --- */
 .bt{width:100%;border-collapse:collapse;margin:8px 0;font-size:16px}
 .bt td,.bt th{border-bottom:1px solid rgba(232,196,106,.2);padding:4px;text-align:center}.bt td:first-child{text-align:left;color:var(--dim)}
@@ -692,6 +711,8 @@ function resolve3(){
   for(const [n,side] of Object.entries(b.sup)){ if(active(side,'Глоин')) continue; G.orders[n]=null; }
   if(b.ring) G.ringUsed=true;
   log(notes.join(' '));
+  { const cn=s=>{ const c=b.card[s]; return c&&HEROES[c.f]&&HEROES[c.f][c.i]?HEROES[c.f][c.i][0]:''; };
+    G.lastBattle={id:G.round+'-'+G.log.length+'-'+b.to, to:b.to, att:b.att, def:b.def, W, ta:R.ta, td:R.td, lossA:L==='a'?R.killed:0, lossD:L==='d'?R.killed:0, cardA:cn('a'), cardD:cn('d')}; }
   b.post=[];
   if(active(W,'Гвайхир')&&G.owner[b.to]===winP&&G.units[b.to].length) b.post.push({side:W,kind:'gwaihir'});
   for(const s of ['a','d']) if(active(s,'Ган-Бури-Ган')) b.post.push({side:s,kind:'ghan'});
@@ -796,7 +817,7 @@ function render(){
   topb.style.display='none';
   if(G.gate&&!NET.on){ gateEl.style.display='flex'; gateEl.innerHTML=`<div class="gbox"><div class="ringbg"><img src="${crestF(P(G.gate.pi).f)}" alt=""></div><h2>Передайте устройство: ${esc(P(G.gate.pi).f)}</h2><p>${esc(G.gate.msg)}</p><button class="main" onclick="G.gate=null;focus=null;render()">Я — ${esc(P(G.gate.pi).f)}, показать</button></div>`; }
   else gateEl.style.display='none';
-  renderPanel(); renderBattle();
+  renderPanel(); renderBattle(); renderResult();
 }
 function playersBox(){
   return `<div class="pl"><div class="pr hd"><span></span><span>Фракция</span><span>🪙</span><span>Терр.</span><span title="Аркенстон / Палантир / Кольцо">А/П/К</span></div>`+G.arken.map(pi=>{ const p=P(pi); return `<div class="pr ${p.alive?'':'dead'}">${crest(pi)}<b>${esc(p.f)}</b><span>${(NET.on?pi===myIndex():pi===G.cur)?p.coins:'?'}</span><span>${terrCount(pi)}</span><span>${G.arken.indexOf(pi)+1}/${G.palantir.indexOf(pi)+1}/${G.ring.indexOf(pi)+1}</span></div>`; }).join('')+`</div>`;
@@ -881,6 +902,17 @@ function cardHtml(c,click,f){ f=f||cardFac; const im=f&&CARDIMG[f+'|'+c[0]];
   if(im) return `<div class="card full" ${click?`onclick="${click}"`:''} onmouseenter="zoomCard('${im}',event)" onmouseleave="zoomCard(null)"><img src="ui/cards/${im}.webp" alt="${esc(c[0])}"><span class="zm" onclick="event.stopPropagation();zoomCard('${im}',null,true)" title="Крупно">🔍</span></div>`;
   return `<div class="card" ${click?`onclick="${click}"`:''}><b>${esc(c[0])} · ${c[1]}</b><div class="ic">${'🗡'.repeat(c[2])}${'🛡'.repeat(c[3])}</div><small>${esc(c[4])}</small></div>`; }
 let battleMin=false;
+function seenB(id){ try{ return localStorage.getItem('ring_seenb')===id; }catch(e){ return false; } }
+function closeResult(){ const lb=G&&G.lastBattle; if(lb) try{ localStorage.setItem('ring_seenb',lb.id); }catch(e){} window._seenb=lb&&lb.id; render(); }
+function renderResult(){ let el=document.getElementById('bres'); if(!el){ el=document.createElement('div'); el.id='bres'; document.body.appendChild(el); }
+  const lb=G&&G.lastBattle; if(!lb||window._seenb===lb.id||seenB(lb.id)||(G.battle&&G.phase==='attack')){ el.style.display='none'; return; }
+  const me=NET.on?myIndex():null, mine=me!=null&&(me===lb.att||me===lb.def), iWon=mine&&((lb.W==='a')===(me===lb.att));
+  const row=(pi,side)=>{ const won=lb.W===side; return `<div class="crow${won?' w':''}"><span class="c0">${won?'<img class="sw" src="ui/win_sword.png" alt="">':''}${crest(pi)}<b>${esc(P(pi).f)}</b></span><span>${won?'Победа':'Поражение'}</span><span>${side==='a'?lb.ta:lb.td}</span><span>${side==='a'?lb.lossA:lb.lossD}</span><span>${esc(side==='a'?lb.cardA:lb.cardD)||'—'}</span></div>`; };
+  const big=mine?`<div class="vbig ${iWon?'win':'lose'}"><div class="vr"></div><span>${iWon?'Победа':'Поражение'}</span></div>`:'';
+  el.innerHTML=`${big}<div class="cr"><h3>Бой за «${esc(D.names[lb.to])}»</h3>${mine?'':`<p class="cw">Победитель: ${crest(lb.W==='a'?lb.att:lb.def)}<b>${esc(P(lb.W==='a'?lb.att:lb.def).f)}</b></p>`}
+   <div class="chd"><span>Фракция</span><span>Итог</span><span>Сила</span><span>Потери</span><span>Герой</span></div>${row(lb.att,'a')}${row(lb.def,'d')}
+   <div class="cft"><button onclick="closeResult()">Продолжить</button></div></div>`;
+  el.style.display='flex'; }
 document.addEventListener('mouseover',e=>{ const z=document.getElementById('czoom'); if(z&&z.className==='on'&&!(e.target.closest&&e.target.closest('.card.full'))) z.className=''; });
 function zoomCard(im,ev,force){ let z=document.getElementById('czoom'); if(!z){ z=document.createElement('div'); z.id='czoom'; z.onclick=()=>{z.className='';}; document.body.appendChild(z); }
   if(!im){ if(z.className!=='fix') z.className=''; return; }
