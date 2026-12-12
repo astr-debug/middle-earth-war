@@ -203,8 +203,8 @@ select option{background:#1d140a;color:#ffe7a3}
 #app{display:block;position:relative}
 #mapw{position:absolute;left:0;right:0;top:0;bottom:var(--th)}
 #mapw:after{box-shadow:inset 0 0 40px 10px rgba(0,0,0,.7)}
-#panel{position:absolute;right:0;bottom:0;width:min(80.6vw,1150px);height:var(--th);z-index:6;box-sizing:border-box;
- background:none;box-shadow:none;border:0;border-image:url(ui/tray.png) 44 64 44 232 fill/22px 32px 22px 116px stretch;padding:24px 40px 22px 124px;overflow:auto;font-size:15.5px}
+#panel{position:absolute;right:0;bottom:0;left:262px;width:auto;height:var(--th);z-index:6;box-sizing:border-box;
+ background:none;box-shadow:none;border:0;border-image:url(ui/tray.png) 44 64 44 130 fill/22px 32px 22px 65px stretch;padding:24px 40px 22px 72px;overflow:auto;font-size:15.5px}
 #panel h3{background:none;padding:0;margin:2px 0 6px}
 #panel .pl{display:none}
 /* палантир — слева внизу */
@@ -252,7 +252,7 @@ select option{background:#1d140a;color:#ffe7a3}
 .bxf .ftx{font-family:Cinzel,serif;color:#9d8a63}
 .bx .x{z-index:2}
 @media (max-width:760px){
- #panel{width:100%;height:48%;border-image:url(ui/tray.png) 44 64 44 120 fill/22px 26px 22px 30px stretch;padding:24px 28px 20px 34px}
+ #panel{left:0;width:100%;height:48%;border-image:url(ui/tray.png) 44 64 44 130 fill/22px 26px 22px 40px stretch;padding:24px 28px 20px 44px}
  #pal{display:none!important}
  #rb{left:auto;right:6px;top:auto;bottom:calc(48% + 6px);z-index:8}
  #trk.strip{top:6px;bottom:auto;left:4px}#trk .tcell,#trk .tcell img,#trk .th{width:20px;height:20px}#trk .ts{gap:2px;padding:5px 4px}#trk .tcell i{font-size:8px}
