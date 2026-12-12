@@ -457,6 +457,17 @@ body.nogame #panel h3{text-align:center;background:none}
 /* подпись кнопки у палантира — над кнопкой, поверх соседних */
 #rb .rbt:hover{z-index:5}
 #rb .rbt em{top:auto!important;bottom:calc(100% + 6px);border:1px solid rgba(232,196,106,.5);border-radius:6px;padding:3px 8px!important;z-index:5}
+
+/* подсказки */
+#tip{position:fixed;left:0;top:0;z-index:100000;pointer-events:none;max-width:280px;padding:6px 12px 7px;border-radius:7px;
+ font:600 13px/1.25 Cinzel,Georgia,serif;letter-spacing:.3px;color:#ffe7a3;text-shadow:0 1px 2px #000;white-space:pre-line;
+ background:linear-gradient(180deg,rgba(46,16,12,.97),rgba(18,7,5,.97)) padding-box,linear-gradient(135deg,#7a4e16,#ffe7a3 30%,#c8922e 55%,#fff0c0 75%,#8a5a18) border-box;
+ border:1px solid transparent;box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 14px rgba(255,180,70,.22),0 8px 22px rgba(0,0,0,.75);
+ opacity:0;transform:translateY(3px);transition:opacity .14s,transform .14s}
+#tip.on{opacity:1;transform:none}
+#rb .rbt em{font:600 12px/1.2 Cinzel,Georgia,serif!important;color:#ffe7a3!important;text-shadow:0 1px 2px #000;border-radius:7px!important;padding:5px 11px 6px!important;border:1px solid transparent!important;
+ background:linear-gradient(180deg,rgba(46,16,12,.97),rgba(18,7,5,.97)) padding-box,linear-gradient(135deg,#7a4e16,#ffe7a3 30%,#c8922e 55%,#fff0c0 75%,#8a5a18) border-box!important;
+ box-shadow:0 0 0 1px rgba(0,0,0,.7),0 0 14px rgba(255,180,70,.22),0 8px 22px rgba(0,0,0,.75)}
 </style><link rel="preload" as="image" href="map.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/coin.png"><link rel="preload" as="image" href="ui/decree.svg"><link rel="preload" as="image" href="ui/t_ark.png"><link rel="preload" as="image" href="ui/t_pal.png"><link rel="preload" as="image" href="ui/t_ring.png"><link rel="preload" as="image" href="ui/b_key.png"><link rel="preload" as="image" href="ui/b_flag.png"><link rel="preload" as="image" href="ui/b_wflag.png"><link rel="preload" as="image" href="ui/b_players.png"><link rel="preload" as="image" href="ui/b_new.png"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -1251,10 +1262,10 @@ function renderHud(){
   renderTrackStrip();
   const me=NET.on?myIndex():G.cur, cur=G.cur;
   const simG=simPhase(); const rdy=simG?alivePlayers().filter(q=>G.ready[q]).length:0;
-  pal.innerHTML=`<div class="globe">${simG?`<img src="${me!=null?crestF(P(me).f):'ui/t_ring.png'}" alt=""><b>Ходят все</b><small>готовы ${rdy} из ${alivePlayers().length}</small>`:cur!=null&&G.phase!=='over'?`<img src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>ходит</small>`:''}</div><div class="coin"><small>Раунд</small><b>${G.round}</b><small>${ph}</small>${me!=null?`<i>${P(me).coins} <img class="cnic" src="ui/coin.png" alt="монет"></i>`:''}${G.phase==='build'&&me!=null&&(simG||cur!=null&&(!NET.on||me===cur))?`<i class="dc" title="Указы: осталось из ${decreeLimit(me)}">${decreeLimit(me)-decUsed(me)}/${decreeLimit(me)} <img class="cnic" src="ui/decree.svg" alt="указов"></i>`:''}</div>`;
+  pal.innerHTML=`<div class="globe">${simG?`<img src="${me!=null?crestF(P(me).f):'ui/t_ring.png'}" alt=""><b>Ходят все</b><small>готовы ${rdy} из ${alivePlayers().length}</small>`:cur!=null&&G.phase!=='over'?`<img src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>ходит</small>`:''}</div><div class="coin"><small>Раунд</small><b>${G.round}</b><small>${ph}</small>${me!=null?`<i>${P(me).coins} <img class="cnic" src="ui/coin.png" alt="монет"></i>`:''}${G.phase==='build'&&me!=null&&(simG||cur!=null&&(!NET.on||me===cur))?`<i class="dc" title="Указы: осталось ${decreeLimit(me)-decUsed(me)} из ${decreeLimit(me)}">${decreeLimit(me)-decUsed(me)}/${decreeLimit(me)} <img class="cnic" src="ui/decree.svg" alt="указов"></i>`:''}</div>`;
   document.getElementById('rb').innerHTML=rbtn('key','Правила',"psTab=psTab==='rules'?null:'rules';renderHud()")+rbtn('flag','Журнал',"psTab=psTab==='log'?null:'log';renderHud()")+rbtn('wflag','Сдаться','askSurrender()')+rbtn('players','Игроки',"psTab=psTab==='players'?null:'players';renderHud()")+rbtn('new','Новая игра',"ask(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.',resetGame)");
   const un=canUndo(actor());
-  if(ET){ et.style.display=''; et.innerHTML=`${un?'<button class="undo" onclick="doUndo()" title="Отменить последнее действие (Ctrl+Z)">↶ Отменить</button>':''}<button class="${ET_READY?'ready':''}" onclick="${ET.js}" title="Закончить свой ход">${ET.label}</button>`; } else et.style.display='none';
+  if(ET){ et.style.display=''; et.innerHTML=`${un?'<button class="undo" onclick="doUndo()" title="Отменить последнее действие · Ctrl+Z">↶ Отменить</button>':''}<button class="${ET_READY?'ready':''}" onclick="${ET.js}">${ET.label}</button>`; } else et.style.display='none';
 }
 function renderTrackStrip(){ const el=document.getElementById('trk'); if(!el) return;
   if(!G||!G.arken){ el.style.display='none'; return; }
@@ -1452,6 +1463,29 @@ const _hostRoom=hostRoom; hostRoom=function(r){ _hostRoom(r); if(!location.hash.
   Promise.all(all).then(show); setTimeout(show,8000);
   // сетевая библиотека — в фоне, после показа
   setTimeout(()=>loadPeer(),300);
+})();
+
+// ---- красивые подсказки вместо стандартных подсказок браузера ----
+(function tips(){
+  const tip=document.createElement('div'); tip.id='tip'; document.body.appendChild(tip);
+  let cur=null, timer=null, lx=0, ly=0;
+  function textOf(el){
+    if(el.dataset&&el.dataset.tip!=null) return el.dataset.tip;
+    if(el.getAttribute&&el.getAttribute('title')){ el.dataset.tip=el.getAttribute('title'); el.removeAttribute('title'); return el.dataset.tip; }
+    if(el.namespaceURI===NS){ const t=[...el.children].find(c=>c.tagName==='title'); if(t){ el.dataset.tip=t.textContent; t.remove(); return el.dataset.tip; } }
+    return null;
+  }
+  function find(el){ for(let e=el;e&&e!==document.body;e=e.parentNode){ if(e.nodeType!==1) continue; const t=textOf(e); if(t) return [e,t]; } return null; }
+  function place(){ const r=tip.getBoundingClientRect(); let x=lx+16, y=ly+20;
+    if(x+r.width>innerWidth-6) x=lx-r.width-12; if(y+r.height>innerHeight-6) y=ly-r.height-14; tip.style.left=Math.max(6,x)+'px'; tip.style.top=Math.max(6,y)+'px'; }
+  function hide(){ clearTimeout(timer); cur=null; tip.classList.remove('on'); }
+  document.addEventListener('mouseover',e=>{ const f=find(e.target); if(!f){ hide(); return; } if(f[0]===cur) return;
+    hide(); cur=f[0]; tip.textContent=f[1]; timer=setTimeout(()=>{ if(cur!==f[0]) return; if(svg.classList.contains('drag')) return; tip.classList.add('on'); place(); },280); },true);
+  document.addEventListener('mousemove',e=>{ lx=e.clientX; ly=e.clientY; if(tip.classList.contains('on')) place(); },true);
+  ['mousedown','wheel','keydown','scroll'].forEach(k=>document.addEventListener(k,hide,true));
+  document.addEventListener('mouseleave',hide);
+  // подсказки на карте пропадают при перетаскивании и прокрутке у края
+  const _ac=applyCam; applyCam=function(){ _ac(); if(cur&&cur.namespaceURI===NS) hide(); };
 })();
 </script>
 </body></html>
