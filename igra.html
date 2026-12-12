@@ -11,7 +11,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family
 #map{width:100%;height:100%;display:block;touch-action:none}
 /* --- верхняя панель, как в «Войне Кольца» --- */
 #top{position:absolute;left:50%;transform:translateX(-50%);top:0;z-index:4;min-width:360px;max-width:92%;box-sizing:border-box;text-align:center;
- background:url(ui/hudbar.png) center/100% 100% no-repeat;padding:14px 56px 16px;font-family:Cinzel,serif;font-size:15px;color:var(--gold2);text-shadow:0 0 6px #000,0 0 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ background:url(ui/hudbar.svg) center/100% 100% no-repeat;padding:14px 56px 16px;font-family:Cinzel,serif;font-size:15px;color:var(--gold2);text-shadow:0 0 6px #000,0 0 2px #000;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #top b{color:#fff2c9;font-size:17px}
 #top .crest{width:30px;height:30px;vertical-align:middle;margin:-6px 4px -4px}
 .navlink{position:absolute;right:10px;top:10px;z-index:5;font-family:Cinzel,serif;font-size:13px;color:#2a1608;text-decoration:none;border:0;border-image:url(ui/btn_light.svg) 18 22 fill/14px 18px stretch;padding:6px 16px}
@@ -92,7 +92,7 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--gold);font-family:Cinze
 .chd,.crow{display:grid;grid-template-columns:34% 17% 15% 15% 19%;align-items:center;text-align:center}
 .chd{font-family:Cinzel,serif;font-size:12px;color:var(--gold);padding:0 0 4px}
 .crow{height:48px;margin:4px 0;gap:3px;font-size:16px;color:#2a1a08;font-weight:600}
-.crow>span{height:100%;display:flex;align-items:center;justify-content:center;background:url(ui/cr_cell.png) 0 0/100% 100% no-repeat;border-radius:3px;box-shadow:0 0 0 1px #2a1a08}
+.crow>span{height:100%;display:flex;align-items:center;justify-content:center;background:url(ui/cr_cell.svg) 0 0/100% 100% no-repeat;border-radius:3px;box-shadow:0 0 0 1px #2a1a08}
 .crow .c0{display:flex;align-items:center;justify-content:flex-start;padding-left:8px;gap:4px;position:relative}
 .crow .c0 b{font-family:Cinzel,serif;font-size:14px;color:#2a1608}
 .crow .sw{position:absolute;left:-26px;top:-18px;width:30px;filter:drop-shadow(0 0 8px #ffd56e)}
@@ -299,7 +299,7 @@ body.nogame #panel p{text-align:center}
 .mtitle{display:flex;align-items:center;justify-content:center;gap:14px;margin:0 0 8px}
 .mtitle span{font-family:Cinzel,serif;font-weight:700;font-size:clamp(22px,4vw,34px);color:#ffe7a3;text-shadow:0 0 14px rgba(255,190,80,.6),0 2px 2px #000;letter-spacing:1px}
 .mtitle img{width:42px;height:42px}
-.sep{height:14px;margin:14px 0 6px;background:url(ui/hudbar.png) center/100% 100% no-repeat}
+.sep{height:14px;margin:14px 0 6px;background:url(ui/hudbar.svg) center/100% 100% no-repeat}
 .fs{display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:4px;margin:8px 0 10px;text-align:left}
 .fs .ck{margin:0;justify-content:flex-start}
 .fs .ck small{display:none}
@@ -439,13 +439,10 @@ body.nogame #panel h3{text-align:center;background:none}
 }
 
 
-/* круглые кнопки у палантира — чёткие, вектор */
-#rb .rbt{width:40px!important;height:40px!important;margin:-20px 0 0 -20px!important;border-radius:50%;box-sizing:border-box;
- border:2px solid #d9b45e;background:radial-gradient(circle at 40% 32%,#2c3550,#0b0d16 72%);
- box-shadow:0 0 0 1px #000,0 0 0 3px rgba(150,110,40,.55),0 3px 8px rgba(0,0,0,.85),inset 0 0 8px rgba(0,0,0,.9);
- display:flex;align-items:center;justify-content:center;transition:transform .15s,box-shadow .15s}
-#rb .rbt:hover{transform:scale(1.1);box-shadow:0 0 0 1px #000,0 0 0 3px rgba(220,170,70,.8),0 0 14px rgba(255,200,90,.7)}
-#rb .rbt svg{width:22px;height:22px;filter:drop-shadow(0 1px 1px #000)}
+/* круглые кнопки у палантира: оригинальные значки игры, ровные круги по дуге */
+#rb .rbt{width:42px!important;height:42px!important;margin:-21px 0 0 -21px!important;border-radius:50%;transition:transform .15s,filter .15s}
+#rb .rbt img{width:42px!important;height:42px!important;border-radius:50%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.8))}
+#rb .rbt:hover{transform:scale(1.08)}
 #rb .rbt em{top:46px!important}
 #rb .rbt:nth-child(4){left:23.0px!important;top:21.9px!important}#rb .rbt:nth-child(5){left:66.8px!important;top:-0.9px!important}#rb .rbt:nth-child(1){left:115.3px!important;top:-1.3px!important}#rb .rbt:nth-child(2){left:159.4px!important;top:20.6px!important}#rb .rbt:nth-child(3){left:189.0px!important;top:57.0px!important}
 </style></head><body>
@@ -1130,7 +1127,7 @@ function renderPanel(){
   else if(waiting){ const w=G.gate?G.gate.pi:pi; h+=`<p class="wait">Ходит ${crest(w)}<b>${esc(P(w).f)}</b>${P(w).name?' ('+esc(P(w).name)+')':''}. Ждём…</p>${G.gate?`<p><small>${esc(G.gate.msg)}</small></p>`:''}`; if(G.battle) h+=battleTab(); }
   else if(G.gate){ h+=`<p>Ожидание: ${esc(P(G.gate.pi).f)}</p>`; }
   else if(G.phase==='build'){
-    h+=`<h3>Владычество<span class="mob"> · ${P(pi).coins} <img class="cnic" src="ui/coin.png" alt=""> · ${decreeLimit(pi)-decUsed(pi)}/${decreeLimit(pi)} <img class="cnic dci" src="ui/decree.png" alt=""></span></h3>`;
+    h+=`<h3>Владычество<span class="mob"> · ${P(pi).coins} <img class="cnic" src="ui/coin.png" alt=""> · ${decreeLimit(pi)-decUsed(pi)}/${decreeLimit(pi)} <img class="cnic dci" src="ui/decree.svg" alt=""></span></h3>`;
     { const out=(decreeLimit(pi)-decUsed(pi))<=0||P(pi).coins<=0; for(let t=0;t<N;t++) if(G.owner[t]===pi&&canRecruitAt(t)) CAN.add(t);
       h+=steps(['Нажмите на свою территорию (мигают замки, крепости и казармы — там можно нанимать)','Покупайте войска, улучшения и постройки. Монеты и указы видны в палантире слева','Когда закончите, нажмите «Готово» справа вверху'],out?2:(focus!=null&&G.owner[focus]===pi?1:0)); ET_READY=out; }
     if(focus!=null&&G.owner[focus]===pi){ const t=focus, rec=canRecruitAt(t), w=hasWalls(t), b=G.bld[t];
@@ -1180,8 +1177,7 @@ function fitTray(){ const R=document.documentElement; R.style.removeProperty('--
     if(need<=have && panel.scrollWidth<=panel.clientWidth+2) return;
     const mob=innerWidth<=760, max=mob?Math.max(innerHeight*0.55,innerHeight-200):Math.max(innerHeight*0.38,280); R.style.setProperty('--th',Math.min(need,max)+'px'); }); }
 addEventListener('resize',()=>{ if(G) fitTray(); });
-const RBI={"key": "<svg viewBox=\"0 0 24 24\"><circle cx=\"8\" cy=\"8\" r=\"4.2\" fill=\"none\" stroke=\"url(#gg)\" stroke-width=\"2.2\"/><path d=\"M11 11l8.5 8.5M15.5 15.5l2-2M17.8 17.8l1.8-1.8\" stroke=\"url(#gg)\" stroke-width=\"2.2\" stroke-linecap=\"round\" fill=\"none\"/></svg>", "flag": "<svg viewBox=\"0 0 24 24\"><path d=\"M6 3v19\" stroke=\"#d9b56a\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M6.5 4c4-2 7 2 12 0v9c-5 2-8-2-12 0z\" fill=\"url(#gb)\" stroke=\"#bfe0ff\" stroke-width=\".6\"/></svg>", "wflag": "<svg viewBox=\"0 0 24 24\"><path d=\"M6 3v19\" stroke=\"#d9b56a\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><path d=\"M6.5 4c4-2 7 2 12 0v9c-5 2-8-2-12 0z\" fill=\"url(#gw)\" stroke=\"#fff\" stroke-width=\".6\"/></svg>", "players": "<svg viewBox=\"0 0 24 24\" fill=\"url(#gg)\"><circle cx=\"12\" cy=\"7.5\" r=\"3.2\"/><path d=\"M5.5 19c0-4 3-6.2 6.5-6.2s6.5 2.2 6.5 6.2z\"/><circle cx=\"5\" cy=\"9.5\" r=\"2.3\" opacity=\".75\"/><path d=\"M0.8 18c0-2.8 1.8-4.4 4.2-4.4 1 0 1.8.2 2.5.7-1.3 1-2 2.3-2.2 3.7z\" opacity=\".75\"/><circle cx=\"19\" cy=\"9.5\" r=\"2.3\" opacity=\".75\"/><path d=\"M23.2 18c0-2.8-1.8-4.4-4.2-4.4-1 0-1.8.2-2.5.7 1.3 1 2 2.3 2.2 3.7z\" opacity=\".75\"/></svg>", "new": "<svg viewBox=\"0 0 24 24\"><path d=\"M19 12a7 7 0 1 1-2.1-5\" fill=\"none\" stroke=\"url(#gg)\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><path d=\"M20.5 3.5v5h-5\" fill=\"none\" stroke=\"url(#gg)\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>"};
-const rbtn=(k,t,js)=>`<span class="rbt" title="${t}" onclick="${js}">${RBI[k]}<em>${t}</em></span>`;
+const rbtn=(k,t,js)=>`<span class="rbt" title="${t}" onclick="${js}"><img src="ui/b_${k}.png" alt="${t}"><img class="h" src="ui/b_${k}_h.png" alt=""><em>${t}</em></span>`;
 function askSurrender(){ const pi=NET.on?myIndex():G.cur; if(pi==null||!P(pi).alive){ alert('Сейчас некому сдаваться'); return; }
   ask(`${P(pi).f}: сдаться? Все ваши войска и постройки исчезнут, земли станут ничьими, вы выбываете из игры.`,()=>{ msg=surrender(pi)||''; focus=null; render(); }); }
 function psBody(){
@@ -1206,7 +1202,7 @@ function renderHud(){
   renderTrackStrip();
   const me=NET.on?myIndex():G.cur, cur=G.cur;
   const simG=simPhase(); const rdy=simG?alivePlayers().filter(q=>G.ready[q]).length:0;
-  pal.innerHTML=`<div class="globe">${simG?`<img src="${me!=null?crestF(P(me).f):'ui/t_ring.png'}" alt=""><b>Ходят все</b><small>готовы ${rdy} из ${alivePlayers().length}</small>`:cur!=null&&G.phase!=='over'?`<img src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>ходит</small>`:''}</div><div class="coin"><small>Раунд</small><b>${G.round}</b><small>${ph}</small>${me!=null?`<i>${P(me).coins} <img class="cnic" src="ui/coin.png" alt="монет"></i>`:''}${G.phase==='build'&&me!=null&&(simG||cur!=null&&(!NET.on||me===cur))?`<i class="dc" title="Указы: осталось из ${decreeLimit(me)}">${decreeLimit(me)-decUsed(me)}/${decreeLimit(me)} <img class="cnic" src="ui/decree.png" alt="указов"></i>`:''}</div>`;
+  pal.innerHTML=`<div class="globe">${simG?`<img src="${me!=null?crestF(P(me).f):'ui/t_ring.png'}" alt=""><b>Ходят все</b><small>готовы ${rdy} из ${alivePlayers().length}</small>`:cur!=null&&G.phase!=='over'?`<img src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>ходит</small>`:''}</div><div class="coin"><small>Раунд</small><b>${G.round}</b><small>${ph}</small>${me!=null?`<i>${P(me).coins} <img class="cnic" src="ui/coin.png" alt="монет"></i>`:''}${G.phase==='build'&&me!=null&&(simG||cur!=null&&(!NET.on||me===cur))?`<i class="dc" title="Указы: осталось из ${decreeLimit(me)}">${decreeLimit(me)-decUsed(me)}/${decreeLimit(me)} <img class="cnic" src="ui/decree.svg" alt="указов"></i>`:''}</div>`;
   document.getElementById('rb').innerHTML=rbtn('key','Правила',"psTab=psTab==='rules'?null:'rules';renderHud()")+rbtn('flag','Журнал',"psTab=psTab==='log'?null:'log';renderHud()")+rbtn('wflag','Сдаться','askSurrender()')+rbtn('players','Игроки',"psTab=psTab==='players'?null:'players';renderHud()")+rbtn('new','Новая игра',"ask(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.',resetGame)");
   const un=canUndo(actor());
   if(ET){ et.style.display=''; et.innerHTML=`${un?'<button class="undo" onclick="doUndo()" title="Отменить последнее действие (Ctrl+Z)">↶ Отменить</button>':''}<button class="${ET_READY?'ready':''}" onclick="${ET.js}" title="Закончить свой ход">${ET.label}</button>`; } else et.style.display='none';
