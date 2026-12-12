@@ -1045,6 +1045,27 @@ svg.addEventListener('pointermove',e=>{ if(!ptrs.has(e.pointerId)) return; ptrs.
 svg.addEventListener('pointerup',e=>{ svg.classList.remove('drag'); ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!moved){ const el=document.elementFromPoint(e.clientX,e.clientY); const t=el&&el.dataset&&el.dataset.t; if(t!==undefined) clickT(+t); } });
 svg.addEventListener('pointercancel',e=>{ ptrs.delete(e.pointerId); pinch=null; });
 
+// ---- прокрутка карты у края экрана (как в игре) ----
+const EDGE=26, EDGE_SPEED=1100; let mx=-1,my=-1,edgeOn=false,edgeT=0;
+function edgeDir(){
+  if(mx<0||ptrs.size) return null;
+  const el=document.elementFromPoint(mx,my); if(!el||!svg.contains(el)) return null;
+  const W=innerWidth, pr=panel.getBoundingClientRect(), bottom=(pr.height&&pr.top<innerHeight)?pr.top:innerHeight;
+  let dx=0,dy=0;
+  if(mx<EDGE) dx=1-mx/EDGE; else if(mx>W-EDGE) dx=-(1-(W-mx)/EDGE);
+  if(my<EDGE) dy=1-my/EDGE; else if(my>bottom-EDGE&&my<=bottom) dy=-(1-(bottom-my)/EDGE);
+  return (dx||dy)?{dx:Math.max(-1,Math.min(1,dx))*.6+Math.sign(dx)*.4,dy:Math.max(-1,Math.min(1,dy))*.6+Math.sign(dy)*.4}:null;
+}
+function edgeLoop(ts){
+  const d=edgeDir(); if(!d){ edgeOn=false; return; }
+  const dt=Math.min(.05,(ts-(edgeT||ts))/1000); edgeT=ts;
+  const m=svg.getScreenCTM(); tx+=d.dx*EDGE_SPEED*dt/m.a; ty+=d.dy*EDGE_SPEED*dt/m.d; clamp(); applyCam();
+  requestAnimationFrame(edgeLoop);
+}
+addEventListener('mousemove',e=>{ mx=e.clientX; my=e.clientY; if(!edgeOn&&edgeDir()){ edgeOn=true; edgeT=0; requestAnimationFrame(edgeLoop); } });
+document.addEventListener('mouseleave',()=>{ mx=-1; });
+addEventListener('blur',()=>{ mx=-1; });
+
 let focus=null, msg='';
 function clickT(t){
   if(!G||G.gate) return; msg='';
