@@ -1431,7 +1431,7 @@ const _hostRoom=hostRoom; hostRoom=function(r){ _hostRoom(r); if(!location.hash.
   document.querySelectorAll('image').forEach(i=>{ const s=i.getAttribute('href'); if(s&&!s.startsWith('data:')&&!s.startsWith('#')) urls.add(s); });
   const one=u=>new Promise(r=>{ const im=new Image(); im.onload=()=>{ (im.decode?im.decode().catch(()=>{}):Promise.resolve()).then(r); }; im.onerror=r; im.src=u; });
   const all=[...urls].map(one); if(document.fonts&&document.fonts.ready) all.push(document.fonts.ready);
-  let done=false; const show=()=>{ if(done)return; done=true; document.body.classList.add('ready'); setTimeout(()=>{const b=document.getElementById('boot'); b&&b.remove();},600); };
+  let done=false; const show=()=>{ if(done)return; done=true; document.body.classList.add('ready'); try{ const tb=document.getElementById('tban'); tb&&tb.remove(); if(G&&!G.gate&&!G.battle){ lastTurnKey=''; turnBanner(); } }catch(e){} setTimeout(()=>{const b=document.getElementById('boot'); b&&b.remove();},600); };
   Promise.all(all).then(show); setTimeout(show,8000);
   // сетевая библиотека — в фоне, после показа
   setTimeout(()=>loadPeer(),300);
