@@ -923,8 +923,7 @@ function render(){
     }
     const od=G.orders[t];
     if(od){ const hidden=G.phase==='plan'&&(od.p!==viewer()||(!NET.on&&G.gate)); const sz=62*k, oy=y+(us.length?40*k:26*k);
-      img({href:hidden?'ui/ord_back.png':'ui/ord_'+od.k+'.png',x:x-sz/2,y:oy,width:sz,height:sz,filter:'url(#sh)'});
-      if(hidden) el('text',{x,y:oy+sz*0.66,'font-size':30*k,class:'ol'},'?'); }
+      img({href:hidden?'ui/ord_back.png':'ui/ord_'+od.k+'.png',x:x-sz/2,y:oy,width:sz,height:sz,filter:'url(#sh)'}); }
   }
   if(!G){ topb.style.display=''; topb.innerHTML='<b>Битва за Средиземье</b>'; renderBattle(); renderHud(); gateEl.style.display='none'; if(NET.on) renderLobby(); else renderSetup(); return; }
   const ph={build:'Владычество',plan:'Замыслы',palantir:'Палантир',attack:'Приказы',over:'Игра окончена'}[G.phase];
