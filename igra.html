@@ -77,7 +77,14 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--gold);font-family:Cinze
 .card .cs{display:none}
 .card.full{border:0;border-image:none;box-shadow:0 4px 14px rgba(0,0,0,.8);padding:0;border-radius:6px;overflow:hidden}
 .card.full img{border-radius:6px}
-.cards{grid-template-columns:repeat(auto-fill,minmax(180px,1fr))}
+.cards{grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+#czoom{display:none;position:fixed;z-index:20;pointer-events:none}
+#czoom.on{display:block;right:16px;top:50%;transform:translateY(-50%)}
+#czoom.on img{width:min(420px,40vw);border-radius:12px;box-shadow:0 0 40px #000,0 0 16px rgba(255,200,90,.5)}
+#czoom.fix{display:flex;inset:0;align-items:center;justify-content:center;background:rgba(0,0,0,.85);pointer-events:auto}
+#czoom.fix img{width:min(480px,92vw);max-height:92vh;object-fit:contain;border-radius:12px}
+.card .zm{position:absolute;left:6px;bottom:6px;width:30px;height:30px;line-height:30px;text-align:center;border-radius:50%;background:rgba(0,0,0,.65);border:1px solid #c9a24e;font-size:15px;cursor:zoom-in}
+.card.full img{image-rendering:auto}
 /* --- таблица боя --- */
 .bt{width:100%;border-collapse:collapse;margin:8px 0;font-size:16px}
 .bt td,.bt th{border-bottom:1px solid rgba(232,196,106,.2);padding:4px;text-align:center}.bt td:first-child{text-align:left;color:var(--dim)}
@@ -163,7 +170,7 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--gold);font-family:Cinze
 #ps .body .pl{display:block;margin:0;background:none;border:0;box-shadow:none}
 .tt{border-collapse:collapse;width:100%}.tt th{font-family:Cinzel,serif;color:var(--gold);text-align:left;font-size:12px;padding:2px 6px}.tt td{padding:2px 6px;white-space:nowrap}.tt td.n{color:#9d8a63;text-align:right}.tt tr.top td{color:#ffe08a;font-weight:700}
 /* окно боя — рамка StrategicBattlePrompt */
-.bx{width:min(860px,96vw);padding:0;background:none;border:0;border-image:url(ui/battle_frame.png) 60 60 190 60 fill/30px 30px 95px 30px stretch;box-shadow:0 0 80px rgba(0,0,0,.95);overflow:visible;max-height:none;display:flex;flex-direction:column;height:min(94vh,auto)}
+.bx{width:min(1100px,96vw);padding:0;background:none;border:0;border-image:url(ui/battle_frame.png) 60 60 190 60 fill/30px 30px 95px 30px stretch;box-shadow:0 0 80px rgba(0,0,0,.95);overflow:visible;max-height:none;display:flex;flex-direction:column;height:min(94vh,auto)}
 .bxb{overflow:auto;max-height:calc(94vh - 125px);padding:22px 26px 6px}
 .bxf{height:95px;margin-top:-20px;display:flex;align-items:center;justify-content:center;gap:24px;padding:14px 20px 0;box-sizing:border-box}
 .bxf button.main{border-image-source:url(ui/btn_dark.png);color:#f6e7bf;text-shadow:0 1px 2px #000;min-width:170px}
@@ -871,9 +878,13 @@ function renderHud(){
 }
 let cardFac=null;
 function cardHtml(c,click,f){ f=f||cardFac; const im=f&&CARDIMG[f+'|'+c[0]];
-  if(im) return `<div class="card full" ${click?`onclick="${click}"`:''} title="${esc(c[0]+(c[4]?': '+c[4]:''))}"><img src="ui/cards/${im}.jpg" alt="${esc(c[0])}"></div>`;
+  if(im) return `<div class="card full" ${click?`onclick="${click}"`:''} onmouseenter="zoomCard('${im}',event)" onmouseleave="zoomCard(null)"><img src="ui/cards/${im}.webp" alt="${esc(c[0])}"><span class="zm" onclick="event.stopPropagation();zoomCard('${im}',null,true)" title="Крупно">🔍</span></div>`;
   return `<div class="card" ${click?`onclick="${click}"`:''}><b>${esc(c[0])} · ${c[1]}</b><div class="ic">${'🗡'.repeat(c[2])}${'🛡'.repeat(c[3])}</div><small>${esc(c[4])}</small></div>`; }
 let battleMin=false;
+function zoomCard(im,ev,force){ let z=document.getElementById('czoom'); if(!z){ z=document.createElement('div'); z.id='czoom'; z.onclick=()=>{z.className='';}; document.body.appendChild(z); }
+  if(!im){ if(z.className!=='fix') z.className=''; return; }
+  if(!force&&(innerWidth<900||matchMedia('(hover:none)').matches)) return;
+  z.innerHTML=`<img src="ui/cards/${im}.webp" alt="">`; z.className=force?'fix':'on'; }
 function battleTab(){ const b=G.battle; return `<div class="ti"><b>Бой за «${esc(D.names[b.to])}»</b><br>${crest(b.att)}${esc(P(b.att).f)} против ${crest(b.def)}${esc(P(b.def).f)}</div>`+btn('Открыть окно боя','battleMin=false;render()',false,'main'); }
 function renderBattle(){ const bEl=document.getElementById('battle'); if(!bEl) return;
   if(!G||!G.battle||G.phase!=='attack'||(G.gate&&!NET.on)){ bEl.style.display='none'; return; }
