@@ -943,7 +943,7 @@ function render(){
 function playersBox(){
   return `<div class="pl"><div class="pr hd"><span></span><span>Фракция</span><span><img class="cnic" src="ui/coin.png" alt="монет"></span><span>Терр.</span><span title="Аркенстон / Палантир / Кольцо">А/П/К</span></div>`+G.arken.map(pi=>{ const p=P(pi); return `<div class="pr ${p.alive?'':'dead'}">${crest(pi)}<b>${esc(p.f)}</b><span>${(NET.on?pi===myIndex():pi===G.cur)?p.coins:'?'}</span><span>${terrCount(pi)}</span><span>${G.arken.indexOf(pi)+1}/${G.palantir.indexOf(pi)+1}/${G.ring.indexOf(pi)+1}</span></div>`; }).join('')+`</div>`;
 }
-function terrInfo(t){ if(t==null) return ''; const o=G.owner[t], b=G.bld[t];
+function terrInfo(t){ return ''; const o=G.owner[t], b=G.bld[t];
   const bl=[CASTLE.has(t)?'замок':'',b.fort?'крепость':'',b.mine?'рудник':'',b.barracks?'казарма':''].filter(Boolean).join(', ');
   return `<div class="ti"><b>${esc(D.names[t])}</b>${bl?' · '+bl:''}<br>${o>=0?esc(P(o).f):'ничья'} · ${G.units[t].length?G.units[t].map(u=>UNIT[u].name).join(', '):'нет войск'}<br><small>Соседи: ${[...ADJ[t]].map(n=>esc(D.names[n])).join(', ')}</small></div>`; }
 function btn(label,js,dis,cls){ return `<button ${dis?'disabled':''} class="${cls||''}" onclick="${js}">${label}</button>`; }
