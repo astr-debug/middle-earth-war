@@ -179,6 +179,14 @@ select option{background:#1d140a;color:#ffe7a3}
 #pal .coin i.dc{font-size:14px;margin-top:2px}
 #pal .coin i.dc img.cnic{width:28px;height:auto;vertical-align:-3px}
 @media (max-height:740px){ body.nogame #panel{max-height:98vh!important;padding:12px 26px!important} body.nogame #panel h3{font-size:16px;margin:2px 0!important} .mtitle{margin:0 0 2px} #panel #jc{padding:3px 8px} body.nogame #panel button{padding:5px 14px} .fs{margin:4px 0 6px} .mtitle img{width:30px;height:30px} .mtitle span{font-size:24px} body.nogame #panel p{font-size:14px} .fs .ck{padding:4px 10px} .sep{margin:6px 0 2px} }
+.bgs{display:flex;flex-direction:column;gap:2px;margin:4px 0}
+.bg{display:flex;align-items:center;gap:8px;padding:2px 0;border-top:1px solid rgba(232,196,106,.18)}
+.bg:first-child{border-top:0}
+.bgl{flex:none;width:104px;font-family:Cinzel,serif;font-size:11.5px;color:var(--gold);letter-spacing:.5px;text-transform:uppercase}
+.bg .ob{margin:0}
+@media (max-width:760px){.bgl{width:62px;font-size:9.5px;letter-spacing:0}.bg{gap:4px}.bg .ob{gap:0}.bg button{padding:4px 8px!important;font-size:11px!important;margin:1px!important}#panel .ti{padding:5px 9px;font-size:13px}}
+.mob{display:none}.mob .cnic{width:16px;height:17px}.mob .dci{width:24px;height:auto}
+@media (max-width:760px){.mob{display:inline;font-size:14px;color:#ffe7a3}}
 /* стартовое меню */
 body.nogame #panel{left:50%;top:50%;right:auto;bottom:auto;transform:translate(-50%,-50%);width:min(780px,94vw);height:auto;max-height:90vh;border-image:url(ui/battle_frame.png) 60 60 60 60 fill/30px stretch;padding:28px 40px 30px;text-align:center}
 body.nogame #top{display:none!important}body.govr #panel,body.govr #rb,body.govr #pal{visibility:hidden}body.nogame #mapw{bottom:0}body.nogame #mapw svg{filter:brightness(.55)}
@@ -950,13 +958,13 @@ function renderPanel(){
   else if(waiting){ const w=G.gate?G.gate.pi:pi; h+=`<p class="wait">Ходит ${crest(w)}<b>${esc(P(w).f)}</b>${P(w).name?' ('+esc(P(w).name)+')':''}. Ждём…</p>${G.gate?`<p><small>${esc(G.gate.msg)}</small></p>`:''}`; if(G.battle) h+=battleTab(); }
   else if(G.gate){ h+=`<p>Ожидание: ${esc(P(G.gate.pi).f)}</p>`; }
   else if(G.phase==='build'){
-    h+=`<h3>Владычество</h3><p>Монет: <b>${P(pi).coins}</b>. Указов: <b>${decreeLimit(pi)-(G.decrees||0)}</b> из ${decreeLimit(pi)}. Выберите свою территорию на карте.</p>`;
+    h+=`<h3>Владычество<span class="mob"> · ${P(pi).coins} <img class="cnic" src="ui/coin.png" alt=""> · ${decreeLimit(pi)-(G.decrees||0)}/${decreeLimit(pi)} <img class="cnic dci" src="ui/decree.png" alt=""></span></h3><p>Выберите свою территорию на карте.</p>`;
     if(focus!=null&&G.owner[focus]===pi){ const t=focus, rec=canRecruitAt(t), w=hasWalls(t), b=G.bld[t];
-      h+=terrInfo(t)+`<div class="ob">`+
-      btn('Пехота — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'п')`,!rec)+btn('Осадное орудие — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'о')`,!rec)+
-      btn('Пехота → кавалерия — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'up_к')`,!rec)+btn('Кавалерия → стражи — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'up_э')`,!rec)+
-      btn('Рудник — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'mine')`,w||b.mine)+btn('Казарма — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'barracks')`,w||b.barracks)+
-      btn('Крепость — 3<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'fort')`,CASTLE.has(t)||b.fort||hasFort(pi))+(b.fort?btn('Разрушить крепость',`ask('Разрушить крепость?',()=>act(${t},'destroyFort'))`):'')+`</div>`+(G.units[t].length?`<div class="ob">`+[...new Set(G.units[t])].map(x=>btn('Распустить: '+UNIT[x].name.toLowerCase(),`act(${t},'disband_${x}')`)).join('')+`</div>`:'');
+      const grp=(name,inner)=>inner?`<div class="bg"><span class="bgl">${name}</span><div class="ob">${inner}</div></div>`:'';
+      h+=terrInfo(t)+`<div class="bgs">`+
+      grp('Войска',btn('Пехота — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'п')`,!rec)+btn('Осадное орудие — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'о')`,!rec)+(G.units[t].length?[...new Set(G.units[t])].map(x=>btn('Распустить: '+UNIT[x].name.toLowerCase(),`act(${t},'disband_${x}')`)).join(''):''))+
+      grp('Улучшения',btn('Пехота → кавалерия — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'up_к')`,!rec)+btn('Кавалерия → стражи — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'up_э')`,!rec))+
+      grp('Постройки',btn('Рудник — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'mine')`,w||b.mine)+btn('Казарма — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'barracks')`,w||b.barracks)+btn('Крепость — 3<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'fort')`,CASTLE.has(t)||b.fort||hasFort(pi))+(b.fort?btn('Разрушить крепость',`ask('Разрушить крепость?',()=>act(${t},'destroyFort'))`):''))+`</div>`;
       if(!rec) h+=`<p><small>Нанимать и улучшать войска можно в замке, крепости или там, где есть казарма.</small></p>`;
     } else if(focus!=null) h+=terrInfo(focus);
     h+=`<p><small>Лимиты: пехота ${count(pi,'п')}/7, кавалерия ${count(pi,'к')}/5, стражи ${count(pi,'э')}/1, осадные ${count(pi,'о')}/3, крепость ${hasFort(pi)?1:0}/1. Доход в начале раунда: ${income(pi)}<img class="cnic" src="ui/coin.png" alt="монет">.</small></p>`; ET={label:'Готово',js:'buildDone();focus=null;render()'};
