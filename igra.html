@@ -135,9 +135,11 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--gold);font-family:Cinze
 #pal .coin i{font-style:normal;font-family:Cinzel,serif;color:#ffe7a3;font-size:14px;margin-top:6px}
 #pal .coin small{font-size:12px;text-align:center;line-height:1.1}
 #pal .coin b{font-family:Cinzel,serif;font-size:30px;color:#ffe7a3;text-shadow:0 0 10px rgba(255,190,80,.7)}
-#rb{position:absolute;left:42px;bottom:169px;z-index:7;display:flex;gap:11px}
-#rb .rbt{position:relative;width:34px;height:45px;cursor:pointer;display:inline-block}
+#rb{position:absolute;left:4px;bottom:4px;width:257px;height:220px;z-index:7;pointer-events:none}
+#rb .rbt{position:absolute;width:34px;height:45px;margin:-22px 0 0 -17px;cursor:pointer;pointer-events:auto}
 #rb .rbt img{position:absolute;inset:0;width:34px;height:45px}
+#rb .rbt:nth-child(1){left:59px;top:28px}#rb .rbt:nth-child(2){left:104px;top:28px}
+#rb .rbt:nth-child(3){left:146px;top:44px}#rb .rbt:nth-child(4){left:20px;top:58px}
 #rb .rbt .h{opacity:0;transition:opacity .15s}#rb .rbt:hover .h{opacity:1}
 #rb .rbt em{display:none;position:absolute;left:50%;top:44px;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-family:Cinzel,serif;font-size:11px;color:#ffe7a3;background:rgba(0,0,0,.8);padding:2px 6px}
 #rb .rbt:hover em{display:block}
@@ -170,7 +172,7 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--gold);font-family:Cinze
  #panel{width:100%;height:48%;border-image:url(ui/tray.png) 44 64 44 120 fill/22px 26px 22px 30px stretch;padding:24px 28px 20px 34px}
  #pal{display:none!important}
  #rb{left:6px;top:58px;bottom:auto;z-index:8}
- #rb{gap:5px} #rb .rbt,#rb .rbt img{width:34px;height:34px}
+ #rb{width:auto;height:auto;display:flex;gap:5px;pointer-events:auto} #rb .rbt{position:relative;left:auto!important;top:auto!important;margin:0} #rb .rbt,#rb .rbt img{width:34px;height:34px}
  #mapw{bottom:48%}
  #ps{bottom:auto!important;top:0!important}
  #ps .body{max-height:40vh!important}
