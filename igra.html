@@ -135,6 +135,12 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--gold);font-family:Cinze
 #pal .coin i{font-style:normal;font-family:Cinzel,serif;color:#ffe7a3;font-size:14px;margin-top:6px}
 #pal .coin small{font-size:12px;text-align:center;line-height:1.1}
 #pal .coin b{font-family:Cinzel,serif;font-size:30px;color:#ffe7a3;text-shadow:0 0 10px rgba(255,190,80,.7)}
+#rb{position:absolute;left:42px;bottom:169px;z-index:7;display:flex;gap:11px}
+#rb .rbt{position:relative;width:34px;height:45px;cursor:pointer;display:inline-block}
+#rb .rbt img{position:absolute;inset:0;width:34px;height:45px}
+#rb .rbt .h{opacity:0;transition:opacity .15s}#rb .rbt:hover .h{opacity:1}
+#rb .rbt em{display:none;position:absolute;left:50%;top:44px;transform:translateX(-50%);white-space:nowrap;font-style:normal;font-family:Cinzel,serif;font-size:11px;color:#ffe7a3;background:rgba(0,0,0,.8);padding:2px 6px}
+#rb .rbt:hover em{display:block}
 #pal .k1,#pal .k2{position:absolute;top:16px;width:36px;height:46px;cursor:pointer;border-radius:50%}
 #pal .k1{left:40px}#pal .k2{left:84px}
 #pal .k1:hover,#pal .k2:hover{box-shadow:0 0 12px rgba(255,210,120,.8)}
@@ -163,6 +169,8 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--gold);font-family:Cinze
 @media (max-width:760px){
  #panel{width:100%;height:48%;border-image:url(ui/tray.png) 44 64 44 120 fill/22px 26px 22px 30px stretch;padding:24px 28px 20px 34px}
  #pal{display:none!important}
+ #rb{left:6px;top:58px;bottom:auto;z-index:8}
+ #rb{gap:5px} #rb .rbt,#rb .rbt img{width:34px;height:34px}
  #mapw{bottom:48%}
  #ps{bottom:auto!important;top:0!important}
  #ps .body{max-height:40vh!important}
@@ -174,7 +182,7 @@ details{margin:10px 0}summary{cursor:pointer;color:var(--gold);font-family:Cinze
  .navlink{display:none}
 }
 </style></head><body>
-<div id="app"><div id="mapw"><div id="trk" style="display:none"></div><div id="top"></div><a href="index.html" class="navlink">Карта</a><div id="ps" style="display:none"></div><div id="et" style="display:none"></div><div id="pal" style="display:none"></div>
+<div id="app"><div id="mapw"><div id="trk" style="display:none"></div><div id="top"></div><a href="index.html" class="navlink">Карта</a><div id="ps" style="display:none"></div><div id="et" style="display:none"></div><div id="pal" style="display:none"></div><div id="rb" style="display:none"></div>
 <svg id="map" viewBox="0 660 5120 3436" preserveAspectRatio="xMidYMid meet"><defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".85"/></filter></defs><g id="cam"><image href="map.jpg" x="0" y="660" width="5120" height="3436"/><g id="terr"></g><g id="units"></g></g></svg></div>
 <div id="panel"></div></div><div id="gate"></div><div id="battle"></div>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -430,6 +438,20 @@ function checkElims(){
   G.players.forEach((p,pi)=>{ if(p.alive && terrCount(pi)===0){ p.alive=false; log(`${p.f} выбывает из игры.`); } });
   const alive=G.players.map((p,i)=>i).filter(i=>P(i).alive);
   if(alive.length===1){ G.winner=alive[0]; G.phase='over'; G.gate=null; log(`${P(alive[0]).f} захватывает Средиземье — победа!`); }
+}
+function surrender(pi){
+  if(!G||G.phase==='over'||!P(pi).alive) return 'Сейчас нельзя';
+  if(G.battle) return 'Сдаться можно после окончания боя';
+  const list=alivePlayers(), pos=list.indexOf(pi), wasCur=G.cur===pi;
+  for(let t=0;t<N;t++){ if(G.owner[t]===pi){ G.owner[t]=-1; G.units[t]=[]; G.bld[t]={}; } if(G.orders[t]&&G.orders[t].p===pi) G.orders[t]=null; }
+  P(pi).alive=false; P(pi).coins=0; log(`${P(pi).f} сдаётся и выбывает из игры. Её земли становятся ничьими.`);
+  const alive=G.players.map((p,i)=>i).filter(i=>P(i).alive);
+  if(alive.length===1){ G.winner=alive[0]; G.phase='over'; G.gate=null; log(`${P(alive[0]).f} захватывает Средиземье — победа!`); return null; }
+  if(['build','plan','attack'].includes(G.phase)){
+    if(pos<G.idx) G.idx--;
+    else if(pos===G.idx&&wasCur){ G.sel=null; G.gate=null; if(G.phase==='build') nextBuilder(); else if(G.phase==='plan') nextPlanner(); else nextAttacker(); }
+  } else if(G.phase==='palantir'&&wasCur){ G.gate=null; palantirDone(); }
+  return null;
 }
 function endRound(){
   G.orders=Array(N).fill(null); checkElims(); if(G.phase==='over') return;
@@ -817,6 +839,10 @@ function renderPanel(){
   panel.innerHTML=h; renderHud();
 }
 let ET=null, psTab=null;
+const rbtn=(k,t,js)=>`<span class="rbt" title="${t}" onclick="${js}"><img src="ui/b_${k}.png" alt="${t}"><img class="h" src="ui/b_${k}${k==='key'?'_h':'_h'}.png" alt=""><em>${t}</em></span>`;
+function askSurrender(){ const pi=NET.on?myIndex():G.cur; if(pi==null||!P(pi).alive){ alert('Сейчас некому сдаваться'); return; }
+  if(!confirm(`${P(pi).f}: сдаться? Все ваши войска и постройки исчезнут, земли станут ничьими, вы выбываете из игры.`)) return;
+  msg=surrender(pi)||''; focus=null; render(); }
 function psBody(){
   if(psTab==='players') return playersBox();
   if(psTab==='tracks'){ const cols=[['Аркенстон',G.arken],['Палантир',G.palantir],['Кольцо',G.ring]].map(([n,l])=>[n,l.filter(i=>P(i).alive)]); const rows=Math.max(...cols.map(c=>c[1].length));
@@ -826,14 +852,17 @@ function psBody(){
   return ''; }
 function renderHud(){
   const ps=document.getElementById('ps'), et=document.getElementById('et'), pal=document.getElementById('pal');
-  if(!G){ ps.style.display=et.style.display=pal.style.display='none'; return; }
+  const rb=document.getElementById('rb');
+  if(!G){ ps.style.display=et.style.display=pal.style.display=rb.style.display='none'; return; }
+  rb.style.display='';
   ps.style.display=pal.style.display=''; 
   const ph={build:'Владычество',plan:'Замыслы',palantir:'Палантир',attack:'Приказы',over:'Игра окончена'}[G.phase];
   const tab=(k,l)=>`<span class="tab ${psTab===k?'on':''}" onclick="psTab=psTab==='${k}'?null:'${k}';renderHud()">${l}</span>`;
   ps.className=psTab?'open':'';
   ps.innerHTML=`<div class="bar"><div class="pill" title="Игроки" onclick="psTab=psTab?null:'players';renderHud()"></div><div class="tabs">${tab('players','Игроки')}${tab('tracks','Треки')}</div></div>${psTab?`<div class="body">${psBody()}</div>`:''}`;
   const me=NET.on?myIndex():G.cur, cur=G.cur;
-  pal.innerHTML=`<div class="globe">${cur!=null&&G.phase!=='over'?`<img src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>ходит</small>`:''}</div><div class="coin"><small>Раунд</small><b>${G.round}</b><small>${ph}</small>${me!=null?`<i>${P(me).coins} 🪙</i>`:''}</div><span class="k1" title="Правила" onclick="psTab=psTab==='rules'?null:'rules';renderHud()"></span><span class="k2" title="Журнал" onclick="psTab=psTab==='log'?null:'log';renderHud()"></span>`;
+  pal.innerHTML=`<div class="globe">${cur!=null&&G.phase!=='over'?`<img src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>ходит</small>`:''}</div><div class="coin"><small>Раунд</small><b>${G.round}</b><small>${ph}</small>${me!=null?`<i>${P(me).coins} 🪙</i>`:''}</div>`;
+  document.getElementById('rb').innerHTML=rbtn('key','Правила',"psTab=psTab==='rules'?null:'rules';renderHud()")+rbtn('flag','Журнал',"psTab=psTab==='log'?null:'log';renderHud()")+rbtn('wflag','Сдаться','askSurrender()')+rbtn('new','Новая игра',"if(confirm(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.'))resetGame()");
   if(ET){ et.style.display=''; et.innerHTML=`<button onclick="${ET.js}">${ET.label}</button>`; } else et.style.display='none';
 }
 let cardFac=null;
