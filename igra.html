@@ -159,6 +159,7 @@ input[type=number],#panel input,.bxb input[type=number],select{font-family:Cinze
 input[type=number]{width:90px;text-align:center}
 input[type=number]:focus,select:focus{box-shadow:inset 0 0 8px #000,0 0 10px rgba(255,200,90,.6)}
 select option{background:#1d140a;color:#ffe7a3}
+#map{cursor:grab}#map.drag,#map.drag *{cursor:grabbing!important}
 /* --- таблица боя --- */
 .bt{width:100%;border-collapse:collapse;margin:8px 0;font-size:16px}
 .bt td,.bt th{border-bottom:1px solid rgba(232,196,106,.2);padding:4px;text-align:center}.bt td:first-child{text-align:left;color:var(--dim)}
@@ -803,8 +804,8 @@ const ptrs=new Map(); let moved=false, st=null, pinch=null;
 svg.addEventListener('pointerdown',e=>{ svg.setPointerCapture(e.pointerId); ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY}); moved=false; st={x:e.clientX,y:e.clientY,tx,ty}; if(ptrs.size===2){ const [a,b]=[...ptrs.values()]; pinch={d:Math.hypot(a.x-b.x,a.y-b.y),s}; } });
 svg.addEventListener('pointermove',e=>{ if(!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(ptrs.size===2&&pinch){ const [a,b]=[...ptrs.values()]; const d=Math.hypot(a.x-b.x,a.y-b.y); zoomAt((a.x+b.x)/2,(a.y+b.y)/2,(pinch.s*d/pinch.d)/s); moved=true; return; }
-  const dx=e.clientX-st.x, dy=e.clientY-st.y; if(Math.hypot(dx,dy)>6) moved=true; if(moved){ const m=svg.getScreenCTM(); tx=st.tx+dx/m.a; ty=st.ty+dy/m.d; clamp(); applyCam(); } });
-svg.addEventListener('pointerup',e=>{ ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!moved){ const el=document.elementFromPoint(e.clientX,e.clientY); const t=el&&el.dataset&&el.dataset.t; if(t!==undefined) clickT(+t); } });
+  const dx=e.clientX-st.x, dy=e.clientY-st.y; if(Math.hypot(dx,dy)>6){ moved=true; svg.classList.add('drag'); } if(moved){ const m=svg.getScreenCTM(); tx=st.tx+dx/m.a; ty=st.ty+dy/m.d; clamp(); applyCam(); } });
+svg.addEventListener('pointerup',e=>{ svg.classList.remove('drag'); ptrs.delete(e.pointerId); if(ptrs.size<2) pinch=null; if(!moved){ const el=document.elementFromPoint(e.clientX,e.clientY); const t=el&&el.dataset&&el.dataset.t; if(t!==undefined) clickT(+t); } });
 svg.addEventListener('pointercancel',e=>{ ptrs.delete(e.pointerId); pinch=null; });
 
 let focus=null, msg='';
@@ -964,7 +965,7 @@ function renderTrackStrip(){ const el=document.getElementById('trk'); if(!el) re
   el.innerHTML=h; el.style.display=''; el.className='strip'; }
 let cardFac=null;
 function cardHtml(c,click,f){ f=f||cardFac; const im=f&&CARDIMG[f+'|'+c[0]];
-  if(im) return `<div class="card full" ${click?`onclick="${click}"`:''} onmouseenter="zoomCard('${im}',event)" onmouseleave="zoomCard(null)"><img src="ui/cards/${im}.webp" alt="${esc(c[0])}"><span class="zm" onclick="event.stopPropagation();zoomCard('${im}',null,true)" title="Крупно">🔍</span></div>`;
+  if(im) return `<div class="card full" ${click?`onclick="${click}"`:''}><img src="ui/cards/${im}.webp" alt="${esc(c[0])}"><span class="zm" onclick="event.stopPropagation();zoomCard('${im}',null,true)" title="Крупно">🔍</span></div>`;
   return `<div class="card" ${click?`onclick="${click}"`:''}><b>${esc(c[0])} · ${c[1]}</b><div class="ic">${'🗡'.repeat(c[2])}${'🛡'.repeat(c[3])}</div><small>${esc(c[4])}</small></div>`; }
 let battleMin=false;
 function seenB(id){ try{ return localStorage.getItem('ring_seenb')===id; }catch(e){ return false; } }
