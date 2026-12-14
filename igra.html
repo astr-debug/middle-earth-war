@@ -954,6 +954,8 @@ function applyPalantirConflicts(){
   b.blocked[lo]=true;
   b.notes.push(`Палантир: свойство «${cname(lo)}» не действует — оно противоречит «${cname(hi)}», а ${P(bp(hi)).f} выше на треке Палантира.`);
 }
+// рука опустела: в руку возвращаются все карты из сброса, кроме последней сыгранной — она остаётся в сбросе
+function refillHand(p){ if(p.hand.length) return; if(p.discard.length<=1){ p.hand=p.discard; p.discard=[]; return; } const last=p.discard[p.discard.length-1]; p.hand=p.discard.slice(0,-1); p.discard=[last]; }
 function sideUnits(side){ const b=G.battle; return side==='a'?b.moving:G.units[b.to]; }
 function setSideUnits(side,list){ const b=G.battle; if(side==='a') b.moving=list; else G.units[b.to]=list; }
 function palRank(side){ return G.palantir.indexOf(bp(side)); }
@@ -969,7 +971,7 @@ function newBattle(from,to,att,def,moving,ok){
 function nextSupport(){
   const b=G.battle;
   if(b.supQ.length){ const n=b.supQ[0]; return gate(G.orders[n].p,`Поддержка из «${D.names[n]}»: кого поддержать в бою за «${D.names[b.to]}»?`); }
-  for(const pi of [b.att,b.def]){ const p=P(pi); if(!p.hand.length){ p.hand=p.discard; p.discard=[]; } }
+  for(const pi of [b.att,b.def]) refillHand(P(pi));
   b.stage='cardA'; gate(b.att,'Бой: выберите карту героя (атака).');
 }
 function supportChoose(side){ const b=G.battle; const n=b.supQ.shift(); if(side) b.sup[n]=side; nextSupport(); }
@@ -1041,7 +1043,7 @@ function finishCancelled(){
   const back=G.units[b.from].concat(b.moving).slice(0,CAP); G.units[b.from]=back; if(back.length) G.owner[b.from]=b.att;
   const pa=P(b.att); pa.hand.push(b.card.a.i); // атакующий не теряет карту
   discardCard('d',b.card.d);
-  for(const pi of [b.att,b.def]){ const p=P(pi); if(!p.hand.length){ p.hand=p.discard; p.discard=[]; } }
+  for(const pi of [b.att,b.def]) refillHand(P(pi));
   log(b.notes.join(' ')+` Атака ${pa.f} на «${D.names[b.to]}» отменена.`);
   endBattle();
 }
@@ -1187,7 +1189,7 @@ function resolve3(){
   if(active(W,'Горкил')){ const n=Math.min(P(loseP).coins,R.before); P(loseP).coins-=n; P(winP).coins+=n; notes.push(`Горкил забирает ${n} монет.`); }
   if(b.stolen){ const sc=b.stolen.card; if(W===b.stolen.side) P(sc.own).discard.push(sc.i); else P(sc.own).hand.push(sc.i); discardCard(b.stolen.side,b.grimaCard,W===b.stolen.side); discardCard(OTH(b.stolen.side),b.card[OTH(b.stolen.side)],W!==b.stolen.side); }
   else { discardCard('a',b.card.a,W==='a'); discardCard('d',b.card.d,W==='d'); }
-  for(const pi of [b.att,b.def]){ const p=P(pi); if(!p.hand.length){ p.hand=p.discard; p.discard=[]; } }
+  for(const pi of [b.att,b.def]) refillHand(P(pi));
   for(const [n,side] of Object.entries(b.sup)){ if(active(side,'Глоин')) continue; G.orders[n]=null; }
   if(active('a','Углук')){ if(R.attWins&&G.owner[b.to]===b.att&&G.units[b.to].length){ G.orders[b.to]={p:b.att,k:b.ok}; notes.push(`Углук: приказ переходит в «${D.names[b.to]}».`); } else if(!R.attWins&&G.units[b.from].length&&G.owner[b.from]===b.att){ G.orders[b.from]={p:b.att,k:b.ok}; notes.push('Углук: приказ остаётся.'); } }
   if(b.ring) G.ringUsed=true;
@@ -1843,9 +1845,10 @@ function askSurrender(){ const pi=NET.on?myIndex():(G.solo?G.solo.human:G.cur); 
   uiAsk(`${P(pi).f}: сдаться? Все ваши войска и постройки исчезнут, земли станут ничьими, вы выбываете из игры.`,()=>{ msg=surrender(pi)||''; focus=null; render(); }); }
 function lowFx(on){ document.body.classList.toggle('lowfx',on); try{ localStorage.setItem('ring_lowfx',on?'1':'0'); }catch(e){} }
 try{ if(localStorage.getItem('ring_lowfx')==='1') document.body.classList.add('lowfx'); }catch(e){}
+function byStr(f,L){ const H=HEROES[f]; return [...L].sort((a,b)=>(H[b][1]-H[a][1])||(a-b)); }
 function myHandHtml(){ const pi=viewer(); if(pi==null||!P(pi)||(G.gate&&!NET.on)) return ''; const p=P(pi), H=HEROES[p.f];
-  return `<h4 class="hh">Ваши герои · ${esc(p.f)}</h4><p class="hs">На руке (${p.hand.length})</p><div class="cards mini">${p.hand.map(i=>cardHtml(H[i],null,p.f)).join('')||'<small>—</small>'}</div>`+
-    `<p class="hs">В сбросе (${p.discard.length})</p><div class="cards mini dis">${p.discard.map(i=>cardHtml(H[i],null,p.f)).join('')||'<small>пусто</small>'}</div><p><small>Когда рука пустеет, весь сброс возвращается в руку. Другие игроки ваших карт не видят.</small></p>`; }
+  return `<h4 class="hh">Ваши герои · ${esc(p.f)}</h4><p class="hs">На руке (${p.hand.length})</p><div class="cards mini">${byStr(p.f,p.hand).map(i=>cardHtml(H[i],null,p.f)).join('')||'<small>—</small>'}</div>`+
+    `<p class="hs">В сбросе (${p.discard.length})</p><div class="cards mini dis">${byStr(p.f,p.discard).map(i=>cardHtml(H[i],null,p.f)).join('')||'<small>пусто</small>'}</div><p><small>Когда рука пустеет, весь сброс возвращается в руку. Другие игроки ваших карт не видят.</small></p>`; }
 function psBody(){
   if(psTab==='players') return myHandHtml()+'<h4 class="hh">Все игроки</h4>'+playersBox();
   if(psTab==='tracks'){ const cols=[['Аркенстон',G.arken],['Палантир',G.palantir],['Кольцо',G.ring]].map(([n,l])=>[n,l.filter(i=>P(i).alive)]); const rows=Math.max(...cols.map(c=>c[1].length));
@@ -1982,13 +1985,13 @@ function battlePanel(ro,noHead){
   const head=noHead&&!ro?battleHead():'';
   if(b.stage==='support'){ const n=b.supQ[0]; return head+`<p>Поддержка из «${esc(D.names[n])}»:</p><div class="ob">`+btn('За '+esc(P(b.att).f),"supportChoose('a');render()")+btn('За '+esc(P(b.def).f),"supportChoose('d');render()")+btn('Никого','supportChoose(null);render()')+`</div>`; }
   if(b.stage==='cardA'||b.stage==='cardD'||b.stage==='repick'){ const pi=b.stage==='cardA'?b.att:b.stage==='cardD'?b.def:bp(b.repickSide); const p=P(pi), H=HEROES[p.f]; cardFac=p.f;
-    return head+`<h4>${esc(p.f)}: выберите героя</h4><div class="cards">`+p.hand.map(i=>cardHtml(H[i],`pickCard(${i});render()`)).join('')+`</div><p><small>Сброс: ${p.discard.map(i=>esc(H[i][0])).join(', ')||'—'}</small></p>`; }
+    return head+`<h4>${esc(p.f)}: выберите героя</h4><div class="cards">`+byStr(p.f,p.hand).map(i=>cardHtml(H[i],`pickCard(${i});render()`)).join('')+`</div><p><small>Сброс: ${byStr(p.f,p.discard).map(i=>esc(H[i][0])).join(', ')||'—'}</small></p>`; }
   if(b.stage==='choice'){ const a=b.ask, pi=bp(a.side), p=P(pi), H=HEROES[p.f], o=OTH(a.side); cardFac=p.f;
     let h=head+`<h4>${esc(a.msg)}</h4>`;
     const skip=btn('Не использовать','answer(null);render()');
-    if(a.kind==='erestor') h+=`<div class="cards">`+p.hand.map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+btn('Оставить Эрестора','answer(null);render()');
-    if(a.kind==='undulus') h+=`<div class="cards">`+p.discard.map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+skip;
-    if(a.kind==='balin') h+=`<div class="cards">`+p.discard.map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+skip;
+    if(a.kind==='erestor') h+=`<div class="cards">`+byStr(p.f,p.hand).map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+btn('Оставить Эрестора','answer(null);render()');
+    if(a.kind==='undulus') h+=`<div class="cards">`+byStr(p.f,p.discard).map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+skip;
+    if(a.kind==='balin') h+=`<div class="cards">`+byStr(p.f,p.discard).map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+skip;
     if(a.kind==='thranduil'){ const used=usedOrders(pi); h+=`<div class="ob">`+Object.keys(ORD).filter(k=>!used.has(k)).map(k=>btn(ORD[k].label,`answer('${k}');render()`)).join('')+skip+`</div>`; }
     if(a.kind==='malbeth'||a.kind==='grobok') h+=`<div class="ob">`+a.opts.map(t=>btn(esc(D.names[t])+(a.kind==='malbeth'?' · '+ORD[G.orders[t].k].label:''),`answer(${t});render()`)).join('')+skip+`</div>`;
     if(a.kind==='golf') h+=`<div class="ob">`+sideUnits(a.side).map((u,i)=>btn('Уничтожить: '+UNIT[u].name,`answer(${i});render()`)).join('')+skip+`</div>`;
@@ -2065,7 +2068,7 @@ const RULES=`<ol class="rules">
 <li><b>Бой.</b> Сила = войска + приказ + замок/крепость (+3, у обороны) + поддержка + герой. Мечи и щиты силу не добавляют. Проигравший теряет столько отрядов, сколько у победителя мечей минус щиты проигравшего, и сам выбирает, какие. Выжившие защитники отступают туда, куда выберет их хозяин: в соседнюю свою или свободную территорию; если некуда — погибают. Атакующие при поражении возвращаются назад. Осадные орудия не отступают — при поражении они уничтожаются. Свойства героев игра применяет сама.</li>
 <li><b>Пустая территория.</b> Территория без войск и построек ничья. Если на вашей территории только рудник или казарма, при нападении всё равно идёт бой: войск у обороны нет, но считаются карта героя, приказ защиты и поддержка. Если нападающий побеждает, постройки уничтожаются. Крепость без войск защищается силой 3. Родовая земля без войск остаётся вашей и защищается силой 1. Территория с замком без ваших войск не может быть вашей, кроме родовой земли.</li><li><b>Тайное.</b> Монеты, рука и сброс каждого игрока видны только ему.</li>
 <li><b>Поддержка.</b> Каждая соседняя с боем территория с приказом поддержки и войсками может поддержать атакующего, защитника или никого — решает её хозяин, даже если сам не участвует в бою. Сила поддержки — сила её войск плюс бонус приказа. После боя использованные приказы поддержки снимаются.</li>
-<li><b>Карты героев.</b> Сначала атакующий, потом защитник втайну выбирают по одной карте с руки. Сыгранная карта уходит в сброс; когда рука пустеет, весь сброс возвращается в руку.</li>
+<li><b>Карты героев.</b> Сначала атакующий, потом защитник втайну выбирают по одной карте с руки. Сыгранная карта уходит в сброс; когда рука пустеет, в руку возвращаются все карты из сброса, кроме последней сыгранной — она остаётся в сбросе. Карты на руке показаны по убыванию силы.</li>
 <li><b>Кольцо.</b> При равенстве сил побеждает тот, кто выше на треке Кольца. Первый на треке может добавить +1 только в одном бою за фазу приказов.</li>
 <li><b>Контроль.</b> Ушли все войска — территория ничья, если на ней нет ваших построек. Родовая земля всегда остаётся за своей фракцией: даже пустую её можно взять только боем, а если захватчик уйдёт из неё, она вернётся владельцу.</li></ol>`;
 (function boot(){
