@@ -1682,7 +1682,7 @@ function mapPick(){ const b=G&&G.battle; if(!b||!b.ask) return null; const a=b.a
   else if(b.stage==='post'&&a.kind==='gwaihir'){ pi=bp(a.side); kind='gwaihir'; opts=[]; for(let t=0;t<N;t++) if(t!==b.to&&G.owner[t]===pi&&G.units[t].length+G.units[b.to].length<=CAP) opts.push(t); }
   else if(b.stage==='post'&&a.kind==='ghan'){ pi=bp(a.side); kind='ghan'; }
   if(!kind||!mineDec(pi)) return null;
-  const key=[G.round,b.to,b.stage,a.kind,a.side,G.log.length].join('|'); if(MPK.key!==key){ MPK={key,gh:null,ght:null,rsc:[],fresh:true}; }
+  const key=[G.round,b.to,b.stage,a.kind,a.side,G.log.length].join('|'); if(MPK.key!==key){ MPK={key,gh:null,ght:null,rsc:[],fresh:true,t0:Date.now()}; }
   if(kind==='ghan'){ const pairs=[]; for(let f=0;f<N;f++) if(G.owner[f]===pi&&G.units[f].length) for(const t of ADJ[f]) if(G.units[t].length<CAP&&(G.owner[t]===pi||(G.owner[t]===-1&&!G.units[t].length))) pairs.push([f,t]);
     opts=MPK.ght!=null?[]:MPK.gh==null?[...new Set(pairs.map(x=>x[0]))]:pairs.filter(x=>x[0]===MPK.gh).map(x=>x[1]); }
   return {kind,opts,pi}; }
@@ -1711,7 +1711,8 @@ function mapPickClick(mp,t){ const b=G.battle;
   if(mp.kind==='ghan'){ if(MPK.gh==null){ MPK.gh=t; return; } const mx=Math.min(CAP-G.units[t].length,G.units[MPK.gh].length); if(mx<=1) return postAnswer([MPK.gh,t,1]); MPK.ght=t; } }
 function clickT(t){
   if(!G) return;
-  { const mp=mapPick(); if(mp){ if(!mp.opts.includes(t)){ msg='Сюда нельзя — выберите подсвеченную территорию'; renderAlert(); return; } mapPickClick(mp,t); render(); return; } }
+  { const mp=mapPick(); if(mp){ if(Date.now()-(MPK.t0||0)<900) return; // защита от случайного двойного клика по «Завершить бой»
+    if(!mp.opts.includes(t)){ msg='Сюда нельзя — выберите подсвеченную территорию'; renderAlert(); return; } mapPickClick(mp,t); render(); return; } }
   if(G.gate) return; msg='';
   if(G.phase==='attack'&&G.sel&&!G.battle){
     if(G.sel.stage==='from') attackPickFrom(t);
