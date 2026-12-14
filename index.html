@@ -1589,7 +1589,7 @@ function botLearn(){
 
 // ---------- связь с интерфейсом ----------
 function skipBotBattles(){ try{ return localStorage.getItem('ring_skipbb')==='1'; }catch(e){ return false; } }
-function resultOpen(){ const lb=G&&G.lastBattle; if(!lb||G.battle) return false; if(window._skipB&&lb.id!==window._skipFrom){ window._seenb=lb.id; window._skipB=false; return false; } return window._seenb!==lb.id&&!(typeof seenB==='function'&&seenB(lb.id)); }
+function resultOpen(){ return false; const lb=G&&G.lastBattle; if(!lb||G.battle) return false; if(window._skipB&&lb.id!==window._skipFrom){ window._seenb=lb.id; window._skipB=false; return false; } return window._seenb!==lb.id&&!(typeof seenB==='function'&&seenB(lb.id)); }
 let botT=null;
 function botHook(){
   if(!G||!G.solo) return;
@@ -1943,6 +1943,7 @@ function renderOver(){ let el=document.getElementById('gover'); if(!el){ el=docu
   el.innerHTML=`<div class="gob ${lose?'lose':'win'}"><div class="gr"><img src="${crestF(P(w).f)}" alt=""></div><div class="gt">${lose?'Поражение':'Победа'}</div><div class="gs">${G.winTeam?esc(teamName(G.winTeam))+': '+G.players.map((p,i)=>i).filter(i=>teamOf(i)===G.winTeam).map(i=>esc(P(i).f)).join(', '):esc(P(w).f)} захватывает Средиземье</div><div class="ob">${btn('Посмотреть карту',"window._overSeen=G.round+'-'+G.winner;render()")}${btn('Новая игра',"uiAsk('Начать новую игру?',resetGame)",false,'main')}</div></div>`;
   el.style.display='flex'; }
 function renderResult(){ let el=document.getElementById('bres'); if(!el){ el=document.createElement('div'); el.id='bres'; document.body.appendChild(el); }
+  el.style.display='none'; return; // окно итога боя убрано по просьбе владельца: всё видно в окне боя
   if(window._skipB&&G&&G.lastBattle&&G.lastBattle.id!==window._skipFrom){ window._seenb=G.lastBattle.id; window._skipB=false; }
   const lb=G&&G.lastBattle; if(!lb||window._seenb===lb.id||seenB(lb.id)||(G.battle&&G.phase==='attack')){ el.style.display='none'; return; }
   const me=NET.on?myIndex():null, mine=me!=null&&(me===lb.att||me===lb.def), iWon=mine&&((lb.W==='a')===(me===lb.att));
