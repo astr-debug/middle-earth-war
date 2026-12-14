@@ -1589,7 +1589,7 @@ function botLearn(){
 
 // ---------- связь с интерфейсом ----------
 function skipBotBattles(){ try{ return localStorage.getItem('ring_skipbb')==='1'; }catch(e){ return false; } }
-function resultOpen(){ const lb=G&&G.lastBattle; if(!lb) return false; return window._seenb!==lb.id&&!(typeof seenB==='function'&&seenB(lb.id)); }
+function resultOpen(){ const lb=G&&G.lastBattle; if(!lb||G.battle) return false; if(window._skipB&&lb.id!==window._skipFrom){ window._seenb=lb.id; window._skipB=false; return false; } return window._seenb!==lb.id&&!(typeof seenB==='function'&&seenB(lb.id)); }
 let botT=null;
 function botHook(){
   if(!G||!G.solo) return;
@@ -1943,6 +1943,7 @@ function renderOver(){ let el=document.getElementById('gover'); if(!el){ el=docu
   el.innerHTML=`<div class="gob ${lose?'lose':'win'}"><div class="gr"><img src="${crestF(P(w).f)}" alt=""></div><div class="gt">${lose?'Поражение':'Победа'}</div><div class="gs">${G.winTeam?esc(teamName(G.winTeam))+': '+G.players.map((p,i)=>i).filter(i=>teamOf(i)===G.winTeam).map(i=>esc(P(i).f)).join(', '):esc(P(w).f)} захватывает Средиземье</div><div class="ob">${btn('Посмотреть карту',"window._overSeen=G.round+'-'+G.winner;render()")}${btn('Новая игра',"uiAsk('Начать новую игру?',resetGame)",false,'main')}</div></div>`;
   el.style.display='flex'; }
 function renderResult(){ let el=document.getElementById('bres'); if(!el){ el=document.createElement('div'); el.id='bres'; document.body.appendChild(el); }
+  if(window._skipB&&G&&G.lastBattle&&G.lastBattle.id!==window._skipFrom){ window._seenb=G.lastBattle.id; window._skipB=false; }
   const lb=G&&G.lastBattle; if(!lb||window._seenb===lb.id||seenB(lb.id)||(G.battle&&G.phase==='attack')){ el.style.display='none'; return; }
   const me=NET.on?myIndex():null, mine=me!=null&&(me===lb.att||me===lb.def), iWon=mine&&((lb.W==='a')===(me===lb.att));
   const row=(pi,side)=>{ const won=lb.W===side; return `<div class="crow${won?' w':''}"><span class="c0">${won?'<img class="sw" src="ui/win_sword.png" alt="">':''}${crest(pi)}<b>${esc(P(pi).f)}</b></span><span>${won?'Победа':'Поражение'}</span><span>${side==='a'?lb.ta:lb.td}</span><span>${side==='a'?lb.lossA:lb.lossD}</span><span>${esc(side==='a'?lb.cardA:lb.cardD)||'—'}</span></div>`; };
@@ -2027,7 +2028,7 @@ function battlePanel(ro,noHead){
   const rt=G.ring.find(i=>P(i).alive); const canRing=!G.ringUsed&&!b.ring&&(rt===b.att||rt===b.def)&&(G.solo?!isBot(rt):(!NET.on||me===rt));
   if(BV2) return head+revealV2(r)+(canRing?`<div class="ringbtn"><button onclick="G.battle.ring='${rt===b.att?'a':'d'}';render()"><img src="ui/t_ring.png" alt="">Использовать Кольцо <small>+1, ${esc(P(rt).f)}</small></button></div>`:'')+
     `${r.fx.length?`<div class="fxl"><b>Сработали свойства:</b>${r.fx.map(x=>`<div>✦ ${esc(x)}</div>`).join('')}</div>`:''}${b.notes.length?`<p class="bnotes">${b.notes.map(esc).join(' ')}</p>`:''}
-    <div class="ob">${(NET.on&&me!==b.att)?'<small>Бой завершает атакующий</small>':(G.solo&&isBot(b.att)&&isBot(b.def)?btn('Дальше','battleResolve();render()',false,'main')+btn('Не показывать бои ботов',"try{localStorage.setItem('ring_skipbb','1')}catch(e){};battleResolve();render()"):btn('Завершить бой','battleResolve();render()',false,'main'))}</div>`;
+    <div class="ob">${(NET.on&&me!==b.att)?'<small>Бой завершает атакующий</small>':(G.solo&&isBot(b.att)&&isBot(b.def)?btn('Дальше','battleResolve();render()',false,'main')+btn('Пропустить бой',"window._skipB=true;window._skipFrom=G.lastBattle&&G.lastBattle.id;battleResolve();render()"):btn('Завершить бой','battleResolve();render()',false,'main'))}</div>`;
   return head+(canRing?`<div class="ringbtn"><button onclick="G.battle.ring='${rt===b.att?'a':'d'}';render()"><img src="ui/t_ring.png" alt="">Использовать Кольцо <small>+1, ${esc(P(rt).f)}</small></button></div>`:'')+`<table class="bt"><tr><th></th><th style="color:${fc(b.att)}">${esc(fA)}</th><th style="color:${fc(b.def)}">${esc(fD)}</th></tr>
   ${row('Войска',r.a.units,r.d.units)}${row('Приказ',r.a.order,r.d.order)}${row(G.units[b.to].length?'Замок / крепость':'Пустая территория','',r.d.walls)}${row('Поддержка',r.a.support,r.d.support)}${row('Герой',r.a.card,r.d.card)}${(r.a.extra||r.d.extra)?row('Свойства героев',r.a.extra,r.d.extra):''}${row('Кольцо',r.a.ring,r.d.ring)}
   <tr class="tot"><td>Итого</td><td>${r.a.total}</td><td>${r.d.total}</td></tr>${row('Мечи 🗡',r.a.sw,r.d.sw)}${row('Щиты 🛡',r.a.sh,r.d.sh)}</table>
@@ -2035,7 +2036,7 @@ function battlePanel(ro,noHead){
   ${r.fx.length?`<div class="fxl"><b>Сработали свойства:</b>${r.fx.map(x=>`<div>✦ ${esc(x)}</div>`).join('')}</div>`:''}
   ${b.notes.length?`<p><small>${b.notes.map(esc).join('<br>')}</small></p>`:''}
   <p><small>Мечи не добавляют силу: проигравший теряет столько отрядов, сколько у победителя мечей минус его щиты, и сам выбирает, какие. При равенстве сил побеждает тот, кто выше на треке Кольца.</small></p>
-  <div class="ob">${(NET.on&&me!==b.att)?'<small>Бой завершает атакующий</small>':(G.solo&&isBot(b.att)&&isBot(b.def)?btn('Дальше','battleResolve();render()',false,'main')+btn('Не показывать бои ботов',"try{localStorage.setItem('ring_skipbb','1')}catch(e){};battleResolve();render()"):btn('Завершить бой','battleResolve();render()',false,'main'))}</div>`;
+  <div class="ob">${(NET.on&&me!==b.att)?'<small>Бой завершает атакующий</small>':(G.solo&&isBot(b.att)&&isBot(b.def)?btn('Дальше','battleResolve();render()',false,'main')+btn('Пропустить бой',"window._skipB=true;window._skipFrom=G.lastBattle&&G.lastBattle.id;battleResolve();render()"):btn('Завершить бой','battleResolve();render()',false,'main'))}</div>`;
 }
 function renderSetup(){
   const saved=lsGet('ring_room'), role=lsGet('ring_role');
