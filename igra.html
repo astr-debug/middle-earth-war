@@ -1177,7 +1177,7 @@ function resolve2(){
 }
 function retreatAnswer(dest,perUnit){
   const b=G.battle, R=b.res; let lost=0; const rp=bp(b.ask&&b.ask.side||'d');
-  const place=(u,d)=>{ if(d!=null&&G.units[d].length<CAP){ G.units[d].push(u); G.owner[d]=rp; } else lost++; };
+  const place=(u,d)=>{ if(d!=null&&G.units[d].length<CAP){ G.units[d].push(u); G.owner[d]=rp; G.arrived=G.arrived||{}; G.arrived[d]=(G.arrived[d]||0)+1; } else lost++; };
   if(perUnit) b.surv.forEach((u,i)=>place(u,perUnit[i])); else b.surv.forEach(u=>place(u,dest));
   R.notes.push(`Отступление ${P(rp).f}${dest!=null?` в «${D.names[dest]}»`:''}${lost?`, ${lost} отряд(а) не поместились и погибли`:''}.`);
   b.surv=null; b.ask=null; resolve3();
@@ -1212,9 +1212,9 @@ function retreatOptions(t,pi,exclude){ return [...ADJ[t]].filter(n=>n!==exclude&
 function nextPost(){ const b=G.battle; if(b.post&&b.post.length){ const q=b.post[0]; b.stage='post'; b.ask=q; return gate(bp(q.side), q.kind==='gwaihir'?'Гвайхир: можно перенести войска с оспариваемой территории на любую свою территорию.':q.kind==='bilbo'?'Бильбо: победа! Займите первое место на любом треке.':'Ган-Бури-Ган: можно один раз передвинуть свои отряды на соседнюю свободную или свою территорию.'); } endBattle(); }
 function postAnswer(v){
   const b=G.battle, q=b.post.shift(), me=bp(q.side);
-  if(q.kind==='gwaihir'&&v!=null&&G.units[v].length+G.units[b.to].length<=CAP){ G.units[v]=G.units[v].concat(G.units[b.to]); G.units[b.to]=[]; leaveOrigin(b.to,me); log(`Гвайхир переносит войска в «${D.names[v]}».`); }
+  if(q.kind==='gwaihir'&&v!=null&&G.units[v].length+G.units[b.to].length<=CAP){ G.arrived=G.arrived||{}; G.arrived[v]=(G.arrived[v]||0)+G.units[b.to].length; G.units[v]=G.units[v].concat(G.units[b.to]); G.units[b.to]=[]; leaveOrigin(b.to,me); log(`Гвайхир переносит войска в «${D.names[v]}».`); }
   if(q.kind==='bilbo'&&v){ trackUp(v,me,99); log(`Бильбо: ${P(me).f} на вершине трека ${{arken:'Аркенстона',palantir:'Палантира',ring:'Кольца'}[v]}.`); }
-  if(q.kind==='ghan'&&v){ const [from,to,n0]=v; const free=CAP-G.units[to].length; const n=Math.min(free,G.units[from].length,n0||G.units[from].length); if(n>0){ const mv=G.units[from].splice(G.units[from].length-n,n); G.units[to]=G.units[to].concat(mv); G.owner[to]=me; leaveOrigin(from,me); log(`Ган-Бури-Ган: ${n} отряд(а) перешли в «${D.names[to]}».`); } }
+  if(q.kind==='ghan'&&v){ const [from,to,n0]=v; const free=CAP-G.units[to].length; const n=Math.min(free,G.units[from].length,n0||G.units[from].length); if(n>0){ const mv=G.units[from].splice(G.units[from].length-n,n); G.units[to]=G.units[to].concat(mv); G.owner[to]=me; G.arrived=G.arrived||{}; G.arrived[to]=(G.arrived[to]||0)+n; leaveOrigin(from,me); log(`Ган-Бури-Ган: ${n} отряд(а) перешли в «${D.names[to]}».`); } }
   nextPost();
 }
 function endBattle(){ const att=G.battle.att; G.battle=null; G.cur=att; checkElims(); if(G.phase==='over') return; afterAttackStep(); }
@@ -2066,7 +2066,7 @@ const RULES=`<ol class="rules">
 <li><b>Указы.</b> Во владычество каждый делает до 5 действий: найм, улучшение, стройка, роспуск отряда (бесплатно), разрушение крепости.</li>
 <li><b>Найм и улучшение</b> — только в замке, крепости или где есть казарма: пехота 1, осадное 1, пехота → кавалерия 1, кавалерия → стражи 1.</li>
 <li><b>Постройки.</b> Рудник 1, казарма 1 — не там, где замок или крепость. Крепость 3, одна на фракцию, не на замке. Замок и крепость: +3 к обороне, заменяют рудник и казарму.</li>
-<li><b>Ход.</b> Войска идут только в соседнюю территорию и только на один шаг за раунд: отряд, который уже пришёл в этом раунде, дальше не идёт.</li>
+<li><b>Ход.</b> Войска идут только в соседнюю территорию и только на один шаг за раунд: отряд, который уже пришёл в этом раунде, дальше не идёт. Приказ закреплён за территорией, а не за войсками: отряды, которые отступили или были перенесены свойством героя, до конца раунда не ходят.</li>
 <li><b>Приказы.</b> 7 штук, каждый один раз: атака +1, 0, 0; защита +2, +1; поддержка +1, 0. Ставятся на свои территории.</li>
 <li><b>Палантир.</b> Первый на треке после раскрытия может заменить один свой приказ. Его свойства карт действуют первыми, а при противоречии отменяют свойство соперника.</li>
 <li><b>Бой.</b> Сила = войска + приказ + замок/крепость (+3, у обороны) + поддержка + герой. Мечи и щиты силу не добавляют. Проигравший теряет столько отрядов, сколько у победителя мечей минус щиты проигравшего, и сам выбирает, какие. Выжившие защитники отступают туда, куда выберет их хозяин: в соседнюю свою или свободную территорию; если некуда — погибают. Атакующие при поражении возвращаются назад. Осадные орудия не отступают — при поражении они уничтожаются. Свойства героев игра применяет сама.</li>
