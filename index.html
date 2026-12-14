@@ -172,10 +172,10 @@ select option{background:#1d140a;color:#ffe7a3}
 #panel button{padding:6px 14px;margin:2px}
 /* всплывающие предупреждения */
 #alrt{position:fixed;inset:0;z-index:15;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55)}
-#alrt .ab{width:min(440px,92vw);box-sizing:border-box;padding:24px 30px 0;text-align:center;border:0;border-image:url(ui/battle_frame.svg) 60 60 190 60 fill/30px 30px 95px 30px stretch;animation:pop .18s ease-out}
-#alrt .ai img{width:46px;height:46px;filter:drop-shadow(0 0 10px rgba(255,190,80,.6))}
-#alrt .at{font-size:18px;line-height:1.35;color:#fff1c4;margin:8px 0 6px;min-height:40px}
-#alrt .af{height:95px;display:flex;align-items:center;justify-content:center;padding-top:10px}
+#alrt .ab,#pickm .ab{width:min(440px,92vw);box-sizing:border-box;padding:24px 30px 0;text-align:center;border:0;border-image:url(ui/battle_frame.svg) 60 60 190 60 fill/30px 30px 95px 30px stretch;animation:pop .18s ease-out}
+#alrt .ai img,#pickm .ai img{width:46px;height:46px;filter:drop-shadow(0 0 10px rgba(255,190,80,.6))}
+#alrt .at,#pickm .at{font-size:18px;line-height:1.35;color:#fff1c4;margin:8px 0 6px;min-height:40px}
+#alrt .af,#pickm .af{height:95px;display:flex;align-items:center;justify-content:center;padding-top:10px}
 @keyframes pop{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
 #pal .coin i.dc{font-size:14px;margin-top:2px}
 #pal .coin i.dc img.cnic{width:28px;height:auto;vertical-align:-3px}
@@ -207,7 +207,15 @@ select option{background:#1d140a;color:#ffe7a3}
 .atkt{fill:rgba(200,40,30,.18);stroke:#e0402f;stroke-width:5;stroke-dasharray:14 9;animation:atkd 1.6s linear infinite;pointer-events:none}
 @keyframes atkd{to{stroke-dashoffset:-34}}
 body.lowfx .atkar,body.lowfx .atkt{animation:none}
-.tr.rt{fill:rgba(255,215,94,.38)!important;stroke:#ffd75e!important;stroke-width:4;cursor:pointer}
+.tr.rt{fill:rgba(70,185,255,.45)!important;stroke:#7fd8ff!important;stroke-width:5;cursor:pointer;animation:rtp 1.1s ease-in-out infinite}
+@keyframes rtp{0%,100%{fill-opacity:.55}50%{fill-opacity:1}}
+body.lowfx .tr.rt{animation:none}
+#pickm{position:fixed;inset:0;z-index:16;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
+#pickm .ah{font-size:22px;font-weight:bold;color:#7fd8ff;letter-spacing:.04em;margin-top:6px}
+#pickm .ahint{font-size:14px;color:#cfe9ff;margin-bottom:4px}
+#pickm .ahint b{color:#7fd8ff}
+#pickb{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9;display:none;padding:9px 22px;border-radius:999px;background:rgba(10,30,50,.92);border:2px solid #7fd8ff;color:#e9f7ff;font-size:16px;box-shadow:0 0 18px rgba(80,190,255,.55);pointer-events:none;white-space:nowrap}
+#pickb span{color:#7fd8ff;font-weight:bold}
 .tr.can{stroke:#ffd75e!important;stroke-width:3;animation:can 1.3s ease-in-out infinite}
 @keyframes can{0%,100%{stroke-opacity:.35}50%{stroke-opacity:1}}
 #et button.ready{animation:rdy 1.2s ease-in-out infinite}
@@ -1686,7 +1694,7 @@ function mapPick(){ const b=G&&G.battle; if(!b||!b.ask) return null; const a=b.a
   if(kind==='ghan'){ const pairs=[]; for(let f=0;f<N;f++) if(G.owner[f]===pi&&G.units[f].length) for(const t of ADJ[f]) if(G.units[t].length<CAP&&(G.owner[t]===pi||(G.owner[t]===-1&&!G.units[t].length))) pairs.push([f,t]);
     opts=MPK.ght!=null?[]:MPK.gh==null?[...new Set(pairs.map(x=>x[0]))]:pairs.filter(x=>x[0]===MPK.gh).map(x=>x[1]); }
   return {kind,opts,pi}; }
-function mapPickHtml(mp){ const b=G.battle, a=b.ask; for(const t of mp.opts) CAN.add(t);
+function mapPickHtml(mp){ const b=G.battle, a=b.ask;
   if(MPK.fresh){ MPK.fresh=false; const o=mp.opts; setTimeout(()=>{ try{ focusSet(t=>o.includes(t)||t===b.to); }catch(e){} },30); }
   const click='<p><b>Нажмите на подсвеченную территорию на карте.</b></p>';
   if(mp.kind==='retreat'){ const units=b.surv.map(u=>UNIT[u].name.toLowerCase()); let h=`<h3>Отступление</h3>`;
@@ -1704,6 +1712,19 @@ function mapPickHtml(mp){ const b=G.battle, a=b.ask; for(const t of mp.opts) CAN
     else { const mx=Math.min(CAP-G.units[MPK.ght].length,G.units[MPK.gh].length); h+=`<p>${esc(D.names[MPK.gh])} → ${esc(D.names[MPK.ght])}. Сколько отрядов?</p><div class="ob">`+[...Array(mx).keys()].map(i=>btn(i+1===mx&&mx>1?`Все (${mx})`:`${i+1}`,`postAnswer([${MPK.gh},${MPK.ght},${i+1}]);render()`)).join('')+`</div>`+btn('Назад','MPK.ght=null;render()'); }
     return h+skip('Пропустить','postAnswer(null);render()'); }
   return ''; }
+const PICKT={retreat:'Отступление',malbeth:'Мальбет',grobok:'Гробок',supreq:'Запрос поддержки',gwaihir:'Гвайхир',ghan:'Ган-Бури-Ган'};
+function pickText(mp){ const b=G.battle, a=b.ask;
+  if(mp.kind==='retreat'){ const u=b.surv.map(x=>UNIT[x].name.toLowerCase()).join(', '); return a.side==='d'?`Вы проиграли бой за «${D.names[b.to]}». Выберите на карте, куда отступят выжившие: ${u}.`:`Келеборн отбрасывает ваши войска. Выберите на карте, куда отступят выжившие: ${u}.`; }
+  if(mp.kind==='malbeth') return 'Мальбет: выберите на карте территорию противника, с которой снять приказ.';
+  if(mp.kind==='grobok') return 'Гробок: можно выбрать на карте другую территорию противника для атаки.';
+  if(mp.kind==='supreq') return `${cname(a.side)}: выберите на карте территорию, откуда придёт поддержка.`;
+  if(mp.kind==='gwaihir') return 'Гвайхир: можно выбрать на карте свою территорию, куда перенести войска.';
+  return 'Ган-Бури-Ган: можно передвинуть свои отряды — выберите на карте, откуда и куда.'; }
+function renderPick(){ let el=document.getElementById('pickm'), bn=document.getElementById('pickb');
+  if(!el){ el=document.createElement('div'); el.id='pickm'; document.body.appendChild(el); bn=document.createElement('div'); bn.id='pickb'; document.body.appendChild(bn); }
+  const mp=G&&mapPick(); if(!mp){ el.style.display='none'; bn.style.display='none'; return; }
+  if(!MPK.ack){ el.innerHTML=`<div class="ab"><div class="ai"><img src="ui/t_ring.png" alt=""></div><div class="ah">${esc(PICKT[mp.kind])}</div><div class="at">${esc(pickText(mp))}</div><div class="ahint">Подходящие территории подсвечены <b>голубым</b>.</div><div class="af">${btn('Выбрать на карте','MPK.ack=true;MPK.t0=Date.now();render()',false,'main')}</div></div>`; el.style.display='flex'; bn.style.display='none'; return; }
+  el.style.display='none'; bn.innerHTML=`<b>${esc(PICKT[mp.kind])}</b> — нажмите на <span>голубую</span> территорию на карте`; bn.style.display='block'; }
 function mapPickClick(mp,t){ const b=G.battle;
   if(mp.kind==='retreat'){ if(b.ask.scatter){ MPK.rsc.push(t); if(MPK.rsc.length>=b.surv.length){ const v=MPK.rsc; MPK.rsc=[]; retreatAnswer(null,v); } return; } return retreatAnswer(t); }
   if(mp.kind==='malbeth'||mp.kind==='grobok'||mp.kind==='supreq') return answer(t);
@@ -1711,7 +1732,7 @@ function mapPickClick(mp,t){ const b=G.battle;
   if(mp.kind==='ghan'){ if(MPK.gh==null){ MPK.gh=t; return; } const mx=Math.min(CAP-G.units[t].length,G.units[MPK.gh].length); if(mx<=1) return postAnswer([MPK.gh,t,1]); MPK.ght=t; } }
 function clickT(t){
   if(!G) return;
-  { const mp=mapPick(); if(mp){ if(Date.now()-(MPK.t0||0)<900) return; // защита от случайного двойного клика по «Завершить бой»
+  { const mp=mapPick(); if(mp){ if(!MPK.ack||Date.now()-(MPK.t0||0)<700) return; // защита от случайного двойного клика по «Завершить бой»
     if(!mp.opts.includes(t)){ msg='Сюда нельзя — выберите подсвеченную территорию'; renderAlert(); return; } mapPickClick(mp,t); render(); return; } }
   if(G.gate) return; msg='';
   if(G.phase==='attack'&&G.sel&&!G.battle){
@@ -1791,7 +1812,7 @@ function render(){
   topb.style.display='none';
   if(G.gate&&!NET.on){ gateEl.style.display='flex'; gateEl.innerHTML=`<div class="gbox"><div class="ringbg"><img src="${crestF(P(G.gate.pi).f)}" alt=""></div><h2>Передайте устройство: ${esc(P(G.gate.pi).f)}</h2><p>${esc(G.gate.msg)}</p><button class="main" onclick="G.gate=null;focus=null;render()">Я — ${esc(P(G.gate.pi).f)}, показать</button></div>`; }
   else gateEl.style.display='none';
-  renderPanel(); renderBattle(); renderResult(); renderOver(); renderAlert(); renderTut(); if(!G.gate&&!G.battle) turnBanner(); try{ autoFocus(); }catch(e){} try{ botHook(); }catch(e){ console.error(e); }
+  renderPanel(); renderBattle(); renderResult(); renderOver(); renderAlert(); renderPick(); renderTut(); if(!G.gate&&!G.battle) turnBanner(); try{ autoFocus(); }catch(e){} try{ botHook(); }catch(e){ console.error(e); }
 }
 function playersBox(){
   return `<div class="pl"><div class="pr hd"><span></span><span>Фракция</span><span><img class="cnic" src="ui/coin.png" alt="монет"></span><span>Терр.</span><span title="Аркенстон / Палантир / Кольцо">А/П/К</span></div>`+G.arken.map(pi=>{ const p=P(pi); return `<div class="pr ${p.alive?'':'dead'}">${crest(pi)}<b>${esc(p.f)}${teamOf(pi)?` <small>(К${teamOf(pi)})</small>`:''}${p.name?` <small>${esc(p.name)}</small>`:''}</b><span>${pi===viewer()?p.coins:'?'}</span><span>${terrCount(pi)}</span><span>${G.arken.indexOf(pi)+1}/${G.palantir.indexOf(pi)+1}/${G.ring.indexOf(pi)+1}</span></div>`; }).join('')+`</div>`;
