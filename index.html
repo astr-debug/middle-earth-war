@@ -1272,7 +1272,7 @@ function botSetup(bots,human,team){
 function decider(){
   if(!G||G.phase==='over') return null; const b=G.battle;
   if(b){
-    if(b.stage==='support') return b.supQ.length?G.orders[b.supQ[0]].p:null;
+    if(b.stage==='support'){ if(b.supOffer) return bp(b.supOffer.side); return b.supQ.length?G.orders[b.supQ[0]].p:null; }
     if(b.stage==='cardA') return b.att; if(b.stage==='cardD') return b.def;
     if(b.stage==='repick') return bp(b.repickSide);
     if(b.stage==='choice') return b.ask.kind==='consent'?b.ask.who:bp(b.ask.side);
@@ -1551,7 +1551,9 @@ function botBuild(pi){
 function botAct(){
   const pi=decider(); if(!isBot(pi)) return false; const b=G.battle;
   if(b){
-    if(b.stage==='support'){ const A=allied(pi,b.att), Dd=allied(pi,b.def); return supportChoose(A&&!Dd?'a':Dd&&!A?'d':null); }
+    if(b.stage==='support'){ const A=allied(pi,b.att), Dd=allied(pi,b.def); const side=A&&!Dd?'a':Dd&&!A?'d':null;
+      if(side&&bp(side)!==pi&&!isBot(bp(side))){ b.supOffer={t:b.supQ[0],side,from:pi}; return; } // бот сам предлагает помощь, человек решает, принять ли
+      return supportChoose(side); }
     if(b.stage==='cardA') return pickCard(botPickCard('a',pi));
     if(b.stage==='cardD') return pickCard(botPickCard('d',pi));
     if(b.stage==='repick') return pickCard(botPickCard(b.repickSide,pi));
@@ -1585,10 +1587,10 @@ function botFallback(){
   if(G.phase==='build') return buildDone(pi);
 }
 function botStep(){
-  const before=JSON.stringify([G.phase,G.cur,G.battle&&G.battle.stage,G.battle&&G.battle.ask,G.orders,G.units,G.sel,G.idx]);
+  const before=JSON.stringify([G.battle&&G.battle.supOffer,G.phase,G.cur,G.battle&&G.battle.stage,G.battle&&G.battle.ask,G.orders,G.units,G.sel,G.idx]);
   try{ botAct(); }catch(e){ console.error('bot',e); }
   if(G.gate&&G.solo) G.gate=null;
-  const after=JSON.stringify([G.phase,G.cur,G.battle&&G.battle.stage,G.battle&&G.battle.ask,G.orders,G.units,G.sel,G.idx]);
+  const after=JSON.stringify([G.battle&&G.battle.supOffer,G.phase,G.cur,G.battle&&G.battle.stage,G.battle&&G.battle.ask,G.orders,G.units,G.sel,G.idx]);
   if(before===after){ try{ botFallback(); }catch(e){ console.error('bot fallback',e); } if(G.gate&&G.solo) G.gate=null; }
 }
 
@@ -1791,6 +1793,7 @@ function render(){
   if(G&&G.solo&&G.gate){ G.gate=null; }
   if(G){ save(); if(NET.on){ const s0=JSON.stringify(G); if(s0!==NET.last){ G.v=(G.v||0)+1; save(); netPushState(); } } }
   if(G&&G.battle&&G.battle.supPre) applySupPre();
+  if(G&&G.battle&&G.battle.supOffer) supOfferAsk();
   const MPC=G?mapPick():null;
   for(let t=0;t<N;t++){ const o=G?G.owner[t]:-1, p=paths[t];
     p.style.fill=o>=0?hexA(fc(o),LIGHT.includes(fc(o))?0.2:0.32):'rgba(0,0,0,0.12)'; p.style.stroke=o>=0?hexA(fc(o),0.95):''; p.classList.toggle('own',o>=0); p.classList.toggle('sel',focus===t); p.classList.toggle('rt',!!(G&&MPC&&MPC.kind!=='support'&&MPC.opts.includes(t))); p.classList.toggle('sp',!!(G&&MPC&&MPC.kind==='support'&&MPC.opts.includes(t)&&!MPK.sel.includes(t))); p.classList.toggle('spon',!!(G&&MPC&&MPC.kind==='support'&&MPK.sel.includes(t)));
@@ -1959,7 +1962,10 @@ function closeResult(){ const lb=G&&G.lastBattle; if(lb) try{ localStorage.setIt
 window.alert=t=>{ msg=String(t); renderAlert(); };
 let askQ=null;
 function uiAsk(text,fn){ askQ={text,fn}; renderAlert(); }
-function askAns(y){ const q=askQ; askQ=null; renderAlert(); if(y&&q) q.fn(); }
+function askAns(y){ const q=askQ; askQ=null; renderAlert(); if(y&&q) q.fn(); else if(!y&&q&&q.no) q.no(); }
+function supOfferAns(y){ const b=G&&G.battle, o=b&&b.supOffer; if(!o) return; b.supOffer=null; supportChoose(y?o.side:null); render(); }
+function supOfferAsk(){ const b=G&&G.battle, o=b&&b.supOffer; if(!o||askQ||!mineDec(bp(o.side))) return; const vsW=o.side==='a'&&hasWalls(b.to), od=G.orders[o.t]; const pw=strength(G.units[o.t],vsW)+(od?ORD[od.k].b:0);
+  askQ={text:`${P(o.from).f} (бот) предлагает поддержку в бою за «${D.names[b.to]}» из «${D.names[o.t]}»: +${pw} к вашей силе. Принять?`,fn:()=>supOfferAns(true),no:()=>supOfferAns(false),yes:'Принять',noL:'Отказаться',keep:true}; }
 let lastTurnKey=null;
 function turnBanner(){ if(!G||G.phase==='over'||(G.cur==null&&!simPhase())) return; if(G.solo&&isBot(G.cur)) return; const key=G.round+'|'+G.phase+'|'+(simPhase()?'all':G.cur);
   if(key===lastTurnKey) return; const first=lastTurnKey===null; lastTurnKey=key; if(first&&!G.log) return;
@@ -1990,7 +1996,7 @@ function renderTut(){ let el=document.getElementById('tut'); if(!el){ el=documen
   </div><div class="tf">${btn('Понятно, играем!',"try{localStorage.setItem('ring_tut','1')}catch(e){};window._tut=false;renderTut()",false,'main')}</div></div>`;
   el.style.display='flex'; }
 function renderAlert(){ let el=document.getElementById('alrt'); if(!el){ el=document.createElement('div'); el.id='alrt'; el.onclick=e=>{ if(e.target===el){ msg=''; renderAlert(); } }; document.body.appendChild(el); }
-  if(askQ){ el.innerHTML=`<div class="ab"><div class="ai"><img src="ui/t_ring.png" alt=""></div><div class="at">${esc(askQ.text)}</div><div class="af">${btn('Да','askAns(true)',false,'main')}${btn('Отмена','askAns(false)')}</div></div>`; el.style.display='flex'; return; }
+  if(askQ){ el.innerHTML=`<div class="ab"><div class="ai"><img src="ui/t_ring.png" alt=""></div><div class="at">${esc(askQ.text)}</div><div class="af">${btn(askQ.yes||'Да','askAns(true)',false,'main')}${btn(askQ.noL||'Отмена','askAns(false)')}</div></div>`; el.style.display='flex'; return; }
   if(!msg){ el.style.display='none'; return; }
   el.innerHTML=`<div class="ab"><div class="ai"><img src="ui/t_ring.png" alt=""></div><div class="at">${esc(msg)}</div><div class="af">${btn('Понятно',"msg='';renderAlert()",false,'main')}</div></div>`; el.style.display='flex'; }
 function renderOver(){ let el=document.getElementById('gover'); if(!el){ el=document.createElement('div'); el.id='gover'; document.body.appendChild(el); }
@@ -2052,6 +2058,7 @@ function battleHead(){ const b=G.battle, r=b.stage==='reveal'?battleCalc():null;
 function battlePanel(ro,noHead){
   const b=G.battle, me=NET.on?myIndex():G.cur;
   const head=noHead&&!ro?battleHead():'';
+  if(b.stage==='support'&&b.supOffer){ const o=b.supOffer; return head+`<p>${esc(P(o.from).f)} (бот) предлагает вам поддержку из «${esc(D.names[o.t])}».</p><div class="ob">`+btn('Принять','supOfferAns(true)',false,'main')+btn('Отказаться','supOfferAns(false)')+`</div>`; }
   if(b.stage==='support'){ const n=b.supQ[0]; return head+`<p>Поддержка из «${esc(D.names[n])}»:</p><div class="ob">`+btn('За '+esc(P(b.att).f),"supportChoose('a');render()")+btn('За '+esc(P(b.def).f),"supportChoose('d');render()")+btn('Никого','supportChoose(null);render()')+`</div>`; }
   if(b.stage==='cardA'||b.stage==='cardD'||b.stage==='repick'){ const pi=b.stage==='cardA'?b.att:b.stage==='cardD'?b.def:bp(b.repickSide); const p=P(pi), H=HEROES[p.f]; cardFac=p.f;
     return head+`<h4>${esc(p.f)}: выберите героя</h4><div class="cards">`+byStr(p.f,p.hand).map(i=>cardHtml(H[i],`pickCard(${i});render()`)).join('')+`</div><p><small>Сброс: ${byStr(p.f,p.discard).map(i=>esc(H[i][0])).join(', ')||'—'}</small></p>`; }
