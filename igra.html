@@ -535,7 +535,7 @@ function myIndex(){ if(!G) return null; const i=G.players.findIndex(p=>p.tok===N
 
 // ---- запасной сервер связи (Cloudflare). Тот же интерфейс, что у PeerJS ----
 // адрес появится после развёртывания сервера на Cloudflare; пока пусто — запасной путь выключен
-const RELAY_URL='';
+const RELAY_URL='wss://me-war-relay.astrymbovskiy.workers.dev/ws';
 class RelayConn{ constructor(p,peer,cid){ this.p=p; this.peer=peer; this.cid=cid; this.open=false; this.h={}; this._closed=false; this.relay=true; }
   on(e,f){ (this.h[e]=this.h[e]||[]).push(f); } emit(e,...a){ (this.h[e]||[]).forEach(f=>{ try{ f(...a); }catch(x){ console.log(x); } }); }
   send(s){ this.p._send({t:'data',to:this.peer,cid:this.cid,d:s}); }
