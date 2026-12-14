@@ -496,7 +496,11 @@ body.lowfx .fog,body.lowfx .embers{display:none!important}
 .side2.win{box-shadow:inset 0 0 0 999px rgba(60,40,10,.55),0 0 22px rgba(255,200,80,.45)}
 .s2h{display:flex;align-items:center;gap:10px}.s2h img{width:44px;height:44px}.s2h b{display:block;font-size:18px;color:#ffe7a3}.s2h small{color:#c9a96a}
 .s2h .n{margin-left:auto;font-size:46px;line-height:1;color:#fff3c4;text-shadow:0 0 14px rgba(255,190,80,.6)}
-.s2b{display:flex;gap:12px;margin-top:10px}.s2c{width:118px;flex:none}.s2c .card{width:118px}
+.s2b{display:flex;gap:12px;margin-top:10px}.s2c{width:118px;flex:none}
+.s2c>small{display:block;text-align:center;font-size:11px;color:#e8c77a;margin-bottom:3px;white-space:nowrap}
+.s2c.pv{width:82px;position:relative;opacity:.85}
+.s2c.pv .card{width:82px}
+.s2c .pva{position:absolute;right:-12px;top:50%;color:#e8c77a;font-size:16px}.s2c .card{width:118px}
 .s2l{flex:1;display:flex;flex-direction:column;gap:3px;font-size:14px}
 .s2l>span{display:flex;justify-content:space-between;border-bottom:1px dotted rgba(232,196,106,.25);padding:2px 0}.s2l i{font-style:normal;color:#d8c597}.s2l b{color:#fff3c4}
 .s2ss{display:flex;gap:16px;margin-top:6px;font-size:15px;color:#ffe7a3}
@@ -988,6 +992,7 @@ function pickCard(i){
   if(b.stage==='repick'){ const side=b.repickSide; b.last[side]=takeFromHand(bp(side),i); b.card[side]={f:P(bp(side)).f,i,own:bp(side)}; b.notes.push(`${P(bp(side)).f} выбирает новую карту: ${cname(side)}.`); b.stage='pre'; b.pending.push(side); runPre(); }
 }
 // --- свойства до подсчёта (в порядке трека Палантира) ---
+function addPrev(side,c,lbl){ const b=G.battle; if(!c) return; b.prev=b.prev||{a:[],d:[]}; b.prev[side].push({f:c.f,i:c.i,lbl}); }
 function startPre(){ const b=G.battle; applyPalantirConflicts(); b.stage='pre'; b.pending=['a','d'].sort((x,y)=>palRank(x)-palRank(y)); runPre(); }
 function ask(side,kind,msg,extra){ const b=G.battle; b.stage='choice'; b.ask=Object.assign({side,kind,msg},extra||{}); gate(bp(side),msg); }
 function runPre(){
@@ -996,7 +1001,7 @@ function runPre(){
     const s=b.pending.shift(), o=OTH(s), me=bp(s), en=bp(o), nm=cname(s);
     if(b.disabled[s]||(b.blocked&&b.blocked[s])){ continue; }
     if(nm==='Галадриэль'){ if(palRank(s)<palRank(o)||!(cardOf(o)&&cardOf(o)[4])){ b.disabled[o]=true; b.notes.push(`Галадриэль: свойства карты ${cname(o)} не действуют.`); } }
-    else if(nm==='Грима'){ b.stolen={side:s,card:b.card[o]}; b.card[s]=b.card[o]; b.card[o]=null; b.grimaCard={f:P(me).f,i:HEROES[P(me).f].findIndex(c=>c[0]==='Грима'),own:me}; b.notes.push(`Грима забирает карту ${HEROES[b.stolen.card.f][b.stolen.card.i][0]}.`);
+    else if(nm==='Грима'){ addPrev(s,b.card[s],'Сыграл Гриму'); addPrev(o,b.card[o],'Забрал Грима'); b.stolen={side:s,card:b.card[o]}; b.card[s]=b.card[o]; b.card[o]=null; b.grimaCard={f:P(me).f,i:HEROES[P(me).f].findIndex(c=>c[0]==='Грима'),own:me}; b.notes.push(`Грима забирает карту ${HEROES[b.stolen.card.f][b.stolen.card.i][0]}.`);
       if(P(en).hand.length){ b.stage='repick'; b.repickSide=o; return gate(en,'Грима забрал вашу карту. Выберите другую карту героя.'); } }
     else if(nm==='Эрестор'&&P(me).hand.length){ return ask(s,'erestor',`Эрестор: противник сыграл «${cname(o)}». Заменить Эрестора другой картой?`); }
     else if(nm==='Ундулус'&&P(me).discard.length){ return ask(s,'undulus','Ундулус: сбросить Ундулуса и сыграть карту из сброса?'); }
@@ -1028,8 +1033,8 @@ function applyAuto(s){
 function answer(v){
   const b=G.battle, a=b.ask, s=a.side, o=OTH(s), me=bp(s), en=bp(o);
   b.ask=null; b.stage='pre';
-  if(a.kind==='erestor'&&v!=null){ const p=P(me); p.discard.push(b.card[s].i); p.hand=p.hand.filter(x=>x!==v); b.card[s]={f:p.f,i:v,own:me}; b.notes.push(`Эрестор заменён на ${cname(s)}.`); b.pending.unshift(s); }
-  else if(a.kind==='undulus'&&v!=null){ const p=P(me); p.discard=p.discard.filter(x=>x!==v); p.discard.push(b.card[s].i); b.card[s]={f:p.f,i:v,own:me}; b.notes.push(`Ундулус: из сброса сыграна карта ${cname(s)}.`); b.pending.unshift(s); }
+  if(a.kind==='erestor'&&v!=null){ addPrev(s,b.card[s],'Заменён Эрестор'); const p=P(me); p.discard.push(b.card[s].i); p.hand=p.hand.filter(x=>x!==v); b.card[s]={f:p.f,i:v,own:me}; b.notes.push(`Эрестор заменён на ${cname(s)}.`); b.pending.unshift(s); }
+  else if(a.kind==='undulus'&&v!=null){ addPrev(s,b.card[s],'Сброшен Ундулус'); const p=P(me); p.discard=p.discard.filter(x=>x!==v); p.discard.push(b.card[s].i); b.card[s]={f:p.f,i:v,own:me}; b.notes.push(`Ундулус: из сброса сыграна карта ${cname(s)}.`); b.pending.unshift(s); }
   else if(a.kind==='thranduil'&&v!=null){ G.orders[b.to]={p:me,k:v}; b.notes.push(`Трандуил меняет приказ на «${ORD[v].label}».`); }
   else if(a.kind==='malbeth'&&v!=null){ G.orders[v]=null; delete b.sup[v]; b.notes.push(`Мальбет снимает приказ в «${D.names[v]}».`); }
   else if(a.kind==='grobok'&&v!=null){ b.to=v; for(const n of Object.keys(b.sup)) if(!ADJ[v].has(+n)) delete b.sup[n]; b.notes.push(`Гробок перенаправляет атаку на «${D.names[v]}».`); }
@@ -1979,7 +1984,7 @@ function sideV2(pi,role,sd,r,win){ const x=r[sd], c=cardOf(sd), f=G.battle.card[
   const it=[]; const add=(l,v,plus)=>{ if(v) it.push(`<span><i>${l}</i><b>${plus&&v>0?'+':''}${v}</b></span>`); };
   add('Войска',x.units); add('Приказ',x.order,1); if(sd==='d') add('Замок',x.walls,1); add('Поддержка',x.support,1); add(c?esc(c[0]):'Герой',x.card,1); add('Свойства',x.extra,1); add('Кольцо',x.ring,1);
   return `<div class="side2${win===sd?' win':''}"><div class="s2h">${crest(pi)}<div><b>${esc(P(pi).f)}</b><small>${role}${win===sd?' · побеждает':''}</small></div><div class="n">${x.total}</div></div>
-  <div class="s2b">${c?`<div class="s2c">${cardHtml(c,null,f)}</div>`:''}<div class="s2l">${it.join('')}<div class="s2ss"><span>🗡 ${x.sw}</span><span>🛡 ${x.sh}</span></div></div></div></div>`; }
+  <div class="s2b">${((G.battle.prev||{})[sd]||[]).map(p=>`<div class="s2c pv"><small>${esc(p.lbl)}</small>${cardHtml(HEROES[p.f][p.i],null,p.f)}<span class="pva">→</span></div>`).join('')}${c?`<div class="s2c">${(G.battle.prev||{})[sd]&&(G.battle.prev[sd].length)?'<small>В бою</small>':''}${cardHtml(c,null,f)}</div>`:''}<div class="s2l">${it.join('')}<div class="s2ss"><span>🗡 ${x.sw}</span><span>🛡 ${x.sh}</span></div></div></div></div>`; }
 function revealV2(r){ const b=G.battle, W=predictWin(r), L=W==='a'?'d':'a', wp=bp(W), lp=bp(L);
   let loss=Math.max(0,r[W].sw-r[L].sh); if(active(L,'Арвен')) loss=0; loss=Math.min(loss,sideUnits(L).length);
   const tie=r.a.total===r.d.total;
