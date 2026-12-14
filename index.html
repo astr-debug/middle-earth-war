@@ -216,6 +216,10 @@ body.lowfx .tr.rt{animation:none}
 #pickm .ahint b{color:#7fd8ff}
 #pickb{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:9;display:none;padding:9px 22px;border-radius:999px;background:rgba(10,30,50,.92);border:2px solid #7fd8ff;color:#e9f7ff;font-size:16px;box-shadow:0 0 18px rgba(80,190,255,.55);pointer-events:none;white-space:nowrap}
 #pickb span{color:#7fd8ff;font-weight:bold}
+#pickb span.g,#pickm .ahint b.g{color:#7ee08f}
+.tr.sp{fill:rgba(70,200,100,.28)!important;stroke:#7ee08f!important;stroke-width:5;cursor:pointer;stroke-dasharray:16 8;animation:atkd 1.2s linear infinite}
+.tr.spon{fill:rgba(70,210,100,.65)!important;stroke:#c8ffd0!important;stroke-width:6;cursor:pointer}
+body.lowfx .tr.sp{animation:none}
 .tr.can{stroke:#ffd75e!important;stroke-width:3;animation:can 1.3s ease-in-out infinite}
 @keyframes can{0%,100%{stroke-opacity:.35}50%{stroke-opacity:1}}
 #et button.ready{animation:rdy 1.2s ease-in-out infinite}
@@ -1683,18 +1687,22 @@ let focus=null, msg='';
 function mineDec(pi){ if(pi==null||!G) return false; if(NET.on) return myIndex()===pi; if(G.solo) return pi===G.solo.human; return !G.gate; }
 let MPK={key:null,gh:null,ght:null,rsc:[]};
 // выбор территории кликом по карте во время боя: отступление, Мальбет, Гробок, запрос поддержки, Гвайхир, Ган-Бури-Ган
-function mapPick(){ const b=G&&G.battle; if(!b||!b.ask) return null; const a=b.ask;
+function mapPick(){ const b=G&&G.battle; if(!b||(!b.ask&&b.stage!=='support')) return null; const a=b.ask||{};
   let pi=null, kind=null, opts=null;
   if(b.stage==='retreat'&&a.kind==='retreat'){ pi=bp(a.side); kind='retreat'; opts=a.opts; }
   else if(b.stage==='choice'&&['malbeth','grobok','supreq'].includes(a.kind)){ pi=bp(a.side); kind=a.kind; opts=a.opts; }
   else if(b.stage==='post'&&a.kind==='gwaihir'){ pi=bp(a.side); kind='gwaihir'; opts=[]; for(let t=0;t<N;t++) if(t!==b.to&&G.owner[t]===pi&&G.units[t].length+G.units[b.to].length<=CAP) opts.push(t); }
   else if(b.stage==='post'&&a.kind==='ghan'){ pi=bp(a.side); kind='ghan'; }
+  else if(b.stage==='support'&&b.supQ.length){ const ow=G.orders[b.supQ[0]]&&G.orders[b.supQ[0]].p; if(ow!=null&&(ow===b.att||ow===b.def)){ pi=ow; kind='support'; opts=b.supQ.filter(t=>G.orders[t]&&G.orders[t].p===ow); } }
   if(!kind||!mineDec(pi)) return null;
-  const key=[G.round,b.to,b.stage,a.kind,a.side,G.log.length].join('|'); if(MPK.key!==key){ MPK={key,gh:null,ght:null,rsc:[],fresh:true,t0:Date.now()}; }
+  const key=[G.round,b.to,b.stage,a.kind,a.side,G.log.length].join('|'); if(MPK.key!==key){ MPK={key,gh:null,ght:null,rsc:[],sel:[],fresh:true,t0:Date.now()}; }
   if(kind==='ghan'){ const pairs=[]; for(let f=0;f<N;f++) if(G.owner[f]===pi&&G.units[f].length) for(const t of ADJ[f]) if(G.units[t].length<CAP&&(G.owner[t]===pi||(G.owner[t]===-1&&!G.units[t].length))) pairs.push([f,t]);
     opts=MPK.ght!=null?[]:MPK.gh==null?[...new Set(pairs.map(x=>x[0]))]:pairs.filter(x=>x[0]===MPK.gh).map(x=>x[1]); }
   return {kind,opts,pi}; }
-function mapPickHtml(mp){ const b=G.battle, a=b.ask;
+function supportDone(){ const b=G.battle, mp=mapPick(); if(!mp||mp.kind!=='support') return; const side=mp.pi===b.att?'a':'d'; b.supPre=b.supPre||{}; for(const t of mp.opts) b.supPre[t]=MPK.sel.includes(t)?side:null; applySupPre(); render(); }
+function applySupPre(){ const b=G&&G.battle; let g=0; while(b&&G.battle===b&&b.stage==='support'&&b.supQ.length&&b.supPre&&(b.supQ[0] in b.supPre)&&g++<20) supportChoose(b.supPre[b.supQ[0]]); }
+function mapPickHtml(mp){ const b=G.battle, a=b.ask||{};
+  if(mp.kind==='support'){ const sd=mp.pi===b.att?'Вы нападаете':'Вы защищаетесь'; return `<h3>Поддержка</h3><p>Бой за «${esc(D.names[b.to])}». ${sd}. Нажимайте на зелёные территории, чтобы выбрать, какие помогут; повторное нажатие снимает выбор.</p><p>Выбрано: <b>${MPK.sel.length?MPK.sel.map(t=>esc(D.names[t])).join(', '):'ни одной'}</b> из ${mp.opts.length}.</p><p><small>Когда закончите, нажмите «Готово» справа вверху.</small></p>`; }
   if(MPK.fresh){ MPK.fresh=false; const o=mp.opts; setTimeout(()=>{ try{ focusSet(t=>o.includes(t)||t===b.to); }catch(e){} },30); }
   const click='<p><b>Нажмите на подсвеченную территорию на карте.</b></p>';
   if(mp.kind==='retreat'){ const units=b.surv.map(u=>UNIT[u].name.toLowerCase()); let h=`<h3>Отступление</h3>`;
@@ -1712,20 +1720,23 @@ function mapPickHtml(mp){ const b=G.battle, a=b.ask;
     else { const mx=Math.min(CAP-G.units[MPK.ght].length,G.units[MPK.gh].length); h+=`<p>${esc(D.names[MPK.gh])} → ${esc(D.names[MPK.ght])}. Сколько отрядов?</p><div class="ob">`+[...Array(mx).keys()].map(i=>btn(i+1===mx&&mx>1?`Все (${mx})`:`${i+1}`,`postAnswer([${MPK.gh},${MPK.ght},${i+1}]);render()`)).join('')+`</div>`+btn('Назад','MPK.ght=null;render()'); }
     return h+skip('Пропустить','postAnswer(null);render()'); }
   return ''; }
-const PICKT={retreat:'Отступление',malbeth:'Мальбет',grobok:'Гробок',supreq:'Запрос поддержки',gwaihir:'Гвайхир',ghan:'Ган-Бури-Ган'};
-function pickText(mp){ const b=G.battle, a=b.ask;
+const PICKT={support:'Поддержка',retreat:'Отступление',malbeth:'Мальбет',grobok:'Гробок',supreq:'Запрос поддержки',gwaihir:'Гвайхир',ghan:'Ган-Бури-Ган'};
+function pickText(mp){ const b=G.battle, a=b.ask||{};
+  if(mp.kind==='support') return `Бой за «${D.names[b.to]}»: ${P(b.att).f} против ${P(b.def).f}. Выберите на карте свои территории с приказом поддержки, которые помогут вам. Можно несколько или ни одной.`;
   if(mp.kind==='retreat'){ const u=b.surv.map(x=>UNIT[x].name.toLowerCase()).join(', '); return a.side==='d'?`Вы проиграли бой за «${D.names[b.to]}». Выберите на карте, куда отступят выжившие: ${u}.`:`Келеборн отбрасывает ваши войска. Выберите на карте, куда отступят выжившие: ${u}.`; }
   if(mp.kind==='malbeth') return 'Мальбет: выберите на карте территорию противника, с которой снять приказ.';
   if(mp.kind==='grobok') return 'Гробок: можно выбрать на карте другую территорию противника для атаки.';
   if(mp.kind==='supreq') return `${cname(a.side)}: выберите на карте территорию, откуда придёт поддержка.`;
   if(mp.kind==='gwaihir') return 'Гвайхир: можно выбрать на карте свою территорию, куда перенести войска.';
   return 'Ган-Бури-Ган: можно передвинуть свои отряды — выберите на карте, откуда и куда.'; }
+function pickFocus(){ try{ const mp=mapPick(), b=G.battle; if(mp) focusSet(t=>mp.opts.includes(t)||t===b.to); }catch(e){} }
 function renderPick(){ let el=document.getElementById('pickm'), bn=document.getElementById('pickb');
   if(!el){ el=document.createElement('div'); el.id='pickm'; document.body.appendChild(el); bn=document.createElement('div'); bn.id='pickb'; document.body.appendChild(bn); }
   const mp=G&&mapPick(); if(!mp){ el.style.display='none'; bn.style.display='none'; return; }
-  if(!MPK.ack){ el.innerHTML=`<div class="ab"><div class="ai"><img src="ui/t_ring.png" alt=""></div><div class="ah">${esc(PICKT[mp.kind])}</div><div class="at">${esc(pickText(mp))}</div><div class="ahint">Подходящие территории подсвечены <b>голубым</b>.</div><div class="af">${btn('Выбрать на карте','MPK.ack=true;MPK.t0=Date.now();render()',false,'main')}</div></div>`; el.style.display='flex'; bn.style.display='none'; return; }
-  el.style.display='none'; bn.innerHTML=`<b>${esc(PICKT[mp.kind])}</b> — нажмите на <span>голубую</span> территорию на карте`; bn.style.display='block'; }
+  if(!MPK.ack){ el.innerHTML=`<div class="ab"><div class="ai"><img src="ui/t_ring.png" alt=""></div><div class="ah">${esc(PICKT[mp.kind])}</div><div class="at">${esc(pickText(mp))}</div><div class="ahint">${mp.kind==='support'?'Ваши территории с поддержкой подсвечены <b class="g">зелёным</b>.':'Подходящие территории подсвечены <b>голубым</b>.'}</div><div class="af">${btn('Выбрать на карте','MPK.ack=true;MPK.t0=Date.now();render();pickFocus()',false,'main')}</div></div>`; el.style.display='flex'; bn.style.display='none'; return; }
+  el.style.display='none'; bn.innerHTML=`<b>${esc(PICKT[mp.kind])}</b> — ${mp.kind==='support'?'нажимайте на <span class="g">зелёные</span> территории, потом «Готово» справа вверху':'нажмите на <span>голубую</span> территорию на карте'}`; bn.style.display='block'; }
 function mapPickClick(mp,t){ const b=G.battle;
+  if(mp.kind==='support'){ const i=MPK.sel.indexOf(t); if(i>=0) MPK.sel.splice(i,1); else MPK.sel.push(t); return; }
   if(mp.kind==='retreat'){ if(b.ask.scatter){ MPK.rsc.push(t); if(MPK.rsc.length>=b.surv.length){ const v=MPK.rsc; MPK.rsc=[]; retreatAnswer(null,v); } return; } return retreatAnswer(t); }
   if(mp.kind==='malbeth'||mp.kind==='grobok'||mp.kind==='supreq') return answer(t);
   if(mp.kind==='gwaihir') return postAnswer(t);
@@ -1779,9 +1790,10 @@ function render(){
   if(G&&NET.on&&G.gate&&G.gate.pi===myIndex()){ G.gate=null; focus=null; }
   if(G&&G.solo&&G.gate){ G.gate=null; }
   if(G){ save(); if(NET.on){ const s0=JSON.stringify(G); if(s0!==NET.last){ G.v=(G.v||0)+1; save(); netPushState(); } } }
+  if(G&&G.battle&&G.battle.supPre) applySupPre();
   const MPC=G?mapPick():null;
   for(let t=0;t<N;t++){ const o=G?G.owner[t]:-1, p=paths[t];
-    p.style.fill=o>=0?hexA(fc(o),LIGHT.includes(fc(o))?0.2:0.32):'rgba(0,0,0,0.12)'; p.style.stroke=o>=0?hexA(fc(o),0.95):''; p.classList.toggle('own',o>=0); p.classList.toggle('sel',focus===t); p.classList.toggle('rt',!!(G&&MPC&&MPC.opts.includes(t)));
+    p.style.fill=o>=0?hexA(fc(o),LIGHT.includes(fc(o))?0.2:0.32):'rgba(0,0,0,0.12)'; p.style.stroke=o>=0?hexA(fc(o),0.95):''; p.classList.toggle('own',o>=0); p.classList.toggle('sel',focus===t); p.classList.toggle('rt',!!(G&&MPC&&MPC.kind!=='support'&&MPC.opts.includes(t))); p.classList.toggle('sp',!!(G&&MPC&&MPC.kind==='support'&&MPC.opts.includes(t)&&!MPK.sel.includes(t))); p.classList.toggle('spon',!!(G&&MPC&&MPC.kind==='support'&&MPK.sel.includes(t)));
     let hl=false;
     if(G&&G.phase==='attack'&&G.sel&&!G.battle&&!G.gate){ if(G.sel.stage==='to'&&ADJ[G.sel.from].has(t)&&!(G.owner[t]>=0&&G.owner[t]!==G.cur&&allied(G.cur,G.owner[t]))) hl=true; if(G.sel.stage==='from'){ const oo=G.orders[t]; if(oo&&oo.p===G.cur&&ORD[oo.k].t==='A') hl=true; } }
     if(G&&G.battle&&(t===G.battle.to||t===G.battle.from)) hl=true;
@@ -1842,7 +1854,7 @@ function renderPanel(){
   else if(waiting&&simPhase()){ const left=alivePlayers().filter(q=>!G.ready[q]);
     h+=`<h3>${G.phase==='plan'?'Замыслы':'Владычество'}</h3><p class="wait">Вы закончили. Ждём остальных: ${left.map(q=>crest(q)+'<b>'+esc(P(q).f)+'</b>').join(', ')||'—'}</p><p><small>Все игроки делают эту фазу одновременно. Как только все нажмут «Готово», игра пойдёт дальше.</small></p>`; }
   else if(waiting){ const w=G.solo&&botBusy()?decider():G.gate?G.gate.pi:pi; h+=`<p class="wait">Ходит ${crest(w)}<b>${esc(P(w).f)}</b>${P(w).name?' ('+esc(P(w).name)+')':''}. Ждём…</p>${(NET.pres&&!NET.pres.includes(w))?'<p><small>Игрок не на связи. Если он не вернётся в течение минуты, его ход будет пропущен.</small></p>':''}${G.gate?`<p><small>${esc(G.gate.msg)}</small></p>`:''}`; if(G.battle) h+=battleTab(); }
-  else if(mapPick()){ h+=mapPickHtml(mapPick()); }
+  else if(mapPick()){ const mp=mapPick(); h+=mapPickHtml(mp); if(mp.kind==='support'&&MPK.ack){ ET={label:'Готово',js:'supportDone()'}; ET_READY=true; } }
   else if(G.gate){ h+=`<p>Ожидание: ${esc(P(G.gate.pi).f)}</p>`; }
   else if(G.phase==='build'){
     h+=`<h3>Владычество<span class="mob"> · ${P(pi).coins} <img class="cnic" src="ui/coin.png" alt=""> · ${decreeLimit(pi)-decUsed(pi)}/${decreeLimit(pi)} <img class="cnic dci" src="ui/decree.svg" alt=""></span></h3>`;
