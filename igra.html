@@ -476,6 +476,16 @@ button.main:after,#et button:after{border-radius:999px;top:-20%;bottom:-20%}
 .fxl{margin:8px 0 4px;padding:7px 12px;border-radius:8px;background:rgba(255,200,90,.08);border:1px solid rgba(232,196,106,.35);font-size:13px;color:#f3e2b4}
 .fxl b{color:#ffe7a3;display:block;margin-bottom:3px;font-size:12px;letter-spacing:.5px}
 .fxl div{margin:2px 0}
+
+/* без эффектов */
+body.lowfx *,body.lowfx *:before,body.lowfx *:after{animation:none!important;transition:none!important}
+body.lowfx .fog,body.lowfx .embers{display:none!important}
+/* рука героев в окне игроков */
+.hh{margin:6px 0 4px;color:#ffe7a3;font-size:15px}
+.hs{margin:6px 0 4px;font-size:12px;color:#c9a96a;letter-spacing:.5px}
+.cards.mini{display:grid!important;grid-template-columns:repeat(7,1fr)!important;gap:8px}
+.cards.mini .card{width:auto!important;cursor:default;animation:none!important}
+.cards.mini.dis .card{opacity:.55;filter:grayscale(.5)}
 </style><link rel="preload" as="image" href="map.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/coin.png"><link rel="preload" as="image" href="ui/decree.svg"><link rel="preload" as="image" href="ui/t_ark.png"><link rel="preload" as="image" href="ui/t_pal.png"><link rel="preload" as="image" href="ui/t_ring.png"><link rel="preload" as="image" href="ui/b_key.png"><link rel="preload" as="image" href="ui/b_flag.png"><link rel="preload" as="image" href="ui/b_wflag.png"><link rel="preload" as="image" href="ui/b_players.png"><link rel="preload" as="image" href="ui/b_new.png"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -1154,6 +1164,16 @@ for(let t=0;t<N;t++){ const p=document.createElementNS(NS,'path'); p.setAttribut
 
 let s=1,tx=0,ty=0; const VW=5120,VY0=660,VY1=4096;
 function applyCam(){ cam.setAttribute('transform',`translate(${tx} ${ty}) scale(${s})`); }
+// навести камеру на территории игрока
+function focusMine(pi){ if(pi==null||!G||!G.owner) return; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,n=0;
+  for(let t=0;t<N;t++) if(G.owner[t]===pi){ const bb=paths[t].getBBox(); x0=Math.min(x0,bb.x); y0=Math.min(y0,bb.y); x1=Math.max(x1,bb.x+bb.width); y1=Math.max(y1,bb.y+bb.height); n++; }
+  if(!n) return; const pr=panel.getBoundingClientRect(); const bot=(pr.height&&pr.top<innerHeight)?pr.top:innerHeight;
+  const a=toSvg(170,20), b=toSvg(innerWidth-20,bot-20); const rw=b.x-a.x, rh=b.y-a.y; if(rw<=0||rh<=0) return;
+  const bw=Math.max(x1-x0,500), bh=Math.max(y1-y0,400);
+  s=Math.max(1,Math.min(2.2,Math.min(rw/(bw*1.5),rh/(bh*1.5))));
+  tx=(a.x+b.x)/2-s*(x0+x1)/2; ty=(a.y+b.y)/2-s*(y0+y1)/2; clamp(); applyCam(); }
+let lastFocusKey=null;
+function autoFocus(){ if(!G||G.phase==='over'||G.battle) return; if(G.gate&&!NET.on) return; const pi=viewer(); if(pi==null) return; const k=(NET.on?'n':'h')+pi; if(k===lastFocusKey) return; lastFocusKey=k; focusMine(pi); }
 function clamp(){ tx=Math.min(0,Math.max(VW-VW*s,tx)); ty=Math.min(VY0-VY0*s,Math.max(VY1-VY1*s,ty)); }
 function toSvg(cx,cy){ const pt=svg.createSVGPoint(); pt.x=cx; pt.y=cy; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
 function zoomAt(cx,cy,k){ const p=toSvg(cx,cy); const ns=Math.min(8,Math.max(1,s*k)); k=ns/s; tx=p.x-(p.x-tx)*k; ty=p.y-(p.y-ty)*k; s=ns; clamp(); applyCam(); }
@@ -1258,7 +1278,7 @@ function render(){
   topb.style.display='none';
   if(G.gate&&!NET.on){ gateEl.style.display='flex'; gateEl.innerHTML=`<div class="gbox"><div class="ringbg"><img src="${crestF(P(G.gate.pi).f)}" alt=""></div><h2>Передайте устройство: ${esc(P(G.gate.pi).f)}</h2><p>${esc(G.gate.msg)}</p><button class="main" onclick="G.gate=null;focus=null;render()">Я — ${esc(P(G.gate.pi).f)}, показать</button></div>`; }
   else gateEl.style.display='none';
-  renderPanel(); renderBattle(); renderResult(); renderOver(); renderAlert(); renderTut(); if(!G.gate&&!G.battle) turnBanner();
+  renderPanel(); renderBattle(); renderResult(); renderOver(); renderAlert(); renderTut(); if(!G.gate&&!G.battle) turnBanner(); try{ autoFocus(); }catch(e){}
 }
 function playersBox(){
   return `<div class="pl"><div class="pr hd"><span></span><span>Фракция</span><span><img class="cnic" src="ui/coin.png" alt="монет"></span><span>Терр.</span><span title="Аркенстон / Палантир / Кольцо">А/П/К</span></div>`+G.arken.map(pi=>{ const p=P(pi); return `<div class="pr ${p.alive?'':'dead'}">${crest(pi)}<b>${esc(p.f)}</b><span>${(NET.on?pi===myIndex():pi===G.cur)?p.coins:'?'}</span><span>${terrCount(pi)}</span><span>${G.arken.indexOf(pi)+1}/${G.palantir.indexOf(pi)+1}/${G.ring.indexOf(pi)+1}</span></div>`; }).join('')+`</div>`;
@@ -1342,12 +1362,17 @@ addEventListener('resize',()=>{ if(G) fitTray(); });
 const rbtn=(k,t,js)=>`<span class="rbt" onclick="${js}"><img src="ui/b_${k}.png" alt="${t}"><img class="h" src="ui/b_${k}_h.png" alt=""><em>${t}</em></span>`;
 function askSurrender(){ const pi=NET.on?myIndex():G.cur; if(pi==null||!P(pi).alive){ alert('Сейчас некому сдаваться'); return; }
   uiAsk(`${P(pi).f}: сдаться? Все ваши войска и постройки исчезнут, земли станут ничьими, вы выбываете из игры.`,()=>{ msg=surrender(pi)||''; focus=null; render(); }); }
+function lowFx(on){ document.body.classList.toggle('lowfx',on); try{ localStorage.setItem('ring_lowfx',on?'1':'0'); }catch(e){} }
+try{ if(localStorage.getItem('ring_lowfx')==='1') document.body.classList.add('lowfx'); }catch(e){}
+function myHandHtml(){ const pi=viewer(); if(pi==null||!P(pi)||(G.gate&&!NET.on)) return ''; const p=P(pi), H=HEROES[p.f];
+  return `<h4 class="hh">Ваши герои · ${esc(p.f)}</h4><p class="hs">На руке (${p.hand.length})</p><div class="cards mini">${p.hand.map(i=>cardHtml(H[i],null,p.f)).join('')||'<small>—</small>'}</div>`+
+    `<p class="hs">В сбросе (${p.discard.length})</p><div class="cards mini dis">${p.discard.map(i=>cardHtml(H[i],null,p.f)).join('')||'<small>пусто</small>'}</div><p><small>Когда рука пустеет, весь сброс возвращается в руку. Другие игроки ваших карт не видят.</small></p>`; }
 function psBody(){
-  if(psTab==='players') return playersBox();
+  if(psTab==='players') return myHandHtml()+'<h4 class="hh">Все игроки</h4>'+playersBox();
   if(psTab==='tracks'){ const cols=[['Аркенстон',G.arken],['Палантир',G.palantir],['Кольцо',G.ring]].map(([n,l])=>[n,l.filter(i=>P(i).alive)]); const rows=Math.max(...cols.map(c=>c[1].length));
     let h='<table class="tt"><tr><th></th>'+cols.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr>'; for(let r=0;r<rows;r++) h+=`<tr class="${r===0?'top':''}"><td class="n">${r+1}</td>`+cols.map(c=>{ const pi=c[1][r]; return pi==null?'<td></td>':`<td>${crest(pi)}${esc(P(pi).f)}</td>`; }).join('')+'</tr>'; return h+'</table>'; }
   if(psTab==='log') return `<div class="log">${G.log.slice().reverse().map(esc).join('<br>')}</div>`;
-  if(psTab==='rules') return `<p style="text-align:center">${btn('Как играть — коротко',"psTab=null;window._tut=true;renderHud();renderTut()",false,'main')}</p>`+RULES;
+  if(psTab==='rules') return `<p style="text-align:center">${btn('Как играть — коротко',"psTab=null;window._tut=true;renderHud();renderTut()",false,'main')}</p><p style="text-align:center"><label class="ck"><input type="checkbox" ${document.body.classList.contains('lowfx')?'checked':''} onchange="lowFx(this.checked)">Без эффектов (туман, искры, анимации) — для слабых компьютеров</label></p>`+RULES;
   return ''; }
 function renderHud(){
   const ps=document.getElementById('ps'), et=document.getElementById('et'), pal=document.getElementById('pal');
@@ -1399,7 +1424,7 @@ function turnBanner(){ if(!G||G.phase==='over'||(G.cur==null&&!simPhase())) retu
   const c=document.createElement('canvas'); c.className='embers'; w.appendChild(c); const x=c.getContext('2d'); let P2=[];
   function rs(){ c.width=w.clientWidth; c.height=w.clientHeight; } rs(); addEventListener('resize',rs);
   const n=innerWidth<760?18:42; for(let i=0;i<n;i++) P2.push({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.8,v:.00015+Math.random()*.0005,d:Math.random()*6.28,a:.25+Math.random()*.6});
-  (function tick(){ x.clearRect(0,0,c.width,c.height); for(const p of P2){ p.y-=p.v; p.d+=.01; p.x+=Math.sin(p.d)*.0003; if(p.y<-.02){ p.y=1.02; p.x=Math.random(); }
+  (function tick(){ if(document.body.classList.contains('lowfx')){ x.clearRect(0,0,c.width,c.height); setTimeout(()=>requestAnimationFrame(tick),500); return; } x.clearRect(0,0,c.width,c.height); for(const p of P2){ p.y-=p.v; p.d+=.01; p.x+=Math.sin(p.d)*.0003; if(p.y<-.02){ p.y=1.02; p.x=Math.random(); }
     const g=x.createRadialGradient(p.x*c.width,p.y*c.height,0,p.x*c.width,p.y*c.height,p.r*4); g.addColorStop(0,`rgba(255,210,120,${p.a})`); g.addColorStop(1,'rgba(255,150,40,0)'); x.fillStyle=g; x.beginPath(); x.arc(p.x*c.width,p.y*c.height,p.r*4,0,6.28); x.fill(); }
     requestAnimationFrame(tick); })(); })();
 function renderTut(){ let el=document.getElementById('tut'); if(!el){ el=document.createElement('div'); el.id='tut'; document.body.appendChild(el); }
