@@ -786,6 +786,10 @@ function newGame(fnames){
 
 const P=i=>G.players[i]; const fc=i=>FACTIONS[P(i).f].c;
 function log(s){ G.log.push(s); if(G.log.length>300) G.log.shift(); }
+function teamOf(pi){ const T=G&&G.solo&&G.solo.team; return T?(T[pi]||0):0; }
+function allied(a,b){ if(a===b) return true; const t=teamOf(a); return !!t&&t===teamOf(b); }
+function teamName(t){ return 'Команда '+t; }
+function declareWin(alive){ G.winner=alive[0]; G.phase='over'; G.gate=null; const t=teamOf(alive[0]); if(alive.length>1&&t){ G.winTeam=t; log(`${teamName(t)} (${alive.map(i=>P(i).f).join(', ')}) захватывает Средиземье — победа!`); } else log(`${P(alive[0]).f} захватывает Средиземье — победа!`); }
 function alivePlayers(){ return G.arken.filter(pi=>P(pi).alive); }
 function hasWalls(t){ return CASTLE.has(t) || !!G.bld[t].fort; }
 function canRecruitAt(t){ return hasWalls(t) || !!G.bld[t].barracks; }
@@ -878,7 +882,7 @@ function nextAttacker(){
 }
 function movable(t){ const a=(G.arrived&&G.arrived[t])||0; return Math.max(0,G.units[t].length-a); }
 function attackPickFrom(t){ const o=G.orders[t]; if(!o||o.p!==G.cur||ORD[o.k].t!=='A') return; const m=movable(t); G.sel={stage:'to',from:t,k:o.k,take:G.units[t].map((_,i)=>i<m)}; }
-function attackPickTo(t){ if(!ADJ[G.sel.from].has(t)) return; G.sel.to=t; G.sel.stage='units'; }
+function attackPickTo(t){ if(!ADJ[G.sel.from].has(t)) return; if(G.owner[t]>=0&&G.owner[t]!==G.cur&&allied(G.cur,G.owner[t])) return 'Это территория союзника'; G.sel.to=t; G.sel.stage='units'; }
 // пустая территория без построек становится ничьей (родовая земля возвращается своей фракции)
 function normalizeOwners(){ for(let t=0;t<N;t++){ if(G.owner[t]>=0&&!G.units[t].length) leaveOrigin(t,G.owner[t]); } }
 function afterAttackStep(){ normalizeOwners(); if(attacksLeft(G.cur)){ G.sel={stage:'from'}; } else { G.sel=null; G.idx++; nextAttacker(); } }
@@ -892,6 +896,7 @@ function attackGo(){
   if(G.arrived&&G.arrived[from]) G.arrived[from]=Math.min(G.arrived[from],staying.length);
   if(!moving.length) return 'Выберите хотя бы один отряд';
   const def=G.owner[to];
+  if(def>=0&&def!==pi&&allied(pi,def)) return 'Это территория союзника';
   const enemy = def!==-1 && def!==pi && (G.units[to].length || hasBuildings(to) || homeOwner(to)===def);
   if(!enemy){
     const total=(def===pi?G.units[to]:[]).concat(moving);
@@ -909,7 +914,7 @@ function killN(list,k){ list=[...list]; const order=['о','п','к','э']; for(l
 function checkElims(){
   G.players.forEach((p,pi)=>{ if(p.alive && terrCount(pi)===0){ p.alive=false; log(`${p.f} выбывает из игры.`); } });
   const alive=G.players.map((p,i)=>i).filter(i=>P(i).alive);
-  if(alive.length===1){ G.winner=alive[0]; G.phase='over'; G.gate=null; log(`${P(alive[0]).f} захватывает Средиземье — победа!`); }
+  if(alive.length&&alive.every(i=>allied(i,alive[0]))) declareWin(alive);
 }
 function surrender(pi){
   if(!G||G.phase==='over'||!P(pi).alive) return 'Сейчас нельзя';
@@ -918,7 +923,7 @@ function surrender(pi){
   for(let t=0;t<N;t++){ if(G.owner[t]===pi){ G.owner[t]=-1; G.units[t]=[]; G.bld[t]={}; } if(G.orders[t]&&G.orders[t].p===pi) G.orders[t]=null; }
   P(pi).alive=false; P(pi).coins=0; log(`${P(pi).f} сдаётся и выбывает из игры. Её земли становятся ничьими.`);
   const alive=G.players.map((p,i)=>i).filter(i=>P(i).alive);
-  if(alive.length===1){ G.winner=alive[0]; G.phase='over'; G.gate=null; log(`${P(alive[0]).f} захватывает Средиземье — победа!`); return null; }
+  if(alive.length&&alive.every(i=>allied(i,alive[0]))){ declareWin(alive); return null; }
   if(['build','plan','attack'].includes(G.phase)){
     if(pos<G.idx) G.idx--;
     else if(pos===G.idx&&wasCur){ G.sel=null; G.gate=null; if(G.phase==='build') nextBuilder(); else if(G.phase==='plan') nextPlanner(); else nextAttacker(); }
@@ -1230,13 +1235,14 @@ function botStyle(){ return (G.solo&&G.solo.style)||{aggr:1,def:1,hold:1}; }
 const rnd=()=>Math.random();
 function botNoise(pi){ return (rnd()-0.5)*botLv(pi).noise; }
 
-function botSetup(bots,human){
+function botSetup(bots,human,team){
   const m=botMem(); const st=m.style||{aggr:1,def:1,hold:1};
   const lvMax=Math.max(...Object.values(bots).map(l=>BOT_LV[l].learn));
   const jit=k=>lvMax?Math.min(1.6,Math.max(0.6,st[k]+(rnd()-0.5)*0.2)):1;
-  G.solo={human:human==null?0:human,bots,style:{aggr:jit('aggr'),def:jit('def'),hold:jit('hold')},seenB:null,rec:false};
+  G.solo={human:human==null?0:human,bots,team:team||null,style:{aggr:jit('aggr'),def:jit('def'),hold:jit('hold')},seenB:null,rec:false};
   for(const pi of Object.keys(bots)){ P(+pi).name='Бот, '+BOT_LV[bots[pi]].name; }
-  log(`Против вас играет бот (${Object.keys(bots).map(pi=>P(+pi).f+' — '+BOT_LV[bots[pi]].name).join(', ')}).`);
+  log(`Боты: ${Object.keys(bots).map(pi=>P(+pi).f+' — '+BOT_LV[bots[pi]].name).join(', ')}.`);
+  if(team){ const T={}; team.forEach((t,i)=>{ if(t) (T[t]=T[t]||[]).push(P(i).f); }); for(const t of Object.keys(T)) log(`${teamName(+t)}: ${T[t].join(', ')}.`); }
 }
 
 // кто сейчас должен принять решение
@@ -1282,7 +1288,7 @@ function learnedAtk(pi,t){ const lv=botLv(pi); if(!lv.learn) return 0; const m=b
 // насколько опасно для территории t
 function threat(t,pi){
   let worst=0; const mine=strength(G.units[t],false)+defWalls(t)+cardExp(pi)*0.8;
-  for(const n of ADJ[t]){ const e=G.owner[n]; if(e<0||e===pi||!G.units[n].length) continue;
+  for(const n of ADJ[t]){ const e=G.owner[n]; if(e<0||allied(pi,e)||!G.units[n].length) continue;
     const a=strength(G.units[n],hasWalls(t))+1+cardExp(e)+supEst(e,t,n,hasWalls(t),false,pi)*0.6;
     worst=Math.max(worst,sig((a-mine)/1.6)); }
   if(worst>0) worst=Math.min(1,worst+learnedAtk(pi,t)*0.1);
@@ -1290,10 +1296,10 @@ function threat(t,pi){
 }
 
 function army(pi){ let v=0; for(let t=0;t<N;t++) if(G.owner[t]===pi) v+=strength(G.units[t],false); return v; }
-function enemiesOf(pi){ return G.players.map((_,i)=>i).filter(i=>i!==pi&&P(i).alive); }
+function enemiesOf(pi){ return G.players.map((_,i)=>i).filter(i=>!allied(pi,i)&&P(i).alive); }
 function aggrEff(pi){ const en=enemiesOf(pi); const ea=Math.max(1,Math.max(0,...en.map(army))); const pres=Math.min(2,Math.max(0.5,army(pi)/ea));
   return botLv(pi).ag*botStyle().aggr*(0.75+0.35*pres)*(1+Math.min(0.6,G.round*0.015)); }
-function distMap(pi){ const d=Array(N).fill(99), q=[]; for(let t=0;t<N;t++) if(G.owner[t]>=0&&G.owner[t]!==pi&&P(G.owner[t]).alive){ d[t]=0; q.push(t); }
+function distMap(pi){ const d=Array(N).fill(99), q=[]; for(let t=0;t<N;t++) if(G.owner[t]>=0&&!allied(pi,G.owner[t])&&P(G.owner[t]).alive){ d[t]=0; q.push(t); }
   for(let k=0;k<q.length;k++){ const t=q[k]; for(const n of ADJ[t]) if(d[n]>d[t]+1){ d[n]=d[t]+1; q.push(n); } } return d; }
 // ---------- замыслы ----------
 function botPlan(pi){
@@ -1303,6 +1309,7 @@ function botPlan(pi){
   for(const t of mine){ if(!G.units[t].length) continue;
     const leave=(t===P(pi).home||CASTLE.has(t))?threat(t,pi)*tValue(t,pi)*0.5:threat(t,pi)*0.6;
     for(const n of ADJ[t]){ const o=G.owner[n];
+      if(o>=0&&o!==pi&&allied(pi,o)) continue;
       if(o===pi){ if(dm[n]<dm[t]&&dm[t]<99&&G.units[n].length+G.units[t].length<=CAP&&threat(t,pi)<0.5) cands.push({t,n,sc:0.55*ag+(dm[n]===1?0.3:0)+botNoise(pi)*0.5,battle:false}); continue; }
       const free=o<0&&!G.units[n].length;
       let sc, battle=false;
@@ -1344,7 +1351,7 @@ function chooseMove(pi,from){
   const lv=botLv(pi), st=botStyle(), ag=aggrEff(pi), dm=distMap(pi), m=movable(from); if(!m) return null;
   const all=G.units[from].map((u,i)=>({u,i})).filter(x=>x.i<m);
   let best=null;
-  for(const n of ADJ[from]){ const o=G.owner[n];
+  for(const n of ADJ[from]){ const o=G.owner[n]; if(o>=0&&o!==pi&&allied(pi,o)) continue;
     const enemy=o!==-1&&o!==pi&&(G.units[n].length||hasBuildings(n)||homeOwner(n)===o);
     if(!enemy){ if(o===-1&&G.units[n].length) continue;
       const room=CAP-(o===pi?G.units[n].length:0); if(room<=0) continue;
@@ -1451,7 +1458,7 @@ function curMargin(side){ const r=calcCore(), b=G.battle; const W=battleWinner(r
 function botAnswer(pi){
   const b=G.battle, a=b.ask, s=a.side, o=OTH(s), me=bp(s), p=P(me), f=p.f;
   const oc=b.card[o];
-  if(a.kind==='consent') return answer(isBot(bp(a.side))&&rnd()<0.7);
+  if(a.kind==='consent') return answer(allied(a.who,bp(a.side)));
   if(a.kind==='erestor'){ const opp=oc?[{j:oc.i,w:1}]:oppWeights(s,pi); const curU=pairU(s,b.card[s],oc,pi); let best=null,bu=curU+0.2;
     for(const k of p.hand){ const u=pairU(s,{f,i:k,own:me},oc,pi)-spendCost(pi,f,k); if(u>bu){ bu=u; best=k; } } return answer(best); }
   if(a.kind==='undulus'){ let best=null,bu=pairU(s,b.card[s],oc,pi)+0.1; for(const k of p.discard){ const u=pairU(s,{f,i:k,own:me},oc,pi); if(u>bu){ bu=u; best=k; } } return answer(best); }
@@ -1521,7 +1528,7 @@ function botBuild(pi){
 function botAct(){
   const pi=decider(); if(!isBot(pi)) return false; const b=G.battle;
   if(b){
-    if(b.stage==='support'){ const side=bp('a')===pi?'a':bp('d')===pi?'d':(isBot(b.att)?'a':isBot(b.def)?'d':null); return supportChoose(side); }
+    if(b.stage==='support'){ const A=allied(pi,b.att), Dd=allied(pi,b.def); return supportChoose(A&&!Dd?'a':Dd&&!A?'d':null); }
     if(b.stage==='cardA') return pickCard(botPickCard('a',pi));
     if(b.stage==='cardD') return pickCard(botPickCard('d',pi));
     if(b.stage==='repick') return pickCard(botPickCard(b.repickSide,pi));
@@ -1570,7 +1577,7 @@ function botLearn(){
     if(lb.att===h){ m.atk=m.atk||{}; const k=D.names[lb.to]; m.atk[k]=(m.atk[k]||0)+1; if(lb.cardA){ m.cardsA=m.cardsA||{}; const c=P(h).f+'|'+lb.cardA; m.cardsA[c]=(m.cardsA[c]||0)+1; } }
     if(lb.def===h&&lb.cardD){ m.cardsD=m.cardsD||{}; const c=P(h).f+'|'+lb.cardD; m.cardsD[c]=(m.cardsD[c]||0)+1; }
     botMemSave(m); }
-  if(G.phase==='over'&&!S.rec){ S.rec=true; const m=botMem(); const botWon=isBot(G.winner);
+  if(G.phase==='over'&&!S.rec){ S.rec=true; const m=botMem(); const botWon=!allied(G.winner,h);
     const lvMax=Math.max(...Object.values(S.bots).map(l=>BOT_LV[l].learn));
     m.games=(m.games||0)+1; if(botWon) m.botWins=(m.botWins||0)+1;
     if(lvMax){ const cur=m.style||{aggr:1,def:1,hold:1}, used=S.style, k=botWon?0.5:-0.25, ns={};
@@ -1586,7 +1593,7 @@ function botHook(){
   if(!G||!G.solo) return;
   try{ botLearn(); }catch(e){}
   try{ botRing(); }catch(e){}
-  if(botBusy()&&!botT){ const b=G.battle; const d=b?(b.stage==='cardA'||b.stage==='cardD'?900:650):(G.phase==='build'?800:600);
+  if(botBusy()&&!botT){ const b=G.battle; const nb=Object.keys(G.solo.bots).length; const d=(nb>3?0.5:1)*(b?(b.stage==='cardA'||b.stage==='cardD'?900:650):(G.phase==='build'?800:600));
     botT=setTimeout(()=>{ botT=null; if(!G||!G.solo) return; botStep(); render(); },d*(window.BOT_SPEED||1)); }
 }
 </script>
@@ -1694,7 +1701,7 @@ function clickT(t){
   if(G.gate) return; msg='';
   if(G.phase==='attack'&&G.sel&&!G.battle){
     if(G.sel.stage==='from') attackPickFrom(t);
-    else if(G.sel.stage==='to'){ if(ADJ[G.sel.from].has(t)) attackPickTo(t); else attackPickFrom(t); }
+    else if(G.sel.stage==='to'){ if(ADJ[G.sel.from].has(t)){ const r=attackPickTo(t); if(r){ msg=r; renderAlert(); } } else attackPickFrom(t); }
   }
   focus=t; render();
 }
@@ -1729,7 +1736,7 @@ function render(){
   for(let t=0;t<N;t++){ const o=G?G.owner[t]:-1, p=paths[t];
     p.style.fill=o>=0?hexA(fc(o),LIGHT.includes(fc(o))?0.2:0.32):'rgba(0,0,0,0.12)'; p.style.stroke=o>=0?hexA(fc(o),0.95):''; p.classList.toggle('own',o>=0); p.classList.toggle('sel',focus===t); p.classList.toggle('rt',!!(G&&MPC&&MPC.opts.includes(t)));
     let hl=false;
-    if(G&&G.phase==='attack'&&G.sel&&!G.battle&&!G.gate){ if(G.sel.stage==='to'&&ADJ[G.sel.from].has(t)) hl=true; if(G.sel.stage==='from'){ const oo=G.orders[t]; if(oo&&oo.p===G.cur&&ORD[oo.k].t==='A') hl=true; } }
+    if(G&&G.phase==='attack'&&G.sel&&!G.battle&&!G.gate){ if(G.sel.stage==='to'&&ADJ[G.sel.from].has(t)&&!(G.owner[t]>=0&&G.owner[t]!==G.cur&&allied(G.cur,G.owner[t]))) hl=true; if(G.sel.stage==='from'){ const oo=G.orders[t]; if(oo&&oo.p===G.cur&&ORD[oo.k].t==='A') hl=true; } }
     if(G&&G.battle&&(t===G.battle.to||t===G.battle.from)) hl=true;
     p.classList.toggle('hl',hl);
   }
@@ -1760,7 +1767,7 @@ function render(){
   renderPanel(); renderBattle(); renderResult(); renderOver(); renderAlert(); renderTut(); if(!G.gate&&!G.battle) turnBanner(); try{ autoFocus(); }catch(e){} try{ botHook(); }catch(e){ console.error(e); }
 }
 function playersBox(){
-  return `<div class="pl"><div class="pr hd"><span></span><span>Фракция</span><span><img class="cnic" src="ui/coin.png" alt="монет"></span><span>Терр.</span><span title="Аркенстон / Палантир / Кольцо">А/П/К</span></div>`+G.arken.map(pi=>{ const p=P(pi); return `<div class="pr ${p.alive?'':'dead'}">${crest(pi)}<b>${esc(p.f)}</b><span>${pi===viewer()?p.coins:'?'}</span><span>${terrCount(pi)}</span><span>${G.arken.indexOf(pi)+1}/${G.palantir.indexOf(pi)+1}/${G.ring.indexOf(pi)+1}</span></div>`; }).join('')+`</div>`;
+  return `<div class="pl"><div class="pr hd"><span></span><span>Фракция</span><span><img class="cnic" src="ui/coin.png" alt="монет"></span><span>Терр.</span><span title="Аркенстон / Палантир / Кольцо">А/П/К</span></div>`+G.arken.map(pi=>{ const p=P(pi); return `<div class="pr ${p.alive?'':'dead'}">${crest(pi)}<b>${esc(p.f)}${teamOf(pi)?` <small>(К${teamOf(pi)})</small>`:''}${p.name?` <small>${esc(p.name)}</small>`:''}</b><span>${pi===viewer()?p.coins:'?'}</span><span>${terrCount(pi)}</span><span>${G.arken.indexOf(pi)+1}/${G.palantir.indexOf(pi)+1}/${G.ring.indexOf(pi)+1}</span></div>`; }).join('')+`</div>`;
 }
 function terrInfo(t){ return ''; const o=G.owner[t], b=G.bld[t];
   const bl=[CASTLE.has(t)?'замок':'',b.fort?'крепость':'',b.mine?'рудник':'',b.barracks?'казарма':''].filter(Boolean).join(', ');
@@ -1783,7 +1790,7 @@ function renderPanel(){
   if(NET.on&&G.phase!=='over'&&mi==null){ const free=G.players.map((p,i)=>i).filter(i=>P(i).alive&&!(NET.pres||[]).includes(i));
     h+=`<h3>Вы в комнате как зритель</h3><p><small>Если это вы и вы играли с другого устройства — выберите свою фракцию, чтобы продолжить игру отсюда.</small></p><div class="ob">${free.map(i=>btn(crest(i)+esc(P(i).f)+(P(i).name?' ('+esc(P(i).name)+')':''),`uiAsk('Продолжить игру за ${esc(P(i).f)} с этого устройства?',()=>claimPlayer(${i}))`)).join('')||'<small>Все игроки сейчас на связи.</small>'}</div>`; }
   else if(NET.on&&G.phase!=='over'&&mi!=null&&!P(mi).alive){ h+=`<h3>Вы выбыли</h3><p><small>Вы остаётесь в комнате как наблюдатель и видите всю партию до конца.</small></p>`; if(G.battle) h+=battleTab(); }
-  else if(G.phase==='over'){ h+=`<h3>Победа: ${esc(P(G.winner).f)}</h3>`; }
+  else if(G.phase==='over'){ h+=`<h3>Победа: ${G.winTeam?esc(teamName(G.winTeam)):esc(P(G.winner).f)}</h3>`; }
   else if(waiting&&simPhase()){ const left=alivePlayers().filter(q=>!G.ready[q]);
     h+=`<h3>${G.phase==='plan'?'Замыслы':'Владычество'}</h3><p class="wait">Вы закончили. Ждём остальных: ${left.map(q=>crest(q)+'<b>'+esc(P(q).f)+'</b>').join(', ')||'—'}</p><p><small>Все игроки делают эту фазу одновременно. Как только все нажмут «Готово», игра пойдёт дальше.</small></p>`; }
   else if(waiting){ const w=G.solo&&botBusy()?decider():G.gate?G.gate.pi:pi; h+=`<p class="wait">Ходит ${crest(w)}<b>${esc(P(w).f)}</b>${P(w).name?' ('+esc(P(w).name)+')':''}. Ждём…</p>${(NET.pres&&!NET.pres.includes(w))?'<p><small>Игрок не на связи. Если он не вернётся в течение минуты, его ход будет пропущен.</small></p>':''}${G.gate?`<p><small>${esc(G.gate.msg)}</small></p>`:''}`; if(G.battle) h+=battleTab(); }
@@ -1894,7 +1901,7 @@ let askQ=null;
 function uiAsk(text,fn){ askQ={text,fn}; renderAlert(); }
 function askAns(y){ const q=askQ; askQ=null; renderAlert(); if(y&&q) q.fn(); }
 let lastTurnKey=null;
-function turnBanner(){ if(!G||G.phase==='over'||(G.cur==null&&!simPhase())) return; const key=G.round+'|'+G.phase+'|'+(simPhase()?'all':G.cur);
+function turnBanner(){ if(!G||G.phase==='over'||(G.cur==null&&!simPhase())) return; if(G.solo&&isBot(G.cur)) return; const key=G.round+'|'+G.phase+'|'+(simPhase()?'all':G.cur);
   if(key===lastTurnKey) return; const first=lastTurnKey===null; lastTurnKey=key; if(first&&!G.log) return;
   let el=document.getElementById('tban'); if(!el){ el=document.createElement('div'); el.id='tban'; document.body.appendChild(el); }
   const ph={build:'Владычество',plan:'Замыслы',palantir:'Палантир',attack:'Приказы'}[G.phase]||'';
@@ -1929,8 +1936,8 @@ function renderAlert(){ let el=document.getElementById('alrt'); if(!el){ el=docu
 function renderOver(){ let el=document.getElementById('gover'); if(!el){ el=document.createElement('div'); el.id='gover'; document.body.appendChild(el); }
   const show=!(!G||G.phase!=='over'||G.winner==null||window._overSeen===G.round+'-'+G.winner); document.body.classList.toggle('govr',show);
   if(!G||G.phase!=='over'||G.winner==null||window._overSeen===G.round+'-'+G.winner){ el.style.display='none'; return; }
-  const me=NET.on?myIndex():null, w=G.winner, lose=me!=null&&me!==w;
-  el.innerHTML=`<div class="gob ${lose?'lose':'win'}"><div class="gr"><img src="${crestF(P(w).f)}" alt=""></div><div class="gt">${lose?'Поражение':'Победа'}</div><div class="gs">${esc(P(w).f)} захватывает Средиземье</div><div class="ob">${btn('Посмотреть карту',"window._overSeen=G.round+'-'+G.winner;render()")}${btn('Новая игра',"uiAsk('Начать новую игру?',resetGame)",false,'main')}</div></div>`;
+  const me=NET.on?myIndex():(G.solo?G.solo.human:null), w=G.winner, lose=me!=null&&!allied(me,w);
+  el.innerHTML=`<div class="gob ${lose?'lose':'win'}"><div class="gr"><img src="${crestF(P(w).f)}" alt=""></div><div class="gt">${lose?'Поражение':'Победа'}</div><div class="gs">${G.winTeam?esc(teamName(G.winTeam))+': '+G.players.map((p,i)=>i).filter(i=>teamOf(i)===G.winTeam).map(i=>esc(P(i).f)).join(', '):esc(P(w).f)} захватывает Средиземье</div><div class="ob">${btn('Посмотреть карту',"window._overSeen=G.round+'-'+G.winner;render()")}${btn('Новая игра',"uiAsk('Начать новую игру?',resetGame)",false,'main')}</div></div>`;
   el.style.display='flex'; }
 function renderResult(){ let el=document.getElementById('bres'); if(!el){ el=document.createElement('div'); el.id='bres'; document.body.appendChild(el); }
   const lb=G&&G.lastBattle; if(!lb||window._seenb===lb.id||seenB(lb.id)||(G.battle&&G.phase==='attack')){ el.style.display='none'; return; }
@@ -2033,7 +2040,7 @@ function renderSetup(){
   <button class="main" onclick="hostRoom()">Создать комнату</button>
   ${saved?`<button onclick="${role==='host'?`hostRoom('${saved}')`:`joinRoom('${saved}')`}">Вернуться в комнату ${saved}</button>`:''}
   <p><input id="jc" placeholder="Код комнаты" style="width:120px;text-transform:uppercase"> <button onclick="const v=document.getElementById('jc').value.trim().toUpperCase();if(v)joinRoom(v)">Войти</button></p>
-  <div class="sep"></div><h3>Игра с ботом</h3><p>Вы против компьютера. Бот учится на ваших партиях в этом браузере.</p><p><label>Вы: <select id="bh">${Object.keys(FACTIONS).map(f=>`<option>${esc(f)}</option>`).join('')}</select></label></p><p><label>Бот: <select id="bb">${Object.keys(FACTIONS).map((f,i)=>`<option${i===7?' selected':''}>${esc(f)}</option>`).join('')}</select></label></p><p><label>Сложность: <select id="bl"><option value="easy">Лёгкий</option><option value="normal" selected>Нормальный</option><option value="hard">Сложный</option></select></label></p><button class="main" onclick="startBot()">Играть с ботом</button><div class="sep"></div><h3>На одном устройстве</h3><p>Выберите от 2 до 13 фракций и передавайте устройство друг другу.</p><div class="fs">`+Object.keys(FACTIONS).map(f=>`<label class="ck"><input type="checkbox" value="${esc(f)}">${crest(f)}${esc(f)} <small>— ${esc(FACTIONS[f].home)}</small></label>`).join('')+`</div><button class="main" onclick="startFromSetup()">Начать</button><details><summary>Правила кратко</summary>${RULES}</details>`;
+  <div class="sep"></div>${botSetupHtml()}<div class="sep"></div><h3>На одном устройстве</h3><p>Выберите от 2 до 13 фракций и передавайте устройство друг другу.</p><div class="fs">`+Object.keys(FACTIONS).map(f=>`<label class="ck"><input type="checkbox" value="${esc(f)}">${crest(f)}${esc(f)} <small>— ${esc(FACTIONS[f].home)}</small></label>`).join('')+`</div><button class="main" onclick="startFromSetup()">Начать</button><details><summary>Правила кратко</summary>${RULES}</details>`;
 }
 function renderLobby(){
   const L=NET.lobby||{players:[]}; const mine=L.players.find(p=>p.tok===NET.tok); const j=(()=>{ try{ return JSON.parse(lsGet('ring_join')||'{}'); }catch(e){ return {}; } })();
@@ -2051,7 +2058,25 @@ function lobbyJoin(){ const name=(document.getElementById('nm').value||'Игро
   if(NET.host){ const L=NET.lobby; const ex=L.players.find(p=>p.tok===NET.tok); if(ex){ex.name=name;ex.f=f;} else L.players.push({tok:NET.tok,name,f}); lsSet('ring_join',JSON.stringify({name,f})); netSend({t:'lobby',L}); render(); }
   else guestJoin(name,f); }
 function startFromSetup(){ const f=[...panel.querySelectorAll('.fs input:checked')].map(i=>i.value); if(f.length<2||f.length>13){ alert('Нужно от 2 до 13 фракций'); return; } focus=null; newGame(f); render(); }
-function startBot(){ const hf=document.getElementById('bh').value, bf=document.getElementById('bb').value, lv=document.getElementById('bl').value; if(hf===bf){ alert('Выберите для бота другую фракцию'); return; } focus=null; newGame([hf,bf]); botSetup({1:lv},0); render(); }
+let BS=(()=>{ try{ const v=JSON.parse(localStorage.getItem('ring_bs')); if(v&&v.me&&v.bots) return v; }catch(e){} return {me:{f:'Гондор',t:0},bots:[{lv:'normal',f:'Мордор',t:0}]}; })();
+function bsSave(){ try{ localStorage.setItem('ring_bs',JSON.stringify(BS)); }catch(e){} }
+function botSetupHtml(){
+  const FL=Object.keys(FACTIONS), sel=(val,opts,js,st)=>`<select onchange="${js}" style="${st||''}">${opts.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
+  const fo=FL.map(f=>[f,f]), team=[[0,'Нет'],...[1,2,3,4,5,6].map(t=>[t,'Команда '+t])], lv=[['easy','Лёгкий бот'],['normal','Нормальный бот'],['hard','Сложный бот']];
+  let h=`<h3>Игра с ботами</h3><p>Вы против компьютера: от 1 до 12 ботов. Можно собрать команды: союзники не нападают друг на друга, а побеждают вместе, когда противников не останется. Боты учатся на ваших партиях в этом браузере.</p>
+  <table class="bst" style="width:100%;border-collapse:collapse"><tr><th>Игрок</th><th>Фракция</th><th>Команда</th><th></th></tr>
+  <tr><td><b>Вы</b></td><td>${sel(BS.me.f,fo,"BS.me.f=this.value;bsSave()")}</td><td>${sel(BS.me.t,team,"BS.me.t=+this.value;bsSave()")}</td><td></td></tr>`;
+  BS.bots.forEach((b,i)=>{ h+=`<tr><td>${sel(b.lv,lv,`BS.bots[${i}].lv=this.value;bsSave()`)}</td><td>${sel(b.f,[['?','Случайная'],...fo],`BS.bots[${i}].f=this.value;bsSave()`)}</td><td>${sel(b.t,team,`BS.bots[${i}].t=+this.value;bsSave()`)}</td><td>${BS.bots.length>1?`<button onclick="BS.bots.splice(${i},1);bsSave();renderSetup()" title="Убрать бота">✕</button>`:''}</td></tr>`; });
+  h+=`</table><p>${BS.bots.length<12?`<button onclick="BS.bots.push({lv:'normal',f:'?',t:0});bsSave();renderSetup()">+ Добавить бота</button>`:''} <small>Ботов: ${BS.bots.length} из 12</small></p><button class="main" onclick="startBot()">Играть с ботами</button>`;
+  return h; }
+function startBot(){
+  const FL=Object.keys(FACTIONS), fs=[BS.me.f], taken=new Set(fs);
+  for(const b of BS.bots){ if(b.f==='?') continue; if(taken.has(b.f)){ alert('Фракция «'+b.f+'» выбрана дважды. У каждого игрока должна быть своя.'); return; } taken.add(b.f); }
+  const free=FL.filter(f=>!taken.has(f)).sort(()=>Math.random()-0.5);
+  for(const b of BS.bots) fs.push(b.f==='?'?free.shift():b.f);
+  const teams=[BS.me.t,...BS.bots.map(b=>b.t)];
+  if(teams[0]&&teams.every(t=>t===teams[0])){ alert('Все игроки в одной команде — не с кем воевать. Поставьте хотя бы одного бота в другую команду или «Нет».'); return; }
+  focus=null; newGame(fs); const bots={}; BS.bots.forEach((b,i)=>bots[i+1]=b.lv); botSetup(bots,0,teams.some(t=>t)?teams:null); render(); }
 function resetGame(){ if(NET.on){ leaveOnline(); return; } G=null; try{localStorage.removeItem(LS);}catch(e){} focus=null; render(); }
 const RULES=`<ol class="rules">
 <li><b>Цель.</b> Уничтожить всех противников. Число раундов не ограничено.</li>
