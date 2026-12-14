@@ -803,7 +803,9 @@ function nextAttacker(){
 function movable(t){ const a=(G.arrived&&G.arrived[t])||0; return Math.max(0,G.units[t].length-a); }
 function attackPickFrom(t){ const o=G.orders[t]; if(!o||o.p!==G.cur||ORD[o.k].t!=='A') return; const m=movable(t); G.sel={stage:'to',from:t,k:o.k,take:G.units[t].map((_,i)=>i<m)}; }
 function attackPickTo(t){ if(!ADJ[G.sel.from].has(t)) return; G.sel.to=t; G.sel.stage='units'; }
-function afterAttackStep(){ if(attacksLeft(G.cur)){ G.sel={stage:'from'}; } else { G.sel=null; G.idx++; nextAttacker(); } }
+// пустая территория без построек становится ничьей (родовая земля возвращается своей фракции)
+function normalizeOwners(){ for(let t=0;t<N;t++){ if(G.owner[t]>=0&&!G.units[t].length) leaveOrigin(t,G.owner[t]); } }
+function afterAttackStep(){ normalizeOwners(); if(attacksLeft(G.cur)){ G.sel={stage:'from'}; } else { G.sel=null; G.idx++; nextAttacker(); } }
 function attackCancelOrder(){ G.orders[G.sel.from]=null; log(`${P(G.cur).f} снимает приказ атаки в «${D.names[G.sel.from]}».`); afterAttackStep(); }
 function homeOwner(t){ const i=G.players.findIndex(p=>p.home===t&&p.alive); return i; }
 function leaveOrigin(from,pi){ if(!G.units[from].length){ const h=homeOwner(from); if(h>=0) G.owner[from]=h; else if(hasBuildings(from)) G.owner[from]=pi; else G.owner[from]=-1; if(!G.orders[from]||G.orders[from].p!==G.owner[from]||ORD[G.orders[from].k].t!=='D') G.orders[from]=null; } }
@@ -855,7 +857,7 @@ function surrender(pi){
   return null;
 }
 function endRound(){
-  G.orders=Array(N).fill(null); checkElims(); if(G.phase==='over') return;
+  G.orders=Array(N).fill(null); normalizeOwners(); checkElims(); if(G.phase==='over') return;
   G.round++; log(`Раунд ${G.round}.`); startBuild(true);
 }
 
