@@ -1261,7 +1261,7 @@ function decider(){
 }
 function botBusy(){
   if(!G||!G.solo||G.phase==='over') return false; const d=decider(); if(!isBot(d)) return false;
-  const b=G.battle; if(b&&b.stage==='reveal'&&(!isBot(b.att)||!isBot(b.def))) return false; // человек сам жмёт «Завершить бой»
+  const b=G.battle; if(b&&b.stage==='reveal'&&(!isBot(b.att)||!isBot(b.def)||!skipBotBattles())) return false; // бой досматривает человек и сам жмёт кнопку
   return true;
 }
 
@@ -1588,11 +1588,14 @@ function botLearn(){
 }
 
 // ---------- связь с интерфейсом ----------
+function skipBotBattles(){ try{ return localStorage.getItem('ring_skipbb')==='1'; }catch(e){ return false; } }
+function resultOpen(){ const lb=G&&G.lastBattle; if(!lb) return false; return window._seenb!==lb.id&&!(typeof seenB==='function'&&seenB(lb.id)); }
 let botT=null;
 function botHook(){
   if(!G||!G.solo) return;
   try{ botLearn(); }catch(e){}
   try{ botRing(); }catch(e){}
+  if(resultOpen()&&!skipBotBattles()) return; // ждём, пока человек закроет итог боя
   if(botBusy()&&!botT){ const b=G.battle; const nb=Object.keys(G.solo.bots).length; const d=(nb>3?0.5:1)*(b?(b.stage==='cardA'||b.stage==='cardD'?900:650):(G.phase==='build'?800:600));
     botT=setTimeout(()=>{ botT=null; if(!G||!G.solo) return; botStep(); render(); },d*(window.BOT_SPEED||1)); }
 }
@@ -1861,7 +1864,7 @@ function psBody(){
   if(psTab==='tracks'){ const cols=[['Аркенстон',G.arken],['Палантир',G.palantir],['Кольцо',G.ring]].map(([n,l])=>[n,l.filter(i=>P(i).alive)]); const rows=Math.max(...cols.map(c=>c[1].length));
     let h='<table class="tt"><tr><th></th>'+cols.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr>'; for(let r=0;r<rows;r++) h+=`<tr class="${r===0?'top':''}"><td class="n">${r+1}</td>`+cols.map(c=>{ const pi=c[1][r]; return pi==null?'<td></td>':`<td>${crest(pi)}${esc(P(pi).f)}</td>`; }).join('')+'</tr>'; return h+'</table>'; }
   if(psTab==='log') return `<div class="log">${G.log.slice().reverse().map(esc).join('<br>')}</div>`;
-  if(psTab==='rules') return `<p style="text-align:center">${btn('Как играть — коротко',"psTab=null;window._tut=true;renderHud();renderTut()",false,'main')}</p><p style="text-align:center"><label class="ck"><input type="checkbox" ${document.body.classList.contains('lowfx')?'checked':''} onchange="lowFx(this.checked)">Без эффектов (туман, искры, анимации) — для слабых компьютеров</label></p>`+RULES;
+  if(psTab==='rules') return `<p style="text-align:center">${btn('Как играть — коротко',"psTab=null;window._tut=true;renderHud();renderTut()",false,'main')}</p><p style="text-align:center"><label class="ck"><input type="checkbox" ${document.body.classList.contains('lowfx')?'checked':''} onchange="lowFx(this.checked)">Без эффектов (туман, искры, анимации) — для слабых компьютеров</label>${G&&G.solo?`<br><label class="ck"><input type="checkbox" ${skipBotBattles()?'':'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){};render()">Показывать бои между ботами</label>`:''}</p>`+RULES;
   return ''; }
 function renderHud(){
   const ps=document.getElementById('ps'), et=document.getElementById('et'), pal=document.getElementById('pal');
@@ -2024,7 +2027,7 @@ function battlePanel(ro,noHead){
   const rt=G.ring.find(i=>P(i).alive); const canRing=!G.ringUsed&&!b.ring&&(rt===b.att||rt===b.def)&&(G.solo?!isBot(rt):(!NET.on||me===rt));
   if(BV2) return head+revealV2(r)+(canRing?`<div class="ringbtn"><button onclick="G.battle.ring='${rt===b.att?'a':'d'}';render()"><img src="ui/t_ring.png" alt="">Использовать Кольцо <small>+1, ${esc(P(rt).f)}</small></button></div>`:'')+
     `${r.fx.length?`<div class="fxl"><b>Сработали свойства:</b>${r.fx.map(x=>`<div>✦ ${esc(x)}</div>`).join('')}</div>`:''}${b.notes.length?`<p class="bnotes">${b.notes.map(esc).join(' ')}</p>`:''}
-    <div class="ob">${(NET.on&&me!==b.att)?'<small>Бой завершает атакующий</small>':btn('Завершить бой','battleResolve();render()',false,'main')}</div>`;
+    <div class="ob">${(NET.on&&me!==b.att)?'<small>Бой завершает атакующий</small>':(G.solo&&isBot(b.att)&&isBot(b.def)?btn('Дальше','battleResolve();render()',false,'main')+btn('Не показывать бои ботов',"try{localStorage.setItem('ring_skipbb','1')}catch(e){};battleResolve();render()"):btn('Завершить бой','battleResolve();render()',false,'main'))}</div>`;
   return head+(canRing?`<div class="ringbtn"><button onclick="G.battle.ring='${rt===b.att?'a':'d'}';render()"><img src="ui/t_ring.png" alt="">Использовать Кольцо <small>+1, ${esc(P(rt).f)}</small></button></div>`:'')+`<table class="bt"><tr><th></th><th style="color:${fc(b.att)}">${esc(fA)}</th><th style="color:${fc(b.def)}">${esc(fD)}</th></tr>
   ${row('Войска',r.a.units,r.d.units)}${row('Приказ',r.a.order,r.d.order)}${row(G.units[b.to].length?'Замок / крепость':'Пустая территория','',r.d.walls)}${row('Поддержка',r.a.support,r.d.support)}${row('Герой',r.a.card,r.d.card)}${(r.a.extra||r.d.extra)?row('Свойства героев',r.a.extra,r.d.extra):''}${row('Кольцо',r.a.ring,r.d.ring)}
   <tr class="tot"><td>Итого</td><td>${r.a.total}</td><td>${r.d.total}</td></tr>${row('Мечи 🗡',r.a.sw,r.d.sw)}${row('Щиты 🛡',r.a.sh,r.d.sh)}</table>
@@ -2032,7 +2035,7 @@ function battlePanel(ro,noHead){
   ${r.fx.length?`<div class="fxl"><b>Сработали свойства:</b>${r.fx.map(x=>`<div>✦ ${esc(x)}</div>`).join('')}</div>`:''}
   ${b.notes.length?`<p><small>${b.notes.map(esc).join('<br>')}</small></p>`:''}
   <p><small>Мечи не добавляют силу: проигравший теряет столько отрядов, сколько у победителя мечей минус его щиты, и сам выбирает, какие. При равенстве сил побеждает тот, кто выше на треке Кольца.</small></p>
-  <div class="ob">${(NET.on&&me!==b.att)?'<small>Бой завершает атакующий</small>':btn('Завершить бой','battleResolve();render()',false,'main')}</div>`;
+  <div class="ob">${(NET.on&&me!==b.att)?'<small>Бой завершает атакующий</small>':(G.solo&&isBot(b.att)&&isBot(b.def)?btn('Дальше','battleResolve();render()',false,'main')+btn('Не показывать бои ботов',"try{localStorage.setItem('ring_skipbb','1')}catch(e){};battleResolve();render()"):btn('Завершить бой','battleResolve();render()',false,'main'))}</div>`;
 }
 function renderSetup(){
   const saved=lsGet('ring_room'), role=lsGet('ring_role');
@@ -2067,7 +2070,7 @@ function botSetupHtml(){
   <table class="bst" style="width:100%;border-collapse:collapse"><tr><th>Игрок</th><th>Фракция</th><th>Команда</th><th></th></tr>
   <tr><td><b>Вы</b></td><td>${sel(BS.me.f,fo(BS.me.f),"BS.me.f=this.value;bsSave();renderSetup()")}</td><td>${sel(BS.me.t,team,"BS.me.t=+this.value;bsSave()")}</td><td></td></tr>`;
   BS.bots.forEach((b,i)=>{ h+=`<tr><td>${sel(b.lv,lv,`BS.bots[${i}].lv=this.value;bsSave()`)}</td><td>${sel(b.f,[['?','Случайная'],...fo(b.f)],`BS.bots[${i}].f=this.value;bsSave();renderSetup()`)}</td><td>${sel(b.t,team,`BS.bots[${i}].t=+this.value;bsSave()`)}</td><td>${BS.bots.length>1?`<button onclick="BS.bots.splice(${i},1);bsSave();renderSetup()" title="Убрать бота">✕</button>`:''}</td></tr>`; });
-  h+=`</table><p>${BS.bots.length<12?`${BS.bots.length<FL.length-1?`<button onclick="BS.bots.push({lv:'normal',f:'?',t:0});bsSave();renderSetup()">+ Добавить бота</button>`:''}`:''} <small>Ботов: ${BS.bots.length} из 12</small></p><button class="main" onclick="startBot()">Играть с ботами</button>`;
+  h+=`</table><p>${BS.bots.length<12?`${BS.bots.length<FL.length-1?`<button onclick="BS.bots.push({lv:'normal',f:'?',t:0});bsSave();renderSetup()">+ Добавить бота</button>`:''}`:''} <small>Ботов: ${BS.bots.length} из 12</small></p><p><label class="ck"><input type="checkbox" ${skipBotBattles()?'':'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){}">Показывать бои между ботами (кто какую карту сыграл, итог) — дальше по кнопке</label></p><button class="main" onclick="startBot()">Играть с ботами</button>`;
   return h; }
 function startBot(){
   const FL=Object.keys(FACTIONS), fs=[BS.me.f], taken=new Set(fs);
