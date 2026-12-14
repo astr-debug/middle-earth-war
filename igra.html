@@ -1656,21 +1656,46 @@ document.addEventListener('mouseleave',()=>{ mx=-1; });
 addEventListener('blur',()=>{ mx=-1; });
 
 let focus=null, msg='';
-function retreatMine(){ const b=G&&G.battle; if(!b||b.stage!=='retreat'||!b.ask||b.ask.kind!=='retreat') return false; const w=bp(b.ask.side); if(NET.on) return myIndex()===w; if(G.solo) return w===G.solo.human; return !G.gate; }
-let RSC=null; // Гришнак: куда идёт каждый отряд
-function retreatHtml(){ const b=G.battle, a=b.ask; for(const t of a.opts) CAN.add(t);
-  const k=b.retreatKey||(b.retreatKey=Math.random()); if(window._rk!==k){ window._rk=k; RSC=[]; setTimeout(()=>{ try{ focusSet(t=>a.opts.includes(t)||t===b.to); }catch(e){} },30); }
-  const units=b.surv.map(u=>UNIT[u].name.toLowerCase());
-  let h=`<h3>Отступление</h3>`;
-  if(a.scatter){ const i=RSC.length; h+=`<p>Гришнак: каждый отряд можно отправить в свою территорию.</p><p><b>Куда идёт: ${esc(units[i]||'')}</b> (${i+1} из ${units.length})</p>`+(RSC.length?`<p><small>Уже выбрано: ${RSC.map((t,j)=>esc(units[j])+' → '+esc(D.names[t])).join(', ')}</small></p>`+btn('Заново','RSC=[];render()'):''); }
-  else h+=`<p>Выжившие (${esc(units.join(', '))}) должны отступить.</p>`;
-  h+=`<p><b>Нажмите на подсвеченную территорию на карте.</b></p><p><small>Отступать можно только в соседнюю свою или свободную территорию, где есть место.</small></p>`;
-  return h; }
+function mineDec(pi){ if(pi==null||!G) return false; if(NET.on) return myIndex()===pi; if(G.solo) return pi===G.solo.human; return !G.gate; }
+let MPK={key:null,gh:null,ght:null,rsc:[]};
+// выбор территории кликом по карте во время боя: отступление, Мальбет, Гробок, запрос поддержки, Гвайхир, Ган-Бури-Ган
+function mapPick(){ const b=G&&G.battle; if(!b||!b.ask) return null; const a=b.ask;
+  let pi=null, kind=null, opts=null;
+  if(b.stage==='retreat'&&a.kind==='retreat'){ pi=bp(a.side); kind='retreat'; opts=a.opts; }
+  else if(b.stage==='choice'&&['malbeth','grobok','supreq'].includes(a.kind)){ pi=bp(a.side); kind=a.kind; opts=a.opts; }
+  else if(b.stage==='post'&&a.kind==='gwaihir'){ pi=bp(a.side); kind='gwaihir'; opts=[]; for(let t=0;t<N;t++) if(t!==b.to&&G.owner[t]===pi&&G.units[t].length+G.units[b.to].length<=CAP) opts.push(t); }
+  else if(b.stage==='post'&&a.kind==='ghan'){ pi=bp(a.side); kind='ghan'; }
+  if(!kind||!mineDec(pi)) return null;
+  const key=[G.round,b.to,b.stage,a.kind,a.side,G.log.length].join('|'); if(MPK.key!==key){ MPK={key,gh:null,ght:null,rsc:[],fresh:true}; }
+  if(kind==='ghan'){ const pairs=[]; for(let f=0;f<N;f++) if(G.owner[f]===pi&&G.units[f].length) for(const t of ADJ[f]) if(G.units[t].length<CAP&&(G.owner[t]===pi||(G.owner[t]===-1&&!G.units[t].length))) pairs.push([f,t]);
+    opts=MPK.ght!=null?[]:MPK.gh==null?[...new Set(pairs.map(x=>x[0]))]:pairs.filter(x=>x[0]===MPK.gh).map(x=>x[1]); }
+  return {kind,opts,pi}; }
+function mapPickHtml(mp){ const b=G.battle, a=b.ask; for(const t of mp.opts) CAN.add(t);
+  if(MPK.fresh){ MPK.fresh=false; const o=mp.opts; setTimeout(()=>{ try{ focusSet(t=>o.includes(t)||t===b.to); }catch(e){} },30); }
+  const click='<p><b>Нажмите на подсвеченную территорию на карте.</b></p>';
+  if(mp.kind==='retreat'){ const units=b.surv.map(u=>UNIT[u].name.toLowerCase()); let h=`<h3>Отступление</h3>`;
+    if(a.scatter){ const i=MPK.rsc.length; h+=`<p>Гришнак: каждый отряд можно отправить в свою территорию.</p><p><b>Куда идёт: ${esc(units[i]||'')}</b> (${i+1} из ${units.length})</p>`+(MPK.rsc.length?`<p><small>Уже выбрано: ${MPK.rsc.map((t,j)=>esc(units[j])+' → '+esc(D.names[t])).join(', ')}</small></p>`+btn('Заново','MPK.rsc=[];render()'):''); }
+    else h+=`<p>Выжившие (${esc(units.join(', '))}) должны отступить.</p>`;
+    return h+click+`<p><small>Отступать можно только в соседнюю свою или свободную территорию, где есть место.</small></p>`; }
+  const skip=(l,js)=>`<div class="ob">${btn(l,js)}</div>`;
+  if(mp.kind==='malbeth') return `<h3>Мальбет</h3><p>Снимите один приказ противника: нажмите на его территорию с приказом.</p>`+click+skip('Не использовать','answer(null);render()');
+  if(mp.kind==='grobok') return `<h3>Гробок</h3><p>Можно перенаправить атаку на другую территорию противника без замка и крепости.</p>`+click+skip('Не перенаправлять','answer(null);render()');
+  if(mp.kind==='supreq') return `<h3>${esc(cname(a.side))}</h3><p>Запросите поддержку: нажмите на территорию, откуда она придёт.</p>`+click+skip('Не использовать','answer(null);render()');
+  if(mp.kind==='gwaihir') return `<h3>Гвайхир</h3><p>Можно перенести войска с оспариваемой территории на любую свою территорию.</p>`+(mp.opts.length?click:'<p>Подходящих территорий нет.</p>')+skip('Остаться','postAnswer(null);render()');
+  if(mp.kind==='ghan'){ let h=`<h3>Ган-Бури-Ган</h3>`;
+    if(MPK.gh==null) h+=`<p>Можно один раз передвинуть свои отряды на соседнюю свободную или свою территорию.</p><p><b>Шаг 1: нажмите на свою территорию, откуда идут отряды.</b></p>`;
+    else if(MPK.ght==null) h+=`<p>Откуда: <b>${esc(D.names[MPK.gh])}</b>.</p><p><b>Шаг 2: нажмите, куда они идут.</b></p>`+btn('Назад','MPK.gh=null;render()');
+    else { const mx=Math.min(CAP-G.units[MPK.ght].length,G.units[MPK.gh].length); h+=`<p>${esc(D.names[MPK.gh])} → ${esc(D.names[MPK.ght])}. Сколько отрядов?</p><div class="ob">`+[...Array(mx).keys()].map(i=>btn(i+1===mx&&mx>1?`Все (${mx})`:`${i+1}`,`postAnswer([${MPK.gh},${MPK.ght},${i+1}]);render()`)).join('')+`</div>`+btn('Назад','MPK.ght=null;render()'); }
+    return h+skip('Пропустить','postAnswer(null);render()'); }
+  return ''; }
+function mapPickClick(mp,t){ const b=G.battle;
+  if(mp.kind==='retreat'){ if(b.ask.scatter){ MPK.rsc.push(t); if(MPK.rsc.length>=b.surv.length){ const v=MPK.rsc; MPK.rsc=[]; retreatAnswer(null,v); } return; } return retreatAnswer(t); }
+  if(mp.kind==='malbeth'||mp.kind==='grobok'||mp.kind==='supreq') return answer(t);
+  if(mp.kind==='gwaihir') return postAnswer(t);
+  if(mp.kind==='ghan'){ if(MPK.gh==null){ MPK.gh=t; return; } const mx=Math.min(CAP-G.units[t].length,G.units[MPK.gh].length); if(mx<=1) return postAnswer([MPK.gh,t,1]); MPK.ght=t; } }
 function clickT(t){
   if(!G) return;
-  if(retreatMine()){ const a=G.battle.ask; if(!a.opts.includes(t)){ msg='Сюда отступить нельзя — выберите подсвеченную территорию'; renderAlert&&renderAlert(); return; }
-    if(a.scatter){ RSC.push(t); if(RSC.length>=G.battle.surv.length){ const v=RSC; RSC=null; window._rk=null; retreatAnswer(null,v); } render(); return; }
-    window._rk=null; retreatAnswer(t); render(); return; }
+  { const mp=mapPick(); if(mp){ if(!mp.opts.includes(t)){ msg='Сюда нельзя — выберите подсвеченную территорию'; renderAlert(); return; } mapPickClick(mp,t); render(); return; } }
   if(G.gate) return; msg='';
   if(G.phase==='attack'&&G.sel&&!G.battle){
     if(G.sel.stage==='from') attackPickFrom(t);
@@ -1705,8 +1730,9 @@ function render(){
   if(G&&NET.on&&G.gate&&G.gate.pi===myIndex()){ G.gate=null; focus=null; }
   if(G&&G.solo&&G.gate){ G.gate=null; }
   if(G){ save(); if(NET.on){ const s0=JSON.stringify(G); if(s0!==NET.last){ G.v=(G.v||0)+1; save(); netPushState(); } } }
+  const MPC=G?mapPick():null;
   for(let t=0;t<N;t++){ const o=G?G.owner[t]:-1, p=paths[t];
-    p.style.fill=o>=0?hexA(fc(o),LIGHT.includes(fc(o))?0.2:0.32):'rgba(0,0,0,0.12)'; p.style.stroke=o>=0?hexA(fc(o),0.95):''; p.classList.toggle('own',o>=0); p.classList.toggle('sel',focus===t); p.classList.toggle('rt',!!(G&&retreatMine()&&G.battle.ask.opts.includes(t)));
+    p.style.fill=o>=0?hexA(fc(o),LIGHT.includes(fc(o))?0.2:0.32):'rgba(0,0,0,0.12)'; p.style.stroke=o>=0?hexA(fc(o),0.95):''; p.classList.toggle('own',o>=0); p.classList.toggle('sel',focus===t); p.classList.toggle('rt',!!(G&&MPC&&MPC.opts.includes(t)));
     let hl=false;
     if(G&&G.phase==='attack'&&G.sel&&!G.battle&&!G.gate){ if(G.sel.stage==='to'&&ADJ[G.sel.from].has(t)) hl=true; if(G.sel.stage==='from'){ const oo=G.orders[t]; if(oo&&oo.p===G.cur&&ORD[oo.k].t==='A') hl=true; } }
     if(G&&G.battle&&(t===G.battle.to||t===G.battle.from)) hl=true;
@@ -1766,7 +1792,7 @@ function renderPanel(){
   else if(waiting&&simPhase()){ const left=alivePlayers().filter(q=>!G.ready[q]);
     h+=`<h3>${G.phase==='plan'?'Замыслы':'Владычество'}</h3><p class="wait">Вы закончили. Ждём остальных: ${left.map(q=>crest(q)+'<b>'+esc(P(q).f)+'</b>').join(', ')||'—'}</p><p><small>Все игроки делают эту фазу одновременно. Как только все нажмут «Готово», игра пойдёт дальше.</small></p>`; }
   else if(waiting){ const w=G.solo&&botBusy()?decider():G.gate?G.gate.pi:pi; h+=`<p class="wait">Ходит ${crest(w)}<b>${esc(P(w).f)}</b>${P(w).name?' ('+esc(P(w).name)+')':''}. Ждём…</p>${(NET.pres&&!NET.pres.includes(w))?'<p><small>Игрок не на связи. Если он не вернётся в течение минуты, его ход будет пропущен.</small></p>':''}${G.gate?`<p><small>${esc(G.gate.msg)}</small></p>`:''}`; if(G.battle) h+=battleTab(); }
-  else if(retreatMine()){ h+=retreatHtml(); }
+  else if(mapPick()){ h+=mapPickHtml(mapPick()); }
   else if(G.gate){ h+=`<p>Ожидание: ${esc(P(G.gate.pi).f)}</p>`; }
   else if(G.phase==='build'){
     h+=`<h3>Владычество<span class="mob"> · ${P(pi).coins} <img class="cnic" src="ui/coin.png" alt=""> · ${decreeLimit(pi)-decUsed(pi)}/${decreeLimit(pi)} <img class="cnic dci" src="ui/decree.svg" alt=""></span></h3>`;
@@ -1927,7 +1953,7 @@ function zoomCard(im,ev,force){ let z=document.getElementById('czoom'); if(!z){ 
 function battleTab(){ const b=G.battle; return `<div class="ti"><b>Бой за «${esc(D.names[b.to])}»</b><br>${crest(b.att)}${esc(P(b.att).f)} против ${crest(b.def)}${esc(P(b.def).f)}</div>`+btn('Открыть окно боя','battleMin=false;render()',false,'main'); }
 function renderBattle(){ const bEl=document.getElementById('battle'); if(!bEl) return;
   { const z=document.getElementById('czoom'); if(z&&z.className==='on') z.className=''; }
-  if(!G||!G.battle||G.phase!=='attack'||(G.gate&&!NET.on)||retreatMine()){ bEl.style.display='none'; return; }
+  if(!G||!G.battle||G.phase!=='attack'||(G.gate&&!NET.on)||mapPick()){ bEl.style.display='none'; return; }
   const b=G.battle, pi=G.cur;
   const waiting = (NET.on && (G.gate ? G.gate.pi!==myIndex() : pi!==myIndex()) && !(b.stage==='reveal'&&myIndex()===b.def)) || (G.solo&&botBusy());
   let inner;
