@@ -201,6 +201,12 @@ select option{background:#1d140a;color:#ffe7a3}
 .steps li.now{color:#fff1c4;font-weight:600}
 .steps li.now .sn{color:#2a1608;background:radial-gradient(circle at 40% 35%,#fff0b8,#e0b04c 60%,#8a6020);border-color:#ffe7a3;animation:glow 1.4s ease-in-out infinite}
 @keyframes glow{0%,100%{box-shadow:0 0 4px rgba(255,200,90,.5)}50%{box-shadow:0 0 14px rgba(255,210,110,1)}}
+.atkb{fill:none;stroke:rgba(0,0,0,.55);stroke-width:16;stroke-linecap:round;pointer-events:none}
+.atkar{fill:none;stroke-width:9;stroke-linecap:round;stroke-dasharray:22 12;animation:atkd .8s linear infinite;pointer-events:none;filter:drop-shadow(0 0 4px rgba(0,0,0,.8))}
+.atkh{stroke:rgba(0,0,0,.6);stroke-width:3;pointer-events:none}
+.atkt{fill:rgba(200,40,30,.18);stroke:#e0402f;stroke-width:5;stroke-dasharray:14 9;animation:atkd 1.6s linear infinite;pointer-events:none}
+@keyframes atkd{to{stroke-dashoffset:-34}}
+body.lowfx .atkar,body.lowfx .atkt{animation:none}
 .tr.rt{fill:rgba(255,215,94,.38)!important;stroke:#ffd75e!important;stroke-width:4;cursor:pointer}
 .tr.can{stroke:#ffd75e!important;stroke-width:3;animation:can 1.3s ease-in-out infinite}
 @keyframes can{0%,100%{stroke-opacity:.35}50%{stroke-opacity:1}}
@@ -1714,6 +1720,17 @@ function clickT(t){
   focus=t; render();
 }
 const esc=x=>String(x).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// стрелка атаки на карте: откуда и куда нападают (видно, когда окно боя свёрнуто)
+function drawAttack(){ const b=G.battle, [x1,y1]=D.pt[b.from], [x2,y2]=D.pt[b.to], col=fc(b.att);
+  const dx=x2-x1, dy=y2-y1, L=Math.hypot(dx,dy)||1, nx=-dy/L, ny=dx/L, cx=(x1+x2)/2+nx*L*0.18, cy=(y1+y2)/2+ny*L*0.18;
+  const cut=Math.min(55,L*0.3), tx=x2-cx, ty=y2-cy, tl=Math.hypot(tx,ty)||1, ex=x2-tx/tl*cut, ey=y2-ty/tl*cut, sx=x1+(cx-x1)/Math.hypot(cx-x1,cy-y1)*Math.min(30,L*0.2), sy=y1+(cy-y1)/Math.hypot(cx-x1,cy-y1)*Math.min(30,L*0.2);
+  const d=`M${sx} ${sy} Q${cx} ${cy} ${ex} ${ey}`;
+  el('path',{d,class:'atkb'}); el('path',{d,class:'atkar',style:`stroke:${col}`});
+  const ux=tx/tl, uy=ty/tl, hs=34, px=-uy, py=ux;
+  el('polygon',{points:`${ex+ux*hs} ${ey+uy*hs} ${ex+px*hs*0.62} ${ey+py*hs*0.62} ${ex-px*hs*0.62} ${ey-py*hs*0.62}`,class:'atkh',style:`fill:${col}`});
+  el('circle',{cx:x2,cy:y2,r:62,class:'atkt'});
+  const mv=b.moving||[]; if(mv.length){ const mx=0.25*x1+0.5*cx+0.25*ex, my=0.25*y1+0.5*cy+0.25*ey, H=48; const ws=mv.map(u=>MPW[u]*H); const tot=ws.reduce((a,c)=>a+c,0)+(mv.length-1)*3; let qx=mx-tot/2;
+    mv.forEach((u,i)=>{ img({href:`ui/mp/${CK[P(b.att).f]}_${MP[u]}.png`,x:qx,y:my-H/2,width:ws[i],height:H,filter:'url(#sh)'}); qx+=ws[i]+3; }); } }
 function hexA(h,a){ const n=parseInt(h.slice(1),16); return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`; }
 function el(tag,attrs,text){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(text!=null) e.textContent=text; gU.appendChild(e); return e; }
 const LIGHT=['#ffffff','#e6c23a','#8fb3d9','#c8892b'];
@@ -1765,6 +1782,7 @@ function render(){
     if(od){ const hidden=G.phase==='plan'&&(od.p!==viewer()||(!NET.on&&G.gate)); const sz=62*k, oy=y+(us.length?40*k:26*k);
       img({href:hidden?'ui/ord_back.png':'ui/ord_'+od.k+'.png',x:x-sz/2,y:oy,width:sz,height:sz,filter:'url(#sh)'}); }
   }
+  if(G&&G.battle&&G.phase==='attack') try{ drawAttack(); }catch(e){}
   if(!G){ topb.style.display=''; topb.innerHTML='<b>Битва за Средиземье</b>'; renderBattle(); renderHud(); gateEl.style.display='none'; if(NET.on) renderLobby(); else renderSetup(); return; }
   const ph={build:'Владычество',plan:'Замыслы',palantir:'Палантир',attack:'Приказы',over:'Игра окончена'}[G.phase];
   topb.innerHTML=`<b>Раунд ${G.round}</b> · ${ph}${G.cur!=null&&G.phase!=='over'?` · ход: ${crest(G.cur)}${esc(P(G.cur).f)}`:''}`;
@@ -1974,7 +1992,7 @@ function renderBattle(){ const bEl=document.getElementById('battle'); if(!bEl) r
   else inner=battlePanel(false,true);
   const bid=b.to+'-'+b.att+'-'+G.round; const fresh=window._bid!==bid; window._bid=bid;
   bEl.className=(battleMin?'min':'')+(fresh?' enter':''); bEl.style.display='flex'; { const tb=document.getElementById('tban'); if(tb&&!battleMin) tb.classList.remove('go'); }
-  bEl.innerHTML=`<button class="tab" onclick="battleMin=false;render()">⚔ Бой за «${esc(D.names[b.to])}»</button><div class="bx">${btn('Свернуть','battleMin=true;render()',false,'x')}<div class="bxb">${inner}</div><div class="bxf"></div></div>`;
+  bEl.innerHTML=`<button class="tab" onclick="battleMin=false;render()">⚔ Бой за «${esc(D.names[b.to])}»</button><div class="bx">${btn('Свернуть','battleMin=true;render();try{focusSet(t=>t===G.battle.to||t===G.battle.from)}catch(e){}',false,'x')}<div class="bxb">${inner}</div><div class="bxf"></div></div>`;
   const ft=bEl.querySelector('.bxf'), bb=bEl.querySelector('.bxb');
   bb.querySelectorAll('button.main').forEach(b=>{ const ob=b.closest('.ob'); if(ob&&ob.parentNode===bb) ft.appendChild(ob); });
   [...bb.children].filter(e=>e.tagName==='BUTTON').forEach(b=>ft.appendChild(b)); if(!ft.children.length) ft.innerHTML='<span class="ftx">Бой</span>'; }
