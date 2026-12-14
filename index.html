@@ -866,7 +866,25 @@ const OTH = s => s==='a'?'d':'a';
 function bp(side){ const b=G.battle; return side==='a'?b.att:b.def; }
 function cardOf(side){ const c=G.battle.card[side]; return c?HEROES[c.f][c.i]:null; }
 function cname(side){ const c=cardOf(side); return c?c[0]:''; }
-function active(side,name){ const b=G.battle; return cname(side)===name && !b.disabled[side] && !b.cancelled; }
+function active(side,name){ const b=G.battle; return cname(side)===name && !b.disabled[side] && !(b.blocked&&b.blocked[side]) && !b.cancelled; }
+// Палантир: если свойства двух карт противоречат друг другу, действует только свойство того, кто выше на треке Палантира.
+// Знаки мечей и щитов на картах это не затрагивает. Если свойства не противоречат — работают оба.
+const CONFLICTS=[
+ ['Галион',['Имрахиль','Азог']],                       // не учитывать приказы противника ↔ удвоить свой приказ
+ ['Арвен',['Карш','Сирен','Гульматар','Саруман']],     // войска не несут потерь ↔ уничтожить/переманить отряд
+ ['Келеборн',['Фармер Маггот']],                       // отбросить на 2 территории ↔ своё правило отступления
+ ['Грима',['Эрестор','Ундулус']],                      // сыграть чужую карту ↔ заменить свою карту
+ ['Мальбет',['Трандуил']],                             // снять приказ ↔ заменить приказ
+ ['Радагаст',['Гробок','Грима','Мальбет']],            // отменить атаку ↔ свойства атакующего до боя
+];
+function applyPalantirConflicts(){
+  const b=G.battle; b.blocked={}; const na=cname('a'), nd=cname('d'); if(!na||!nd) return;
+  const clash=(x,y)=>CONFLICTS.some(([k,list])=>(k===x&&list.includes(y))||(k===y&&list.includes(x)));
+  if(!clash(na,nd)) return;
+  const lo=palRank('a')<palRank('d')?'d':'a', hi=OTH(lo);
+  b.blocked[lo]=true;
+  b.notes.push(`Палантир: свойство «${cname(lo)}» не действует — оно противоречит «${cname(hi)}», а ${P(bp(hi)).f} выше на треке Палантира.`);
+}
 function sideUnits(side){ const b=G.battle; return side==='a'?b.moving:G.units[b.to]; }
 function setSideUnits(side,list){ const b=G.battle; if(side==='a') b.moving=list; else G.units[b.to]=list; }
 function palRank(side){ return G.palantir.indexOf(bp(side)); }
@@ -894,13 +912,13 @@ function pickCard(i){
   if(b.stage==='repick'){ const side=b.repickSide; b.last[side]=takeFromHand(bp(side),i); b.card[side]={f:P(bp(side)).f,i,own:bp(side)}; b.notes.push(`${P(bp(side)).f} выбирает новую карту: ${cname(side)}.`); b.stage='pre'; b.pending.push(side); runPre(); }
 }
 // --- свойства до подсчёта (в порядке трека Палантира) ---
-function startPre(){ const b=G.battle; b.stage='pre'; b.pending=['a','d'].sort((x,y)=>palRank(x)-palRank(y)); runPre(); }
+function startPre(){ const b=G.battle; applyPalantirConflicts(); b.stage='pre'; b.pending=['a','d'].sort((x,y)=>palRank(x)-palRank(y)); runPre(); }
 function ask(side,kind,msg,extra){ const b=G.battle; b.stage='choice'; b.ask=Object.assign({side,kind,msg},extra||{}); gate(bp(side),msg); }
 function runPre(){
   const b=G.battle;
   while(b.pending.length){
     const s=b.pending.shift(), o=OTH(s), me=bp(s), en=bp(o), nm=cname(s);
-    if(b.disabled[s]){ continue; }
+    if(b.disabled[s]||(b.blocked&&b.blocked[s])){ continue; }
     if(nm==='Галадриэль'){ if(palRank(s)<palRank(o)||!(cardOf(o)&&cardOf(o)[4])){ b.disabled[o]=true; b.notes.push(`Галадриэль: свойства карты ${cname(o)} не действуют.`); } }
     else if(nm==='Грима'){ b.stolen={side:s,card:b.card[o]}; b.card[s]=b.card[o]; b.card[o]=null; b.grimaCard={f:P(me).f,i:HEROES[P(me).f].findIndex(c=>c[0]==='Грима'),own:me}; b.notes.push(`Грима забирает карту ${HEROES[b.stolen.card.f][b.stolen.card.i][0]}.`);
       if(P(en).hand.length){ b.stage='repick'; b.repickSide=o; return gate(en,'Грима забрал вашу карту. Выберите другую карту героя.'); } }
