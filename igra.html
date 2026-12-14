@@ -901,13 +901,6 @@ function attackGo(){
     if(def!==pi && G.orders[to]) G.orders[to]=null;
     G.owner[to]=pi; leaveOrigin(from,pi); afterAttackStep(); return null;
   }
-  if(!G.units[to].length && !G.bld[to].fort && homeOwner(to)!==def && !CASTLE.has(to)){
-    if(moving.length>CAP) return 'На территории может быть не больше '+CAP+' отрядов';
-    G.orders[from]=null; G.units[from]=staying; G.bld[to]={}; G.orders[to]=null;
-    G.units[to]=moving; G.arrived[to]=moving.length; G.owner[to]=pi;
-    log(`${P(pi).f} без боя захватывает «${D.names[to]}»: постройки ${P(def).f} уничтожены.`);
-    leaveOrigin(from,pi); checkElims(); afterAttackStep(); return null;
-  }
   G.orders[from]=null; G.units[from]=staying;
   log(`${P(pi).f} атакует «${D.names[to]}» (${P(def).f}).`);
   newBattle(from,to,pi,def,moving,s.k); return null;
@@ -1072,7 +1065,7 @@ function calcCore(){
     let order = ordK?ORD[ordK].b:0; if(en('Галион')) order=0; if(on('Имрахиль')||on('Азог')) order*=2;
     let support=0; for(const [n,side] of Object.entries(b.sup)){ if(side!==s) continue; const od=G.orders[n]; if(!od) continue; let v=0; G.units[n].forEach(u=>v+=unitVal(u,false,s==='a'&&walls)); let ob=ORD[od.k].b; if(on('Азог')) ob*=2; if(en('Галион')) ob=0; support+=v+ob; }
     for(const [n,side] of Object.entries(b.xsup||{})){ if(side!==s) continue; let v=0; G.units[n].forEach(u=>v+=unitVal(u,false,s==='a'&&walls)); const od=G.orders[n]; let ob=(od&&ORD[od.k].t==='S')?ORD[od.k].b:0; if(on('Азог')) ob*=2; if(en('Галион')) ob=0; support+=v+ob; }
-    let wallsV=0; if(s==='d'){ wallsV = G.units[b.to].length?(walls?3:0):(G.bld[b.to].fort?3:1); if(en('Древобород')) wallsV = G.units[b.to].length?0:1; }
+    let wallsV=0; if(s==='d'){ const home=homeOwner(b.to)===b.def; wallsV = G.units[b.to].length?(walls?3:0):(G.bld[b.to].fort?3:(home?1:0)); if(en('Древобород')) wallsV = G.units[b.to].length?0:(home?1:0); }
     let card=c?c[1]:0;
     if(c&&b.card[s]&&b.card[s].f===P(me).f&&(c[1]===1||c[1]===2)&&inHand(me,'Фродо Бэггинс')){ card+=1; hfx.push('Фродо (на руке): +1 к силе карты'); }
     if((on('Хама')||on('Гамлинг'))&&inHand(me,'Теоден')) card+=1;
@@ -1269,7 +1262,7 @@ function base(f,i){ const c=HEROES[f][i]; return c?c[1]:0; }
 function cardExp(pi){ const p=P(pi); const L=p.hand.length?p.hand:p.discard; if(!L.length) return 1; return L.reduce((s,i)=>s+base(p.f,i),0)/L.length; }
 function tValue(t,pi){ let v=1; if(CASTLE.has(t)) v+=3; const b=G.bld[t]; if(b.fort) v+=2; if(b.mine) v+=1; if(b.barracks) v+=0.5;
   const h=homeOwner(t); if(h>=0&&h!==pi) v+=3; if(h===pi) v+=5; return v; }
-function defWalls(t){ const u=G.units[t]; return u.length?(hasWalls(t)?3:0):(G.bld[t].fort?3:1); }
+function defWalls(t){ const u=G.units[t]; return u.length?(hasWalls(t)?3:0):(G.bld[t].fort?3:(homeOwner(t)>=0?1:0)); }
 function supEst(q,to,excl,vsW,known,pi){ let s=0; for(const n of ADJ[to]){ if(n===excl||G.owner[n]!==q||!G.units[n].length) continue; const v=strength(G.units[n],vsW);
   if(known){ const o=G.orders[n]; if(o&&o.p===q&&ORD[o.k].t==='S') s+=v+ORD[o.k].b; }
   else s+=v*(q===pi?0.6:botLv(pi).sup); } return s; }
@@ -1309,7 +1302,7 @@ function botPlan(pi){
     const leave=(t===P(pi).home||CASTLE.has(t))?threat(t,pi)*tValue(t,pi)*0.5:threat(t,pi)*0.6;
     for(const n of ADJ[t]){ const o=G.owner[n];
       if(o===pi){ if(dm[n]<dm[t]&&dm[t]<99&&G.units[n].length+G.units[t].length<=CAP&&threat(t,pi)<0.5) cands.push({t,n,sc:0.55*ag+(dm[n]===1?0.3:0)+botNoise(pi)*0.5,battle:false}); continue; }
-      const free=(o<0&&!G.units[n].length)||(o>=0&&!G.units[n].length&&!G.bld[n].fort&&homeOwner(n)!==o&&!CASTLE.has(n));
+      const free=o<0&&!G.units[n].length;
       let sc, battle=false;
       if(o<0&&G.units[n].length) continue;
       const eb=o>=0?1.5:0;
@@ -1360,7 +1353,7 @@ function chooseMove(pi,from){
       let sc=o===pi?Math.max((threat(n,pi)-threat(from,pi))*tValue(n,pi)*0.6-0.3,(dm[n]<dm[from]&&threat(from,pi)<0.5)?0.5*ag:-1):tValue(n,pi)*0.9*ag;
       if(keep) sc+=0.2;
       sc+=botNoise(pi)*0.5; if(!best||sc>best.sc) best={n,take:take.map(x=>x.i),sc}; continue; }
-    const free=!G.units[n].length&&!G.bld[n].fort&&homeOwner(n)!==o&&!CASTLE.has(n);
+    const free=false;
     const S=G.solo; if(!free&&S.bc&&S.bc.r===G.round&&(S.bc[pi]||0)>=lv.maxA) continue;
     let take=all.filter(x=>x.u!=='о'||hasWalls(n)); if(!take.length) continue;
     if(free){ take=take.slice(0,CAP); const sc=(tValue(n,pi)+1.5)*1.1*ag+botNoise(pi)*0.5; if(!best||sc>best.sc) best={n,take:take.map(x=>x.i),sc}; continue; }
@@ -2070,7 +2063,7 @@ const RULES=`<ol class="rules">
 <li><b>Приказы.</b> 7 штук, каждый один раз: атака +1, 0, 0; защита +2, +1; поддержка +1, 0. Ставятся на свои территории.</li>
 <li><b>Палантир.</b> Первый на треке после раскрытия может заменить один свой приказ. Его свойства карт действуют первыми, а при противоречии отменяют свойство соперника.</li>
 <li><b>Бой.</b> Сила = войска + приказ + замок/крепость (+3, у обороны) + поддержка + герой. Мечи и щиты силу не добавляют. Проигравший теряет столько отрядов, сколько у победителя мечей минус щиты проигравшего, и сам выбирает, какие. Выжившие защитники отступают туда, куда выберет их хозяин: в соседнюю свою или свободную территорию; если некуда — погибают. Атакующие при поражении возвращаются назад. Осадные орудия не отступают — при поражении они уничтожаются. Свойства героев игра применяет сама.</li>
-<li><b>Пустая территория.</b> Территория без войск и построек ничья. Если на вашей территории только рудник или казарма, при нападении боя нет: постройки уничтожаются, территория переходит к нападающему. Крепость без войск защищается силой 3. Родовая земля без войск остаётся вашей и защищается силой 1. Территория с замком без ваших войск не может быть вашей, кроме родовой земли.</li><li><b>Тайное.</b> Монеты, рука и сброс каждого игрока видны только ему.</li>
+<li><b>Пустая территория.</b> Территория без войск и построек ничья. Если на вашей территории только рудник или казарма, при нападении всё равно идёт бой: войск у обороны нет, но считаются карта героя, приказ защиты и поддержка. Если нападающий побеждает, постройки уничтожаются. Крепость без войск защищается силой 3. Родовая земля без войск остаётся вашей и защищается силой 1. Территория с замком без ваших войск не может быть вашей, кроме родовой земли.</li><li><b>Тайное.</b> Монеты, рука и сброс каждого игрока видны только ему.</li>
 <li><b>Поддержка.</b> Каждая соседняя с боем территория с приказом поддержки и войсками может поддержать атакующего, защитника или никого — решает её хозяин, даже если сам не участвует в бою. Сила поддержки — сила её войск плюс бонус приказа. После боя использованные приказы поддержки снимаются.</li>
 <li><b>Карты героев.</b> Сначала атакующий, потом защитник втайну выбирают по одной карте с руки. Сыгранная карта уходит в сброс; когда рука пустеет, весь сброс возвращается в руку.</li>
 <li><b>Кольцо.</b> При равенстве сил побеждает тот, кто выше на треке Кольца. Первый на треке может добавить +1 только в одном бою за фазу приказов.</li>
