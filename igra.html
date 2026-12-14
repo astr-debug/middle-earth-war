@@ -201,6 +201,7 @@ select option{background:#1d140a;color:#ffe7a3}
 .steps li.now{color:#fff1c4;font-weight:600}
 .steps li.now .sn{color:#2a1608;background:radial-gradient(circle at 40% 35%,#fff0b8,#e0b04c 60%,#8a6020);border-color:#ffe7a3;animation:glow 1.4s ease-in-out infinite}
 @keyframes glow{0%,100%{box-shadow:0 0 4px rgba(255,200,90,.5)}50%{box-shadow:0 0 14px rgba(255,210,110,1)}}
+.tr.rt{fill:rgba(255,215,94,.38)!important;stroke:#ffd75e!important;stroke-width:4;cursor:pointer}
 .tr.can{stroke:#ffd75e!important;stroke-width:3;animation:can 1.3s ease-in-out infinite}
 @keyframes can{0%,100%{stroke-opacity:.35}50%{stroke-opacity:1}}
 #et button.ready{animation:rdy 1.2s ease-in-out infinite}
@@ -1606,8 +1607,9 @@ for(let t=0;t<N;t++){ const p=document.createElementNS(NS,'path'); p.setAttribut
 let s=1,tx=0,ty=0; const VW=5120,VY0=660,VY1=4096;
 function applyCam(){ cam.setAttribute('transform',`translate(${tx} ${ty}) scale(${s})`); }
 // навести камеру на территории игрока
-function focusMine(pi){ if(pi==null||!G||!G.owner) return; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,n=0;
-  for(let t=0;t<N;t++) if(G.owner[t]===pi){ const bb=paths[t].getBBox(); x0=Math.min(x0,bb.x); y0=Math.min(y0,bb.y); x1=Math.max(x1,bb.x+bb.width); y1=Math.max(y1,bb.y+bb.height); n++; }
+function focusMine(pi){ if(pi==null||!G||!G.owner) return; focusSet(t=>G.owner[t]===pi); }
+function focusSet(f){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,n=0;
+  for(let t=0;t<N;t++) if(f(t)){ const bb=paths[t].getBBox(); x0=Math.min(x0,bb.x); y0=Math.min(y0,bb.y); x1=Math.max(x1,bb.x+bb.width); y1=Math.max(y1,bb.y+bb.height); n++; }
   if(!n) return; const pr=panel.getBoundingClientRect(); const bot=(pr.height&&pr.top<innerHeight)?pr.top:innerHeight;
   const a=toSvg(170,20), b=toSvg(innerWidth-20,bot-20); const rw=b.x-a.x, rh=b.y-a.y; if(rw<=0||rh<=0) return;
   const bw=Math.max(x1-x0,500), bh=Math.max(y1-y0,400);
@@ -1654,8 +1656,22 @@ document.addEventListener('mouseleave',()=>{ mx=-1; });
 addEventListener('blur',()=>{ mx=-1; });
 
 let focus=null, msg='';
+function retreatMine(){ const b=G&&G.battle; if(!b||b.stage!=='retreat'||!b.ask||b.ask.kind!=='retreat') return false; const w=bp(b.ask.side); if(NET.on) return myIndex()===w; if(G.solo) return w===G.solo.human; return !G.gate; }
+let RSC=null; // Гришнак: куда идёт каждый отряд
+function retreatHtml(){ const b=G.battle, a=b.ask; for(const t of a.opts) CAN.add(t);
+  const k=b.retreatKey||(b.retreatKey=Math.random()); if(window._rk!==k){ window._rk=k; RSC=[]; setTimeout(()=>{ try{ focusSet(t=>a.opts.includes(t)||t===b.to); }catch(e){} },30); }
+  const units=b.surv.map(u=>UNIT[u].name.toLowerCase());
+  let h=`<h3>Отступление</h3>`;
+  if(a.scatter){ const i=RSC.length; h+=`<p>Гришнак: каждый отряд можно отправить в свою территорию.</p><p><b>Куда идёт: ${esc(units[i]||'')}</b> (${i+1} из ${units.length})</p>`+(RSC.length?`<p><small>Уже выбрано: ${RSC.map((t,j)=>esc(units[j])+' → '+esc(D.names[t])).join(', ')}</small></p>`+btn('Заново','RSC=[];render()'):''); }
+  else h+=`<p>Выжившие (${esc(units.join(', '))}) должны отступить.</p>`;
+  h+=`<p><b>Нажмите на подсвеченную территорию на карте.</b></p><p><small>Отступать можно только в соседнюю свою или свободную территорию, где есть место.</small></p>`;
+  return h; }
 function clickT(t){
-  if(!G||G.gate) return; msg='';
+  if(!G) return;
+  if(retreatMine()){ const a=G.battle.ask; if(!a.opts.includes(t)){ msg='Сюда отступить нельзя — выберите подсвеченную территорию'; renderAlert&&renderAlert(); return; }
+    if(a.scatter){ RSC.push(t); if(RSC.length>=G.battle.surv.length){ const v=RSC; RSC=null; window._rk=null; retreatAnswer(null,v); } render(); return; }
+    window._rk=null; retreatAnswer(t); render(); return; }
+  if(G.gate) return; msg='';
   if(G.phase==='attack'&&G.sel&&!G.battle){
     if(G.sel.stage==='from') attackPickFrom(t);
     else if(G.sel.stage==='to'){ if(ADJ[G.sel.from].has(t)) attackPickTo(t); else attackPickFrom(t); }
@@ -1690,7 +1706,7 @@ function render(){
   if(G&&G.solo&&G.gate){ G.gate=null; }
   if(G){ save(); if(NET.on){ const s0=JSON.stringify(G); if(s0!==NET.last){ G.v=(G.v||0)+1; save(); netPushState(); } } }
   for(let t=0;t<N;t++){ const o=G?G.owner[t]:-1, p=paths[t];
-    p.style.fill=o>=0?hexA(fc(o),LIGHT.includes(fc(o))?0.2:0.32):'rgba(0,0,0,0.12)'; p.style.stroke=o>=0?hexA(fc(o),0.95):''; p.classList.toggle('own',o>=0); p.classList.toggle('sel',focus===t);
+    p.style.fill=o>=0?hexA(fc(o),LIGHT.includes(fc(o))?0.2:0.32):'rgba(0,0,0,0.12)'; p.style.stroke=o>=0?hexA(fc(o),0.95):''; p.classList.toggle('own',o>=0); p.classList.toggle('sel',focus===t); p.classList.toggle('rt',!!(G&&retreatMine()&&G.battle.ask.opts.includes(t)));
     let hl=false;
     if(G&&G.phase==='attack'&&G.sel&&!G.battle&&!G.gate){ if(G.sel.stage==='to'&&ADJ[G.sel.from].has(t)) hl=true; if(G.sel.stage==='from'){ const oo=G.orders[t]; if(oo&&oo.p===G.cur&&ORD[oo.k].t==='A') hl=true; } }
     if(G&&G.battle&&(t===G.battle.to||t===G.battle.from)) hl=true;
@@ -1750,6 +1766,7 @@ function renderPanel(){
   else if(waiting&&simPhase()){ const left=alivePlayers().filter(q=>!G.ready[q]);
     h+=`<h3>${G.phase==='plan'?'Замыслы':'Владычество'}</h3><p class="wait">Вы закончили. Ждём остальных: ${left.map(q=>crest(q)+'<b>'+esc(P(q).f)+'</b>').join(', ')||'—'}</p><p><small>Все игроки делают эту фазу одновременно. Как только все нажмут «Готово», игра пойдёт дальше.</small></p>`; }
   else if(waiting){ const w=G.solo&&botBusy()?decider():G.gate?G.gate.pi:pi; h+=`<p class="wait">Ходит ${crest(w)}<b>${esc(P(w).f)}</b>${P(w).name?' ('+esc(P(w).name)+')':''}. Ждём…</p>${(NET.pres&&!NET.pres.includes(w))?'<p><small>Игрок не на связи. Если он не вернётся в течение минуты, его ход будет пропущен.</small></p>':''}${G.gate?`<p><small>${esc(G.gate.msg)}</small></p>`:''}`; if(G.battle) h+=battleTab(); }
+  else if(retreatMine()){ h+=retreatHtml(); }
   else if(G.gate){ h+=`<p>Ожидание: ${esc(P(G.gate.pi).f)}</p>`; }
   else if(G.phase==='build'){
     h+=`<h3>Владычество<span class="mob"> · ${P(pi).coins} <img class="cnic" src="ui/coin.png" alt=""> · ${decreeLimit(pi)-decUsed(pi)}/${decreeLimit(pi)} <img class="cnic dci" src="ui/decree.svg" alt=""></span></h3>`;
@@ -1910,7 +1927,7 @@ function zoomCard(im,ev,force){ let z=document.getElementById('czoom'); if(!z){ 
 function battleTab(){ const b=G.battle; return `<div class="ti"><b>Бой за «${esc(D.names[b.to])}»</b><br>${crest(b.att)}${esc(P(b.att).f)} против ${crest(b.def)}${esc(P(b.def).f)}</div>`+btn('Открыть окно боя','battleMin=false;render()',false,'main'); }
 function renderBattle(){ const bEl=document.getElementById('battle'); if(!bEl) return;
   { const z=document.getElementById('czoom'); if(z&&z.className==='on') z.className=''; }
-  if(!G||!G.battle||G.phase!=='attack'||(G.gate&&!NET.on)){ bEl.style.display='none'; return; }
+  if(!G||!G.battle||G.phase!=='attack'||(G.gate&&!NET.on)||retreatMine()){ bEl.style.display='none'; return; }
   const b=G.battle, pi=G.cur;
   const waiting = (NET.on && (G.gate ? G.gate.pi!==myIndex() : pi!==myIndex()) && !(b.stage==='reveal'&&myIndex()===b.def)) || (G.solo&&botBusy());
   let inner;
