@@ -1695,16 +1695,18 @@ function mapPick(){ const b=G&&G.battle; if(!b||(!b.ask&&b.stage!=='support')) r
   else if(b.stage==='choice'&&['malbeth','grobok','supreq'].includes(a.kind)){ pi=bp(a.side); kind=a.kind; opts=a.opts; }
   else if(b.stage==='post'&&a.kind==='gwaihir'){ pi=bp(a.side); kind='gwaihir'; opts=[]; for(let t=0;t<N;t++) if(t!==b.to&&G.owner[t]===pi&&G.units[t].length+G.units[b.to].length<=CAP) opts.push(t); }
   else if(b.stage==='post'&&a.kind==='ghan'){ pi=bp(a.side); kind='ghan'; }
-  else if(b.stage==='support'&&b.supQ.length){ const ow=G.orders[b.supQ[0]]&&G.orders[b.supQ[0]].p; if(ow!=null&&(ow===b.att||ow===b.def)){ pi=ow; kind='support'; opts=b.supQ.filter(t=>G.orders[t]&&G.orders[t].p===ow); } }
+  else if(b.stage==='support'&&b.supQ.length){ const ow=G.orders[b.supQ[0]]&&G.orders[b.supQ[0]].p; if(ow!=null&&!b.supOffer){ pi=ow; kind='support'; opts=b.supQ.filter(t=>G.orders[t]&&G.orders[t].p===ow); } }
   if(!kind||!mineDec(pi)) return null;
   const key=[G.round,b.to,b.stage,a.kind,a.side,G.log.length].join('|'); if(MPK.key!==key){ MPK={key,gh:null,ght:null,rsc:[],sel:[],fresh:true,t0:Date.now()}; }
   if(kind==='ghan'){ const pairs=[]; for(let f=0;f<N;f++) if(G.owner[f]===pi&&G.units[f].length) for(const t of ADJ[f]) if(G.units[t].length<CAP&&(G.owner[t]===pi||(G.owner[t]===-1&&!G.units[t].length))) pairs.push([f,t]);
     opts=MPK.ght!=null?[]:MPK.gh==null?[...new Set(pairs.map(x=>x[0]))]:pairs.filter(x=>x[0]===MPK.gh).map(x=>x[1]); }
   return {kind,opts,pi}; }
-function supportDone(){ const b=G.battle, mp=mapPick(); if(!mp||mp.kind!=='support') return; const side=mp.pi===b.att?'a':'d'; b.supPre=b.supPre||{}; for(const t of mp.opts) b.supPre[t]=MPK.sel.includes(t)?side:null; applySupPre(); render(); }
+function supSideOf(pi){ const b=G.battle; if(pi===b.att) return 'a'; if(pi===b.def) return 'd'; return b.supSide&&(pi in b.supSide)?b.supSide[pi]:undefined; }
+function setSupSide(pi,v){ const b=G.battle; b.supSide=b.supSide||{}; b.supSide[pi]=v; if(v==null){ MPK.sel=[]; supportDone(); return; } MPK.ack=true; MPK.t0=Date.now(); render(); pickFocus(); }
+function supportDone(){ const b=G.battle, mp=mapPick(); if(!mp||mp.kind!=='support') return; const side=supSideOf(mp.pi)||null; b.supPre=b.supPre||{}; for(const t of mp.opts) b.supPre[t]=side&&MPK.sel.includes(t)?side:null; applySupPre(); render(); }
 function applySupPre(){ const b=G&&G.battle; let g=0; while(b&&G.battle===b&&b.stage==='support'&&b.supQ.length&&b.supPre&&(b.supQ[0] in b.supPre)&&g++<20) supportChoose(b.supPre[b.supQ[0]]); }
 function mapPickHtml(mp){ const b=G.battle, a=b.ask||{};
-  if(mp.kind==='support'){ const sd=mp.pi===b.att?'Вы нападаете':'Вы защищаетесь'; return `<h3>Поддержка</h3><p>Бой за «${esc(D.names[b.to])}». ${sd}. Нажимайте на зелёные территории, чтобы выбрать, какие помогут; повторное нажатие снимает выбор.</p><p>Выбрано: <b>${MPK.sel.length?MPK.sel.map(t=>esc(D.names[t])).join(', '):'ни одной'}</b> из ${mp.opts.length}.</p><p><small>Когда закончите, нажмите «Готово» справа вверху.</small></p>`; }
+  if(mp.kind==='support'){ const ss=supSideOf(mp.pi), sd=mp.pi===b.att?'Вы нападаете':mp.pi===b.def?'Вы защищаетесь':`Вы поддерживаете ${P(ss==='a'?b.att:b.def).f}`; return `<h3>Поддержка</h3><p>Бой за «${esc(D.names[b.to])}». ${sd}. Нажимайте на зелёные территории, чтобы выбрать, какие помогут; повторное нажатие снимает выбор.</p><p>Выбрано: <b>${MPK.sel.length?MPK.sel.map(t=>esc(D.names[t])).join(', '):'ни одной'}</b> из ${mp.opts.length}.</p><p><small>Когда закончите, нажмите «Готово» справа вверху.</small></p>`; }
   if(MPK.fresh){ MPK.fresh=false; const o=mp.opts; setTimeout(()=>{ try{ focusSet(t=>o.includes(t)||t===b.to); }catch(e){} },30); }
   const click='<p><b>Нажмите на подсвеченную территорию на карте.</b></p>';
   if(mp.kind==='retreat'){ const units=b.surv.map(u=>UNIT[u].name.toLowerCase()); let h=`<h3>Отступление</h3>`;
@@ -1724,6 +1726,7 @@ function mapPickHtml(mp){ const b=G.battle, a=b.ask||{};
   return ''; }
 const PICKT={support:'Поддержка',retreat:'Отступление',malbeth:'Мальбет',grobok:'Гробок',supreq:'Запрос поддержки',gwaihir:'Гвайхир',ghan:'Ган-Бури-Ган'};
 function pickText(mp){ const b=G.battle, a=b.ask||{};
+  if(mp.kind==='support'&&mp.pi!==b.att&&mp.pi!==b.def) return `Бой за «${D.names[b.to]}»: ${P(b.att).f} против ${P(b.def).f}. Рядом ваши территории с приказом поддержки. Кого поддержать?`;
   if(mp.kind==='support') return `Бой за «${D.names[b.to]}»: ${P(b.att).f} против ${P(b.def).f}. Выберите на карте свои территории с приказом поддержки, которые помогут вам. Можно несколько или ни одной.`;
   if(mp.kind==='retreat'){ const u=b.surv.map(x=>UNIT[x].name.toLowerCase()).join(', '); return a.side==='d'?`Вы проиграли бой за «${D.names[b.to]}». Выберите на карте, куда отступят выжившие: ${u}.`:`Келеборн отбрасывает ваши войска. Выберите на карте, куда отступят выжившие: ${u}.`; }
   if(mp.kind==='malbeth') return 'Мальбет: выберите на карте территорию противника, с которой снять приказ.';
@@ -1735,7 +1738,7 @@ function pickFocus(){ try{ const mp=mapPick(), b=G.battle; if(mp) focusSet(t=>mp
 function renderPick(){ let el=document.getElementById('pickm'), bn=document.getElementById('pickb');
   if(!el){ el=document.createElement('div'); el.id='pickm'; document.body.appendChild(el); bn=document.createElement('div'); bn.id='pickb'; document.body.appendChild(bn); }
   const mp=G&&mapPick(); if(!mp){ el.style.display='none'; bn.style.display='none'; return; }
-  if(!MPK.ack){ el.innerHTML=`<div class="ab"><div class="ai"><img src="ui/t_ring.png" alt=""></div><div class="ah">${esc(PICKT[mp.kind])}</div><div class="at">${esc(pickText(mp))}</div><div class="ahint">${mp.kind==='support'?'Ваши территории с поддержкой подсвечены <b class="g">зелёным</b>.':'Подходящие территории подсвечены <b>голубым</b>.'}</div><div class="af">${btn('Выбрать на карте','MPK.ack=true;MPK.t0=Date.now();render();pickFocus()',false,'main')}</div></div>`; el.style.display='flex'; bn.style.display='none'; return; }
+  if(!MPK.ack){ el.innerHTML=`<div class="ab"><div class="ai"><img src="ui/t_ring.png" alt=""></div><div class="ah">${esc(PICKT[mp.kind])}</div><div class="at">${esc(pickText(mp))}</div><div class="ahint">${mp.kind==='support'?'Ваши территории с поддержкой подсвечены <b class="g">зелёным</b>.':'Подходящие территории подсвечены <b>голубым</b>.'}</div><div class="af">${mp.kind==='support'&&supSideOf(mp.pi)===undefined?btn('За '+esc(P(G.battle.att).f),`setSupSide(${mp.pi},'a')`,false,'main')+btn('За '+esc(P(G.battle.def).f),`setSupSide(${mp.pi},'d')`,false,'main')+btn('Никого',`setSupSide(${mp.pi},null)`):btn('Выбрать на карте','MPK.ack=true;MPK.t0=Date.now();render();pickFocus()',false,'main')}</div></div>`; el.style.display='flex'; bn.style.display='none'; return; }
   el.style.display='none'; bn.innerHTML=`<b>${esc(PICKT[mp.kind])}</b> — ${mp.kind==='support'?'нажимайте на <span class="g">зелёные</span> территории, потом «Готово» справа вверху':'нажмите на <span>голубую</span> территорию на карте'}`; bn.style.display='block'; }
 function mapPickClick(mp,t){ const b=G.battle;
   if(mp.kind==='support'){ const i=MPK.sel.indexOf(t); if(i>=0) MPK.sel.splice(i,1); else MPK.sel.push(t); return; }
