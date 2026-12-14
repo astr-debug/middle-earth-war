@@ -2062,12 +2062,12 @@ let BS=(()=>{ try{ const v=JSON.parse(localStorage.getItem('ring_bs')); if(v&&v.
 function bsSave(){ try{ localStorage.setItem('ring_bs',JSON.stringify(BS)); }catch(e){} }
 function botSetupHtml(){
   const FL=Object.keys(FACTIONS), sel=(val,opts,js,st)=>`<select onchange="${js}" style="${st||''}">${opts.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
-  const fo=FL.map(f=>[f,f]), team=[[0,'Нет'],...[1,2,3,4,5,6].map(t=>[t,'Команда '+t])], lv=[['easy','Лёгкий бот'],['normal','Нормальный бот'],['hard','Сложный бот']];
+  const used=[BS.me.f,...BS.bots.map(b=>b.f)], fo=(own)=>FL.filter(f=>f===own||!used.includes(f)).map(f=>[f,f]), team=[[0,'Нет'],...[1,2,3,4,5,6].map(t=>[t,'Команда '+t])], lv=[['easy','Лёгкий бот'],['normal','Нормальный бот'],['hard','Сложный бот']];
   let h=`<h3>Игра с ботами</h3><p>Вы против компьютера: от 1 до 12 ботов. Можно собрать команды: союзники не нападают друг на друга, а побеждают вместе, когда противников не останется. Боты учатся на ваших партиях в этом браузере.</p>
   <table class="bst" style="width:100%;border-collapse:collapse"><tr><th>Игрок</th><th>Фракция</th><th>Команда</th><th></th></tr>
-  <tr><td><b>Вы</b></td><td>${sel(BS.me.f,fo,"BS.me.f=this.value;bsSave()")}</td><td>${sel(BS.me.t,team,"BS.me.t=+this.value;bsSave()")}</td><td></td></tr>`;
-  BS.bots.forEach((b,i)=>{ h+=`<tr><td>${sel(b.lv,lv,`BS.bots[${i}].lv=this.value;bsSave()`)}</td><td>${sel(b.f,[['?','Случайная'],...fo],`BS.bots[${i}].f=this.value;bsSave()`)}</td><td>${sel(b.t,team,`BS.bots[${i}].t=+this.value;bsSave()`)}</td><td>${BS.bots.length>1?`<button onclick="BS.bots.splice(${i},1);bsSave();renderSetup()" title="Убрать бота">✕</button>`:''}</td></tr>`; });
-  h+=`</table><p>${BS.bots.length<12?`<button onclick="BS.bots.push({lv:'normal',f:'?',t:0});bsSave();renderSetup()">+ Добавить бота</button>`:''} <small>Ботов: ${BS.bots.length} из 12</small></p><button class="main" onclick="startBot()">Играть с ботами</button>`;
+  <tr><td><b>Вы</b></td><td>${sel(BS.me.f,fo(BS.me.f),"BS.me.f=this.value;bsSave();renderSetup()")}</td><td>${sel(BS.me.t,team,"BS.me.t=+this.value;bsSave()")}</td><td></td></tr>`;
+  BS.bots.forEach((b,i)=>{ h+=`<tr><td>${sel(b.lv,lv,`BS.bots[${i}].lv=this.value;bsSave()`)}</td><td>${sel(b.f,[['?','Случайная'],...fo(b.f)],`BS.bots[${i}].f=this.value;bsSave();renderSetup()`)}</td><td>${sel(b.t,team,`BS.bots[${i}].t=+this.value;bsSave()`)}</td><td>${BS.bots.length>1?`<button onclick="BS.bots.splice(${i},1);bsSave();renderSetup()" title="Убрать бота">✕</button>`:''}</td></tr>`; });
+  h+=`</table><p>${BS.bots.length<12?`${BS.bots.length<FL.length-1?`<button onclick="BS.bots.push({lv:'normal',f:'?',t:0});bsSave();renderSetup()">+ Добавить бота</button>`:''}`:''} <small>Ботов: ${BS.bots.length} из 12</small></p><button class="main" onclick="startBot()">Играть с ботами</button>`;
   return h; }
 function startBot(){
   const FL=Object.keys(FACTIONS), fs=[BS.me.f], taken=new Set(fs);
