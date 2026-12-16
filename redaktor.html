@@ -293,10 +293,10 @@ function mergeTerr(a,b){ const A=T(a), B=T(b); const ea=edgesOf(A.ring), eb=edge
   for(const p of S.adjAdd) for(let i=0;i<2;i++) if(p[i]===b) p[i]=a; for(const p of S.adjDel) for(let i=0;i<2;i++) if(p[i]===b) p[i]=a;
   S.terr=S.terr.filter(t=>t.id!==b); cleanAdj(); selT=a; commit(`«${B.name}» присоединена к «${A.name}»`); return true; }
 // --- рисование
-function drawAdd(x,y){ const k=pxK();
+function drawAdd(x,y,snapR){ const k=pxK();
   if(tmp.pts.length>=3){ const f=tmp.pts[0], fp=typeof f==='number'?P(f):f; if(Math.hypot(fp[0]-x,fp[1]-y)<=18*k) return finishDraw(); } // щелчок по первой точке замыкает контур
-  let n=nearestNode(x,y,10*k);
-  if(n==null){ const e=nearestEdge(x,y,8*k); if(e){ begin(); n=addNode(x,y); insertOnEdge(e.a,e.b,n); } }
+  let n=nearestNode(x,y,snapR||10*k);
+  if(n==null){ const e=nearestEdge(x,y,snapR||8*k); if(e){ begin(); n=addNode(x,y); insertOnEdge(e.a,e.b,n); } }
   const pts=tmp.pts;
   if(n!=null&&pts.length&&n===pts[0]&&pts.length>=3) return finishDraw();
   // вдоль существующей границы между двумя узлами
@@ -308,13 +308,22 @@ function drawAdd(x,y){ const k=pxK();
 // упрощение линии от руки: оставляем только точки, где линия заметно поворачивает
 function rdp(pts,eps){ if(pts.length<3) return pts; let dm=0,id=0; const a=pts[0], b=pts[pts.length-1]; for(let i=1;i<pts.length-1;i++){ const d=segDist(pts[i][0],pts[i][1],a,b)[0]; if(d>dm){ dm=d; id=i; } }
   if(dm>eps){ const l=rdp(pts.slice(0,id+1),eps), r=rdp(pts.slice(id),eps); return l.slice(0,-1).concat(r); } return [a,b]; }
-function freehandDone(stroke){ const k=pxK(); let pts=rdp(stroke,5*k); const out=[pts[0]]; for(const p of pts.slice(1)){ const q=out[out.length-1]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>=14*k) out.push(p); }
+function freehandDone(stroke){ const k=pxK(), R=12*k;
   if(!tmp) tmp={pts:[]}; const n0=tmp.pts.length;
-  // вернулись к началу контура — замыкаем сразу, как в графических редакторах
-  const f0=tmp.pts.length?(typeof tmp.pts[0]==='number'?P(tmp.pts[0]):tmp.pts[0]):stroke[0], last=stroke[stroke.length-1], near=(p)=>Math.hypot(p[0]-f0[0],p[1]-f0[1])<=24*k;
-  if(near(last)&&n0+out.length>=4){ const body=(n0?out:out.slice(1)).filter((p,i,a)=>!(i>a.length-3&&near(p))); if(!n0) drawAdd(out[0][0],out[0][1]); for(const [x,y] of body){ if(mode!=='draw'||!tmp) return; drawAdd(x,y); } if(mode==='draw'&&tmp){ if(tmp.pts.length>=3) finishDraw(); else renderAll(); } return; }
-  for(const [x,y] of out){ if(mode!=='draw'||!tmp) break; drawAdd(x,y); }
-  if(mode==='draw'&&tmp) toast(`Линия: ${tmp.pts.length-n0} точек. Продолжайте или замкните у первой точки`); renderAll(); }
+  const f0=n0?(typeof tmp.pts[0]==='number'?P(tmp.pts[0]):tmp.pts[0]):stroke[0], last=stroke[stroke.length-1], near=p=>Math.hypot(p[0]-f0[0],p[1]-f0[1])<=24*k;
+  // делим линию на куски: «вдоль чужой границы» и «свободно»
+  const onB=p=>nearestNode(p[0],p[1],R)!=null||!!nearestEdge(p[0],p[1],R);
+  const runs=[]; for(const p of stroke){ const b=onB(p); if(!runs.length||runs[runs.length-1].b!==b) runs.push({b,pts:[]}); runs[runs.length-1].pts.push(p); }
+  const seq=[];
+  for(const r of runs){
+    if(r.b){ // вдоль границы: точки цепляются к ней, а между ними линия идёт по самой границе
+      let acc=0; seq.push({p:r.pts[0],snap:true}); for(let i=1;i<r.pts.length;i++){ acc+=Math.hypot(r.pts[i][0]-r.pts[i-1][0],r.pts[i][1]-r.pts[i-1][1]); if(acc>=40*k){ seq.push({p:r.pts[i],snap:true}); acc=0; } }
+      if(r.pts.length>1) seq.push({p:r.pts[r.pts.length-1],snap:true}); }
+    else { const sp=rdp(r.pts,5*k); const o=[sp[0]]; for(const p of sp.slice(1)){ const q=o[o.length-1]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>=14*k) o.push(p); } for(const p of o) seq.push({p,snap:false}); } }
+  const closing=near(last)&&n0+seq.length>=4;
+  let items=seq; if(closing){ items=seq.slice(n0?0:1); while(items.length&&near(items[items.length-1].p)) items.pop(); if(!n0) drawAdd(seq[0].p[0],seq[0].p[1],seq[0].snap?R:0); }
+  for(const it of items){ if(mode!=='draw'||!tmp) return; drawAdd(it.p[0],it.p[1],it.snap?R:0); }
+  if(mode==='draw'&&tmp){ if(closing&&tmp.pts.length>=3) return finishDraw(); toast(`Линия: ${tmp.pts.length-n0} точек. Продолжайте или замкните у первой точки`); renderAll(); } }
 function finishDraw(){ const pts=tmp.pts; if(pts.length<3){ toast('Нужно хотя бы 3 точки'); return; } begin();
   const ring=pts.map(q=>typeof q==='number'?q:addNode(q[0],q[1])); const uniq=ring.filter((n,i)=>ring.indexOf(n)===i);
   const nt={id:UID++,name:'Новая территория',ring:uniq,castle:false,home:''}; orient(S,nt); S.terr.push(nt); tmp=null; selT=nt.id; mode='sel'; commit('Новая территория создана — задайте ей название справа'); }
