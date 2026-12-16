@@ -57,6 +57,9 @@ label.ck{display:flex;gap:8px;align-items:center}
 .adj.auto{stroke:rgba(255,255,255,.75)} .adj.add{stroke:#6ff08a;stroke-dasharray:8 5;stroke-width:3} .adj.del{stroke:#ff6a5a;stroke-dasharray:4 6;stroke-width:2.5}
 .draft{fill:none;stroke:#7fd8ff;stroke-width:3;stroke-dasharray:9 5;vector-effect:non-scaling-stroke;pointer-events:none}
 .dclose{fill:rgba(111,240,138,.35);stroke:#6ff08a;stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none}
+.t.ovl{stroke:#ff5a4a!important;stroke-dasharray:10 6;stroke-width:3}
+.snapc{fill:rgba(111,240,138,.3);stroke:#6ff08a;stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none}
+.pin{cursor:grab}.pin circle{fill:#2a1d12;stroke:#ffcf55;stroke-width:2.5}.pin path{stroke:#ffcf55;stroke-width:2}.pin:hover circle{fill:#4a3420}
 .dpt{fill:#7fd8ff;stroke:#082030;vector-effect:non-scaling-stroke;pointer-events:none}
 #hint{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(20,13,6,.9);border:1px solid #8a5a2b;border-radius:10px;padding:9px 14px;font-size:14px;line-height:1.4;pointer-events:none}
 #toast{position:absolute;top:74px;left:50%;transform:translateX(-50%);background:rgba(20,40,25,.95);border:1px solid #6fd08a;color:#e9ffe9;padding:8px 18px;border-radius:999px;opacity:0;transition:opacity .3s;pointer-events:none;font-size:14px;white-space:nowrap}
@@ -75,6 +78,7 @@ label.ck{display:flex;gap:8px;align-items:center}
     <button data-m="cut" onclick="setMode('cut')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 18M8.5 16.5L20 6"/></svg>Разделить <kbd>3</kbd></button>
     <button data-m="merge" onclick="setMode('merge')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="9" height="12"/><rect x="12" y="6" width="9" height="12"/><path d="M9 12h6"/></svg>Объединить <kbd>4</kbd></button>
     <button data-m="draw" onclick="setMode('draw')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>Нарисовать <kbd>5</kbd></button>
+    <button data-m="redraw" onclick="setMode('redraw')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17c4-8 8 4 12-4 2-4 4-5 6-5"/><circle cx="3" cy="17" r="1.8"/><circle cx="21" cy="8" r="1.8"/></svg>Перерисовать участок <kbd>7</kbd></button>
     <button data-m="adj" onclick="setMode('adj')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="19" cy="6" r="3"/><circle cx="19" cy="18" r="3"/><path d="M8 11l8-4M8 13l8 4"/></svg>Соседство <kbd>6</kbd></button>
   </div>
   <div class="row" style="margin-top:8px"><button onclick="undo()" title="Ctrl+Z">↶ Отменить</button><button onclick="redo()" title="Ctrl+Y">↷ Вернуть</button>
@@ -109,6 +113,9 @@ label.ck{display:flex;gap:8px;align-items:center}
 <li><b>Свой фон</b> — раздел «Фон карты»: загрузите картинку своей карты (JPG или PNG), она встанет под территории и попадёт в файл вместе с картой.</li>
 <li><b>Рисовать с нуля</b> — кнопка слева в разделе «Файл» убирает все территории, остаётся только картинка Средиземья. Дальше обводите территории инструментом «Нарисовать».</li>
 <li><b>Нарисовать</b> <kbd>5</kbd> — ведите мышью с зажатой левой кнопкой: граница нарисуется сама, лишние точки уберутся. Можно и ставить точки щелчками. Карту в этом режиме двигают правой кнопкой. Точки прилипают к соседним границам. Замкните щелчком по первой точке или нажмите «Готово» сверху.</li>
+<li><b>Перерисовать участок</b> <kbd>7</kbd> — проведите от руки новую линию от одной точки границы до другой: старый кусок между ними заменится, у соседней территории тоже.</li>
+<li><b>Склейка:</b> если отпустить перетаскиваемую точку рядом с чужой точкой или границей, она приклеится к ней — щелей не будет.</li>
+<li><b>Флажок</b> на выбранной территории — место, где в игре стоят отряды и замок. Его можно перетащить.</li>
 <li><b>Соседство</b> <kbd>6</kbd> — кто с кем граничит считается само по общим границам. Чтобы связать территории через воду или разорвать связь, щёлкните по двум территориям.</li>
 <li>Ошиблись — <kbd>Ctrl</kbd>+<kbd>Z</kbd> или «Отменить». <kbd>Esc</kbd> прерывает действие.</li>
 <li>Всё сохраняется в браузере само. Когда карта готова, нажмите <b>«Сохранить файл»</b> и отправьте файл Андрею.</li></ul>
@@ -148,7 +155,7 @@ function fromInit(){
   return s;
 }
 function sigOf(s,t){ return t.ring.map(n=>s.nodes[n].join(',')).join(' '); }
-function ptOf(t){ return t.pt0&&t.sig===sigOf(S,t)?t.pt0:label(t); } // точка подписи из игры, пока форма не менялась
+function ptOf(t){ if(t.ptc&&pip(t.ptc[0],t.ptc[1],t.ring)){ const R=t.ring.map(P); let m=1e9; for(let i=0;i<R.length;i++) m=Math.min(m,segDist(t.ptc[0],t.ptc[1],R[i],R[(i+1)%R.length])[0]); return [Math.round(t.ptc[0]),Math.round(t.ptc[1]),Math.max(10,Math.round(m))]; } return t.pt0&&t.sig===sigOf(S,t)?t.pt0:label(t); } // точка подписи из игры, пока форма не менялась
 function maxUid(){ UID=Math.max(UID,...S.terr.map(t=>t.id+1)); }
 function snap(){ return JSON.stringify(S); }
 function commit(label){ UNDO.push(PRE); if(UNDO.length>60) UNDO.shift(); REDO=[]; PRE=snap(); save(); renderAll(); if(label) toast(label); }
@@ -197,24 +204,39 @@ function pxK(){ return view.w/svg.clientWidth; }
 svg.addEventListener('wheel',e=>{ e.preventDefault(); const [mx,my]=toMap(e); const f=e.deltaY>0?1.15:1/1.15; const w=Math.min(VB0.w*1.3,Math.max(150,view.w*f)); const h=w*view.h/view.w; view.x=mx-(mx-view.x)*w/view.w; view.y=my-(my-view.y)*h/view.h; view.w=w; view.h=h; setVB(); },{passive:false});
 function fitView(){ const r=svg.clientWidth/svg.clientHeight; view={...VB0}; if(view.w/view.h<r){ const w=view.h*r; view.x-=(w-view.w)/2; view.w=w; } else { const h=view.w/r; view.y-=(h-view.h)/2; view.h=h; } setVB(); }
 
+// ---------- наложения ----------
+function segX(p,q,r,s){ const o=(a,b,c)=>(b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]); const d1=o(r,s,p),d2=o(r,s,q),d3=o(p,q,r),d4=o(p,q,s); return ((d1>1e-6&&d2<-1e-6)||(d1<-1e-6&&d2>1e-6))&&((d3>1e-6&&d4<-1e-6)||(d3<-1e-6&&d4>1e-6)); }
+function bbOf(t){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const n of t.ring){ const [x,y]=P(n); x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); } return [x0,y0,x1,y1]; }
+function polyOverlap(a,b){ const A=a.ring,B=b.ring, sa=new Set(A), sb=new Set(B);
+  for(let i=0;i<A.length;i++){ const p=A[i],q=A[(i+1)%A.length]; for(let j=0;j<B.length;j++){ const r=B[j],s=B[(j+1)%B.length]; if(p===r||p===s||q===r||q===s) continue; if(segX(P(p),P(q),P(r),P(s))) return true; } }
+  const inside=(n,T,ring)=>{ const [x,y]=P(n); if(!pip(x,y,ring)) return false; for(let i=0;i<ring.length;i++) if(segDist(x,y,P(ring[i]),P(ring[(i+1)%ring.length]))[0]<3) return false; return true; };
+  for(const n of A) if(!sb.has(n)&&inside(n,b,B)) return true; for(const n of B) if(!sa.has(n)&&inside(n,a,A)) return true; return false; }
+let OVL={key:null,pairs:[]};
+function overlaps(){ if(OVL.key===PRE) return OVL.pairs; const bb=S.terr.map(bbOf), out=[];
+  for(let i=0;i<S.terr.length;i++) for(let j=i+1;j<S.terr.length;j++){ const a=bb[i],b=bb[j]; if(a[2]<b[0]||b[2]<a[0]||a[3]<b[1]||b[3]<a[1]) continue; if(polyOverlap(S.terr[i],S.terr[j])) out.push([S.terr[i].id,S.terr[j].id]); }
+  OVL={key:PRE,pairs:out}; return out; }
+function overlapsOf(id){ return overlaps().filter(p=>p.includes(id)).map(p=>p[0]===id?p[1]:p[0]); }
 // ---------- отрисовка ----------
 function renderAll(){ renderTerr(); renderAdj(); renderNodes(); renderTmp(); renderSide(); renderHint(); }
 function renderTerr(){ gT.innerHTML=''; gL.innerHTML=''; const fc={}; FACT.forEach(x=>fc[x.f]=x.c);
-  for(const t of S.terr){ const p=mk('path',{d:pathD(t),class:'t'+(t.id===selT?' sel':'')+(tmp&&tmp.a===t.id?' pick':''),'data-id':t.id},gT); if(t.home) p.style.fill=hexA(fc[t.home]||'#fff',t.id===selT?0.5:0.3);
+  const ov=new Set(overlaps().flat());
+  for(const t of S.terr){ const p=mk('path',{d:pathD(t),class:'t'+(t.id===selT?' sel':'')+(tmp&&tmp.a===t.id?' pick':'')+(ov.has(t.id)?' ovl':''),'data-id':t.id},gT); if(t.home) p.style.fill=hexA(fc[t.home]||'#fff',t.id===selT?0.5:0.3);
     if(showLabels){ const [x,y]=ptOf(t); const g=mk('g',{transform:`translate(${x},${y})`},gL); const tx=mk('text',{class:'lbl'},g); tx.textContent=(t.castle?'♜ ':'')+(t.name||'(без названия)'); if(t.home){ const s=mk('text',{class:'lbl home',dy:'1.2em'},g); s.textContent='дом: '+t.home; } } } }
 function hexA(h,a){ const n=parseInt(h.slice(1),16); return `rgba(${n>>16&255},${n>>8&255},${n&255},${a})`; }
 function renderAdj(){ gA.innerHTML=''; if(mode!=='adj') return; const L=new Map(S.terr.map(t=>[t.id,ptOf(t)]));
   for(const [k,v] of adjMap()){ const [a,b]=k.split('-').map(Number); const p=L.get(a), q=L.get(b); if(!p||!q) continue; mk('line',{x1:p[0],y1:p[1],x2:q[0],y2:q[1],class:'adj '+v},gA); } }
-function renderNodes(){ gN.innerHTML=''; if(mode!=='pts'&&mode!=='cut'&&mode!=='draw') return; const k=pxK(), r=(mode==='pts'?5:4)*k;
+function renderNodes(){ gN.innerHTML=''; if(mode!=='pts'&&mode!=='cut'&&mode!=='draw'&&mode!=='redraw') return; const k=pxK(), r=(mode==='pts'?5:4)*k;
   const used=new Set(); S.terr.forEach(t=>t.ring.forEach(n=>used.add(n)));
   for(const n of used){ const [x,y]=P(n); if(x<view.x-50||x>view.x+view.w+50||y<view.y-50||y>view.y+view.h+50) continue; mk('circle',{cx:x,cy:y,r,class:'n','data-n':n},gN); } }
 function renderTmp(){ gX.innerHTML=''; const k=pxK(); renderBar();
+  if(mode==='sel'&&selT&&T(selT)){ const [x,y]=drag&&drag.pin?drag.pin.pos:ptOf(T(selT)); const g=mk('g',{class:'pin',transform:`translate(${x},${y}) scale(${k})`},gX); mk('circle',{r:13},g); mk('path',{d:'M-3,7V-8M-3,-8h9l-2,3.5 2,3.5h-9',fill:'none'},g); mk('title',{},g).textContent='Место для отрядов и замка в игре — можно перетащить'; }
   if(mode==='pts'&&selN!=null&&S.terr.some(t=>t.ring.includes(selN))){ const [x,y]=P(selN); mk('circle',{cx:x,cy:y,r:8*k,class:'nsel'},gX); const bx=x+18*k, by=y-18*k; const g=mk('g',{class:'trash',transform:`translate(${bx},${by}) scale(${k})`},gX); mk('circle',{r:12},g); mk('path',{d:'M-5,-3h10M-3.5,-3l.8,8h5.4l.8,-8M-2,-3v-2h4v2',fill:'none'},g); mk('title',{},g).textContent='Удалить точку'; g.addEventListener('mousedown',ev=>{ ev.stopPropagation(); ev.preventDefault(); const n=selN; selN=null; delNode(n); }); }
   if(!tmp) return;
   if((mode==='cut'||mode==='draw')&&tmp.pts&&tmp.pts.length){ const pts=tmp.pts.map(q=>typeof q==='number'?P(q):q); mk('polyline',{points:pts.map(p=>p.join(',')).join(' ')+(tmp.mouse?' '+tmp.mouse.join(','):''),class:'draft'},gX); for(const p of pts) mk('circle',{cx:p[0],cy:p[1],r:6*k,class:'dpt'},gX); } }
 function renderBar(){ const b=$('bar'); const on=(mode==='draw'||mode==='cut')&&tmp&&tmp.pts&&tmp.pts.length; if(!on){ b.style.display='none'; return; } const n=tmp.pts.length;
   b.innerHTML=(mode==='draw'?`<button class="main" ${n<3?'disabled':''} onclick="finishDraw()">✓ Готово${n<3?` (ещё ${3-n} т.)`:''}</button>`:'<span>Закончите разрез щелчком по границе</span>')+`<button onclick="tmp.pts.pop(); if(!tmp.pts.length) tmp=null; renderAll()">↶ Убрать точку</button><button onclick="tmp=null; renderAll()">✕ Отмена</button>`; b.style.display='flex'; }
-function renderHint(){ const H={sel:'Нажмите на территорию, чтобы изменить её название, замок, родовую землю и соседей.',
+function renderHint(){ const H={sel:'Нажмите на территорию, чтобы изменить её название, замок, родовую землю и соседей. Флажок на выбранной территории — место для отрядов и замка в игре, его можно перетащить.',
+  redraw:'Проведите зажатой левой кнопкой новую линию от одной точки границы до другой — старый участок между ними заменится, у соседей тоже. Карту в этом режиме двигайте правой кнопкой.',
   pts:'Тащите точки границ мышью — граница сдвинется сразу у обеих соседних территорий. Чтобы появилась новая точка, потяните прямо за линию границы в нужном месте (или щёлкните по ней дважды). Чтобы удалить точку, щёлкните по ней и нажмите корзинку рядом.',
   cut:tmp&&tmp.pts&&tmp.pts.length?'Щёлкайте внутри территории, чтобы провести линию разреза, и закончите щелчком по границе. Esc — отмена, Backspace — убрать последнюю точку.':'Щёлкните по границе территории (в любом месте), откуда начнётся разрез.',
   merge:tmp&&tmp.a?`Теперь щёлкните по соседней территории — она присоединится к «${esc(T(tmp.a).name)}». Esc — отмена.`:'Щёлкните по первой территории (её название и свойства сохранятся).',
@@ -228,7 +250,7 @@ function renderSide(){ const box=$('props'); const t=selT&&T(selT);
     <label class="ck"><input type="checkbox" id="tcastle" ${t.castle?'checked':''}> Замок</label>
     <label>Родовая земля фракции<select id="thome"><option value="">— нет —</option>${FACT.map(x=>`<option${x.f===t.home?' selected':''}>${esc(x.f)}</option>`).join('')}</select></label>
     <div class="nb"><b>Соседи (${nb.length}):</b> ${nb.map(x=>`<span class="tag ${x.v}" title="${x.v==='add'?'добавлено вручную':'по общей границе'}">${esc(x.n)}<button onclick="toggleAdj(${t.id},${x.id})" title="Разорвать связь">×</button></span>`).join(' ')||'<span class="dim">нет</span>'}</div>
-    <p class="dim">Добавить соседа — инструмент «Соседство».</p>
+    <p class="dim">Добавить соседа — инструмент «Соседство».</p>${t.ptc?`<button onclick="begin(); T(${t.id}).ptc=null; commit('Место для отрядов — снова по центру')">⚑ Вернуть место для отрядов в центр</button>`:''}${overlapsOf(t.id).length?`<p style="color:#ffb08a">Залезает на: ${overlapsOf(t.id).map(i=>esc(T(i).name)).join(', ')}</p>`:''}
     <button class="danger" onclick="delTerr(${t.id})">Удалить территорию</button>`;
     $('tname').oninput=e=>{ begin(); t.name=e.target.value; save(); renderTerr(); clearTimeout(window._nt); window._nt=setTimeout(()=>{ UNDO.push(PRE); REDO=[]; PRE=snap(); renderChecks(); },600); };
     $('tcastle').onchange=e=>{ begin(); t.castle=e.target.checked; if(!t.castle&&t.home) toast('Учтите: родовая земля должна быть замком'); commit(); };
@@ -239,6 +261,7 @@ function renderChecks(){ const W=[]; const names={}; const add=(m,id)=>{ if(!W.s
   for(const [n,L] of Object.entries(names)) if(L.length>1) add(`Название «${n}» повторяется ${L.length} раза`,L[1].id);
   for(const x of FACT){ const H=S.terr.filter(t=>t.home===x.f); if(!H.length) add(`У фракции «${x.f}» нет родовой земли`,null); }
   for(const t of S.terr) if(t.home&&!t.castle) add(`Родовая земля «${t.name}» должна быть замком`,t.id);
+  for(const [a,b] of overlaps()) add(`«${T(a).name}» и «${T(b).name}» залезают друг на друга`,a);
   for(const t of S.terr){ if(!neighbors(t.id).length) add(`«${t.name||'без названия'}» ни с кем не граничит`,t.id); }
   $('checks').innerHTML=W.length?`<b>Проверка (${W.length}):</b><ul>${W.slice(0,30).map(([m,id])=>`<li${id?` class="go" onclick="goTo(${id})" title="Показать на карте"`:''}>${esc(m)}</li>`).join('')}</ul>`:'<b class="ok">Проверка: всё в порядке ✓</b>'; renderList();
   $('stats').textContent=`Территорий: ${S.terr.length} · замков: ${S.terr.filter(t=>t.castle).length}`; }
@@ -324,9 +347,42 @@ function freehandDone(stroke){ const k=pxK(), R=12*k;
   let items=seq; if(closing){ items=seq.slice(n0?0:1); while(items.length&&near(items[items.length-1].p)) items.pop(); if(!n0) drawAdd(seq[0].p[0],seq[0].p[1],seq[0].snap?R:0); }
   for(const it of items){ if(mode!=='draw'||!tmp) return; drawAdd(it.p[0],it.p[1],it.snap?R:0); }
   if(mode==='draw'&&tmp){ if(closing&&tmp.pts.length>=3) return finishDraw(); toast(`Линия: ${tmp.pts.length-n0} точек. Продолжайте или замкните у первой точки`); renderAll(); } }
+// --- склейка точки при отпускании рядом с чужой точкой или границей
+function snapTarget(n,x,y){ const k=pxK(); let best=null,bd=10*k; const mine=ringsWithNode(n);
+  for(const t of S.terr) for(const m of t.ring){ if(m===n) continue; const d=Math.hypot(P(m)[0]-x,P(m)[1]-y); if(d<bd){ bd=d; best={node:m}; } }
+  if(best) return best; let be=null; bd=10*k;
+  for(const t of S.terr){ const r=t.ring; for(let i=0;i<r.length;i++){ const a=r[i],b=r[(i+1)%r.length]; if(a===n||b===n) continue; const [d,u]=segDist(x,y,P(a),P(b)); if(d<bd&&u>0.02&&u<0.98){ bd=d; const A=P(a),B=P(b); be={a,b,pos:[A[0]+(B[0]-A[0])*u,A[1]+(B[1]-A[1])*u]}; } } }
+  return be; }
+function applySnap(n,tg){
+  if(tg.node!=null){ const m=tg.node; const nr=S.terr.map(t=>{ if(!t.ring.includes(n)) return t.ring; const i=t.ring.indexOf(n), j=t.ring.indexOf(m), L=t.ring.length; if(j>=0&&!(Math.abs(i-j)===1||Math.abs(i-j)===L-1)) return null; const r=t.ring.map(x=>x===n?m:x); return r.filter((x,q)=>x!==r[(q+1)%r.length]); });
+    if(nr.some(r=>!r||r.length<3)) return 'Эти точки склеить нельзя — территория бы сломалась'; S.terr.forEach((t,i)=>t.ring=nr[i]); return 'merged'; }
+  S.nodes[n]=[Math.round(tg.pos[0]*10)/10,Math.round(tg.pos[1]*10)/10];
+  for(const t of S.terr){ if(t.ring.includes(n)) continue; const r=t.ring; for(let i=0;i<r.length;i++){ const u=r[i], v=r[(i+1)%r.length]; if((u===tg.a&&v===tg.b)||(u===tg.b&&v===tg.a)){ r.splice(i+1,0,n); break; } } }
+  return 'edge'; }
+// --- перерисовать участок существующей границы линией от руки
+function redrawDone(stroke){ const k=pxK(), R=14*k; begin(); const save=snap();
+  const fail=m=>{ S=JSON.parse(save); toast(m); renderAll(); };
+  const end=p=>{ let n=nearestNode(p[0],p[1],R); if(n==null){ const e=nearestEdge(p[0],p[1],R); if(e){ const A=P(e.a),B=P(e.b); n=addNode(A[0]+(B[0]-A[0])*e.u,A[1]+(B[1]-A[1])*e.u); insertOnEdge(e.a,e.b,n); } } return n; };
+  const A=end(stroke[0]), B=end(stroke[stroke.length-1]); if(A==null||B==null) return fail('Начните и закончите линию прямо на границе, которую хотите перерисовать'); if(A===B) return fail('Начало и конец линии совпали');
+  const samp=stroke.filter((_,i)=>i%3===0); let best=null;
+  for(const t of S.terr){ const r=t.ring, i=r.indexOf(A), j=r.indexOf(B); if(i<0||j<0) continue;
+    for(const dir of [1,-1]){ const path=[]; for(let q=i;;q=(q+dir+r.length)%r.length){ path.push(r[q]); if(q===j) break; }
+      let sc=0; for(const p of samp){ let m=1e9; for(let z=0;z<path.length-1;z++) m=Math.min(m,segDist(p[0],p[1],P(path[z]),P(path[z+1]))[0]); sc+=m; } sc/=samp.length; if(!best||sc<best.sc) best={sc,path}; } }
+  if(!best) return fail('Начало и конец должны лежать на границе одной территории');
+  const old=best.path; let pts=rdp(stroke,5*k).slice(1,-1); const o=[]; for(const p of pts){ const q=o.length?o[o.length-1]:P(A); if(Math.hypot(p[0]-q[0],p[1]-q[1])>=14*k) o.push(p); }
+  const ids=o.map(p=>addNode(p[0],p[1])); let n=0;
+  const seqAt=(r,start,dir,seq)=>seq.every((x,q)=>r[(start+dir*q+r.length*seq.length)%r.length]===x);
+  for(const t of S.terr){ const r=t.ring, i=r.indexOf(A); if(i<0) continue;
+    for(const dir of [1,-1]){ if(!seqAt(r,i,dir,old)) continue; const L=r.length, keep=[]; // соберём кольцо заново: от B по кругу до A, затем новые точки
+      const idx=q=>(i+dir*q+L*old.length*2)%L; const outside=[]; for(let q=old.length-1;q<=L;q++) outside.push(r[idx(q)]); // B ... A (без внутренних старых)
+      const nr=outside.concat(ids); t.ring=dir===1?nr:nr.reverse(); orient(S,t); n++; break; } }
+  if(!n) return fail('Не нашёл этот участок границы');
+  if(S.terr.some(t=>t.ring.length<3||new Set(t.ring).size!==t.ring.length)) return fail('Так перерисовать нельзя — территория бы сломалась');
+  commit(n>1?'Участок границы перерисован у обеих территорий':'Участок границы перерисован'); }
 function finishDraw(){ const pts=tmp.pts; if(pts.length<3){ toast('Нужно хотя бы 3 точки'); return; } begin();
   const ring=pts.map(q=>typeof q==='number'?q:addNode(q[0],q[1])); const uniq=ring.filter((n,i)=>ring.indexOf(n)===i);
-  const nt={id:UID++,name:'Новая территория',ring:uniq,castle:false,home:''}; orient(S,nt); S.terr.push(nt); tmp=null; selT=nt.id; mode='sel'; commit('Новая территория создана — задайте ей название справа'); }
+  const nt={id:UID++,name:'Новая территория',ring:uniq,castle:false,home:''}; orient(S,nt); S.terr.push(nt); tmp=null; selT=nt.id; mode='sel'; commit('Новая территория создана — задайте ей название справа');
+  const ov=overlapsOf(nt.id); if(ov.length) setTimeout(()=>toast(`Внимание: новая территория залезает на ${ov.map(i=>'«'+T(i).name+'»').join(', ')}. Подправьте границу или перерисуйте участок.`),50); }
 
 // ---------- мышь ----------
 let drag=null;
@@ -334,21 +390,27 @@ svg.addEventListener('contextmenu',e=>{ e.preventDefault(); if(window._noCtx) re
 function delNode(n){ const L=ringsWithNode(n); if(L.some(t=>t.ring.length<=3)) return toast('Нельзя: у территории останется меньше 3 точек'); begin(); for(const t of L) t.ring=t.ring.filter(x=>x!==n); commit('Точка удалена'); }
 svg.addEventListener('mousedown',e=>{ if(e.button===1||e.button===2){ e.preventDefault(); drag={pan:true,sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:false,right:e.button===2}; return; }
   const [x,y]=toMap(e);
+  if(mode==='sel'&&e.target.closest&&e.target.closest('.pin')){ begin(); drag={pin:{id:selT,pos:ptOf(T(selT)).slice(0,2)},moved:false,sx:e.clientX,sy:e.clientY}; return; }
+  if(mode==='redraw'){ drag={free:[[x,y]],redraw:true,sx:e.clientX,sy:e.clientY,moved:false}; return; }
   if(mode==='pts'&&e.target.dataset.n!=null){ begin(); drag={node:+e.target.dataset.n,moved:false,sx:e.clientX,sy:e.clientY}; return; }
   if(mode==='pts'){ const ed=nearestEdge(x,y,6*pxK()); if(ed){ begin(); drag={edge:ed,x,y,moved:false,sx:e.clientX,sy:e.clientY}; return; } } // потянул за линию границы — появится новая точка
   if(mode==='draw'){ drag={free:[[x,y]],sx:e.clientX,sy:e.clientY,moved:false}; return; } // рисование от руки
   drag={pan:true,sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:false}; });
 window.addEventListener('mousemove',e=>{ if(drag){ const dx=e.clientX-drag.sx, dy=e.clientY-drag.sy; if(Math.abs(dx)+Math.abs(dy)>3) drag.moved=true;
+    if(drag.free&&drag.moved&&drag.redraw){ const p=toMap(e); drag.free.push(p); gX.innerHTML=''; mk('polyline',{points:drag.free.map(p=>p.join(',')).join(' '),class:'draft'},gX); return; }
     if(drag.free&&drag.moved){ const p=toMap(e), q=drag.free[drag.free.length-1]; const f0=tmp&&tmp.pts&&tmp.pts.length?(typeof tmp.pts[0]==='number'?P(tmp.pts[0]):tmp.pts[0]):drag.free[0]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>2*pxK()) drag.free.push(p); const pts=(tmp&&tmp.pts||[]).map(q=>typeof q==='number'?P(q):q).concat(drag.free); gX.innerHTML=''; mk('polyline',{points:pts.map(p=>p.join(',')).join(' '),class:'draft'},gX); const k=pxK(); const close=drag.free.length>8&&Math.hypot(p[0]-f0[0],p[1]-f0[1])<=24*k; mk('circle',{cx:f0[0],cy:f0[1],r:(close?14:7)*k,class:close?'dclose':'dpt'},gX); svg.style.cursor=close?'cell':'crosshair'; return; }
+    if(drag.pin&&drag.moved){ drag.pin.pos=toMap(e); renderTmp(); return; }
     if(drag.pan&&drag.moved){ const k=pxK(); view.x=drag.vx-dx*k; view.y=drag.vy-dy*k; setVB(); }
     else if(drag.edge&&drag.moved){ const n=addNode(drag.x,drag.y); insertOnEdge(drag.edge.a,drag.edge.b,n); drag.node=n; drag.edge=null; renderNodes(); }
-    if(drag.node!=null&&drag.moved){ const [x,y]=toMap(e); S.nodes[drag.node]=[Math.round(x*10)/10,Math.round(y*10)/10]; for(const t of ringsWithNode(drag.node)){ const p=gT.querySelector(`[data-id="${t.id}"]`); if(p) p.setAttribute('d',pathD(t)); } const c=gN.querySelector(`[data-n="${drag.node}"]`); if(c){ c.setAttribute('cx',x); c.setAttribute('cy',y); } }
+    if(drag.node!=null&&drag.moved){ const [x,y]=toMap(e); S.nodes[drag.node]=[Math.round(x*10)/10,Math.round(y*10)/10]; for(const t of ringsWithNode(drag.node)){ const p=gT.querySelector(`[data-id="${t.id}"]`); if(p) p.setAttribute('d',pathD(t)); } const c=gN.querySelector(`[data-n="${drag.node}"]`); if(c){ c.setAttribute('cx',x); c.setAttribute('cy',y); }
+      const tg=snapTarget(drag.node,x,y); gX.querySelectorAll('.snapc').forEach(z=>z.remove()); if(tg){ const sp=tg.node!=null?P(tg.node):tg.pos; mk('circle',{cx:sp[0],cy:sp[1],r:11*pxK(),class:'snapc'},gX); } }
     return; }
   if((mode==='cut'||mode==='draw')&&tmp&&tmp.pts&&tmp.pts.length&&e.target.closest&&e.target.closest('svg')){ tmp.mouse=toMap(e); renderTmp(); } });
 window.addEventListener('mouseup',e=>{ if(!drag) return; const d=drag; drag=null;
-  if(d.node!=null){ if(d.moved){ selN=d.node; commit(); } else { PRE=snap(); selN=d.node; renderTmp(); } return; }
+  if(d.pin){ if(d.moved){ const t=T(d.pin.id), [x,y]=d.pin.pos; if(t&&pip(x,y,t.ring)){ t.ptc=[Math.round(x),Math.round(y)]; commit('Место для отрядов перенесено'); } else { toast('Место для отрядов должно быть внутри территории'); renderTmp(); } } return; }
+  if(d.node!=null){ if(d.moved){ selN=d.node; const [x,y]=P(d.node), tg=snapTarget(d.node,x,y); let msg=null; if(tg){ msg=applySnap(d.node,tg); if(msg==='merged') selN=tg.node; } commit(msg==='merged'?'Точка приклеена к соседней точке':msg==='edge'?'Точка приклеена к соседней границе':msg||undefined); } else { PRE=snap(); selN=d.node; renderTmp(); } return; }
   if(d.edge&&!d.moved){ PRE=snap(); /* просто щелчок по линии — ниже обычная обработка */ }
-  if(d.free){ if(d.moved&&d.free.length>2){ freehandDone(d.free); return; } }
+  if(d.free){ if(d.moved&&d.free.length>2){ if(d.redraw) redrawDone(d.free); else freehandDone(d.free); return; } if(d.redraw) return; }
   if(d.right&&d.moved){ window._noCtx=true; setTimeout(()=>window._noCtx=false,50); }
   if(d.moved||e.button!==0) return; if(!e.target.closest||!e.target.closest('#map')) return;
   const now=Date.now(); if(mode==='pts'&&now-lastClk.t<450&&Math.hypot(e.clientX-lastClk.x,e.clientY-lastClk.y)<8){ lastClk={t:0,x:0,y:0}; return addPointAt(e); } lastClk={t:now,x:e.clientX,y:e.clientY};
@@ -369,7 +431,7 @@ window.addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.t
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){ e.preventDefault(); e.shiftKey?redo():undo(); return; }
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); return; }
   if(e.key==='Escape'){ if($('help').style.display==='flex') return help(false); tmp=null; renderAll(); }
-  const M={'1':'sel','2':'pts','3':'cut','4':'merge','5':'draw','6':'adj'}; if(M[e.key]&&!e.ctrlKey) setMode(M[e.key]);
+  const M={'1':'sel','2':'pts','3':'cut','4':'merge','5':'draw','6':'adj','7':'redraw'}; if(M[e.key]&&!e.ctrlKey) setMode(M[e.key]);
   if((e.key==='Delete'||e.key==='Backspace')&&mode==='pts'&&selN!=null){ e.preventDefault(); const n=selN; selN=null; delNode(n); return; }
   if(e.key==='Delete'&&mode==='sel'&&selT) delTerr(selT);
   if(e.key.toLowerCase()==='f'&&selT) goTo(selT);
