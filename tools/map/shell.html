@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Редактор карты — Битва за Средиземье</title>
+<style>
+:root{--k:1}
+*{box-sizing:border-box}
+body{margin:0;font-family:Georgia,'Times New Roman',serif;background:#1b140e;color:#f1e3c8;display:flex;height:100vh;overflow:hidden;font-size:15px}
+#side{width:340px;flex:none;background:linear-gradient(#2c1e13,#22170e);border-right:2px solid #8a5a2b;display:flex;flex-direction:column;overflow:auto;padding:14px 14px 10px}
+h1{font-size:19px;margin:0 0 2px;color:#f3cf7a;letter-spacing:.02em}
+.sub{font-size:12px;color:#bfa77e;margin-bottom:10px}
+h2{font-size:15px;color:#f3cf7a;margin:14px 0 6px;border-bottom:1px solid #6b4a26;padding-bottom:3px}
+button{font:inherit;font-size:14px;color:#2a1a0c;background:linear-gradient(#f3d79a,#d8ac5c);border:1px solid #6e4a1f;border-radius:7px;padding:6px 10px;cursor:pointer}
+button:hover{filter:brightness(1.08)} button.on{background:linear-gradient(#fff2c4,#f0c46a);box-shadow:0 0 0 2px #ffe08a inset;font-weight:bold}
+button.danger{background:linear-gradient(#e7a08f,#b85b48);color:#fff;margin-top:8px}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+#tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#tools button{text-align:left;display:flex;gap:6px;align-items:center}
+#tools svg{width:18px;height:18px;flex:none}
+#tools kbd{margin-left:auto;background:rgba(90,60,25,.25);border-color:rgba(90,60,25,.5);color:#5a3a14}
+label{display:block;margin:6px 0;font-size:14px}
+label input:not([type]),label select{display:block;width:100%;margin-top:3px;font:inherit;padding:5px 7px;border-radius:6px;border:1px solid #8a5a2b;background:#fff8e6;color:#2a1a0c}
+label.ck{display:flex;gap:8px;align-items:center}
+.dim{color:#b49c74;font-size:13px}
+.nb{font-size:13px;line-height:1.9;margin:6px 0}
+.tag{display:inline-block;background:#3a2817;border:1px solid #7a5530;border-radius:12px;padding:0 4px 0 9px;margin:1px 0;white-space:nowrap}
+.tag.add{border-color:#5fbf6f;color:#bff2c6}
+.tag button{background:none;border:none;color:#f0a090;padding:0 4px;font-size:15px}
+#checks{font-size:13px;margin-top:6px} #checks ul{margin:4px 0;padding-left:18px;color:#ffc9a8} .ok{color:#9fe0a6}
+#stats,#saved{font-size:12px;color:#bfa77e;margin-top:4px}
+#q{width:100%;font:inherit;padding:5px 8px;border-radius:6px;border:1px solid #8a5a2b;background:#fff8e6;color:#2a1a0c}
+#list{max-height:190px;overflow:auto;margin-top:5px;border:1px solid #5a3d20;border-radius:6px;background:rgba(0,0,0,.18)}
+.li{padding:3px 8px;cursor:pointer;font-size:13px}.li:hover{background:rgba(255,220,140,.15)}.li.on{background:rgba(255,205,90,.3);font-weight:bold}.li small{color:#d8bf8e}
+#checks li.go{cursor:pointer;text-decoration:underline dotted}
+#tip{position:absolute;display:none;pointer-events:none;background:rgba(20,13,6,.92);border:1px solid #8a5a2b;border-radius:6px;padding:3px 8px;font-size:13px;white-space:nowrap}
+#help{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:5}
+#help .box{background:#2a1d12;border:2px solid #c99a4e;border-radius:12px;max-width:640px;padding:18px 22px;line-height:1.45;font-size:15px;max-height:90%;overflow:auto}
+#help h3{margin:0 0 8px;color:#f3cf7a} #help li{margin:4px 0} kbd{background:#4a3420;border:1px solid #8a5a2b;border-radius:4px;padding:0 5px;font-size:12px}
+#wrap{flex:1;position:relative;min-width:0}
+#map{width:100%;height:100%;display:block;background:#0c1620;user-select:none}
+.t{fill:rgba(255,240,200,.07);stroke:#ffe9b0;stroke-width:1.6;vector-effect:non-scaling-stroke;cursor:pointer;stroke-linejoin:round}
+.t:hover{fill:rgba(255,240,200,.2)}
+.t.sel{fill:rgba(255,205,90,.42)!important;stroke:#ffcf55;stroke-width:3.5}
+.t.pick{fill:rgba(120,200,255,.45)!important;stroke:#8fd8ff;stroke-width:3.5}
+.lbl{fill:#fff;paint-order:stroke;stroke:#140c05;stroke-width:3.2px;stroke-linejoin:round;text-anchor:middle;pointer-events:none;font-weight:bold}
+.lbl.home{fill:#ffe39a;font-size:.8em;font-weight:normal}
+.n{fill:#fff;stroke:#1a0f05;stroke-width:1.2;vector-effect:non-scaling-stroke;cursor:grab}
+.n:hover{fill:#ffd35a}
+.adj{stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+.adj.auto{stroke:rgba(255,255,255,.75)} .adj.add{stroke:#6ff08a;stroke-dasharray:8 5;stroke-width:3} .adj.del{stroke:#ff6a5a;stroke-dasharray:4 6;stroke-width:2.5}
+.draft{fill:none;stroke:#7fd8ff;stroke-width:3;stroke-dasharray:9 5;vector-effect:non-scaling-stroke;pointer-events:none}
+.dpt{fill:#7fd8ff;stroke:#082030;vector-effect:non-scaling-stroke;pointer-events:none}
+#hint{position:absolute;left:12px;right:12px;bottom:12px;background:rgba(20,13,6,.9);border:1px solid #8a5a2b;border-radius:10px;padding:9px 14px;font-size:14px;line-height:1.4;pointer-events:none}
+#toast{position:absolute;top:14px;left:50%;transform:translateX(-50%);background:rgba(20,40,25,.95);border:1px solid #6fd08a;color:#e9ffe9;padding:8px 18px;border-radius:999px;opacity:0;transition:opacity .3s;pointer-events:none;font-size:14px;white-space:nowrap}
+#zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px}
+#zoom button{width:38px;height:38px;padding:0;font-size:20px}
+.file{position:relative;overflow:hidden} .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+</style></head>
+<body>
+<div id="side">
+  <h1>Редактор карты</h1>
+  <div class="sub">Битва за Средиземье · черновик хранится в этом браузере</div>
+  <h2>Инструменты</h2>
+  <div id="tools">
+    <button data-m="sel" onclick="setMode('sel')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3l14 8-6 2-3 6z"/></svg>Выбор <kbd>1</kbd></button>
+    <button data-m="pts" onclick="setMode('pts')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 18L10 6l10 8"/><circle cx="4" cy="18" r="2"/><circle cx="10" cy="6" r="2"/><circle cx="20" cy="14" r="2"/></svg>Двигать границы <kbd>2</kbd></button>
+    <button data-m="cut" onclick="setMode('cut')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.5L20 18M8.5 16.5L20 6"/></svg>Разделить <kbd>3</kbd></button>
+    <button data-m="merge" onclick="setMode('merge')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="6" width="9" height="12"/><rect x="12" y="6" width="9" height="12"/><path d="M9 12h6"/></svg>Объединить <kbd>4</kbd></button>
+    <button data-m="draw" onclick="setMode('draw')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>Нарисовать <kbd>5</kbd></button>
+    <button data-m="adj" onclick="setMode('adj')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="19" cy="6" r="3"/><circle cx="19" cy="18" r="3"/><path d="M8 11l8-4M8 13l8 4"/></svg>Соседство <kbd>6</kbd></button>
+  </div>
+  <div class="row" style="margin-top:8px"><button onclick="undo()" title="Ctrl+Z">↶ Отменить</button><button onclick="redo()" title="Ctrl+Y">↷ Вернуть</button>
+    <label class="ck" style="margin:0 0 0 auto"><input type="checkbox" checked onchange="showLabels=this.checked;renderTerr()"> Названия</label></div>
+  <h2>Найти территорию</h2><input id="q" placeholder="Начните вводить название…" oninput="renderList()"><div id="list"></div>
+  <h2>Выбранная территория</h2>
+  <div id="props"></div>
+  <h2>Файл</h2>
+  <div class="row"><button onclick="download()">💾 Сохранить файл</button><button class="file">📂 Открыть файл<input type="file" accept=".json,application/json" onchange="if(this.files[0]) importFile(this.files[0]); this.value=''"></button></div>
+  <div class="row" style="margin-top:6px"><button onclick="resetMap()">Начать с карты игры</button><button onclick="help(true)">❓ Как пользоваться</button></div>
+  <label>Яркость подложки<input type="range" min="0.2" max="1" step="0.05" value="0.85" oninput="document.querySelector('#map image').setAttribute('opacity',this.value)" style="width:100%"></label>
+  <div id="checks"></div>
+  <div id="stats"></div><div id="saved"></div>
+  <p class="dim" style="margin-top:10px">Мышь: колесо — приблизить/отдалить, перетаскивание по карте — двигать вид. Готовую карту сохраните в файл и отправьте Андрею — он поставит её в игру.</p>
+</div>
+<div id="wrap">
+  <svg id="map" viewBox="0 660 5120 3436" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Карта Средиземья">
+    <image href="map.jpg" x="0" y="660" width="5120" height="3436" opacity=".85"/>
+    <g id="gT"></g><g id="gA"></g><g id="gL"></g><g id="gN"></g><g id="gX"></g>
+  </svg>
+  <div id="zoom"><button onclick="zoomBy(1/1.4)" aria-label="Приблизить">+</button><button onclick="zoomBy(1.4)" aria-label="Отдалить">−</button><button onclick="fitView()" aria-label="Вся карта" style="font-size:14px">⤢</button></div>
+  <div id="toast"></div><div id="tip"></div>
+  <div id="help" onclick="if(event.target===this) help(false)"><div class="box"><h3>Как пользоваться редактором</h3><ul>
+<li><b>Выбор</b> <kbd>1</kbd> — нажмите на территорию: справа можно поменять название, отметить замок и родовую землю фракции.</li>
+<li><b>Двигать границы</b> <kbd>2</kbd> — тащите белые точки. Граница соседей сдвинется вместе. Двойной щелчок по границе добавляет точку, правый щелчок по точке удаляет её.</li>
+<li><b>Разделить</b> <kbd>3</kbd> — щёлкните по точке на границе, затем щелчками проведите линию через территорию и закончите на другой точке границы.</li>
+<li><b>Объединить</b> <kbd>4</kbd> — щёлкните по одной территории, затем по соседней.</li>
+<li><b>Нарисовать</b> <kbd>5</kbd> — обведите новую территорию щелчками. Точки прилипают к соседним границам. Замкните на первой точке или нажмите <kbd>Enter</kbd>.</li>
+<li><b>Соседство</b> <kbd>6</kbd> — кто с кем граничит считается само по общим границам. Чтобы связать территории через воду или разорвать связь, щёлкните по двум территориям.</li>
+<li>Ошиблись — <kbd>Ctrl</kbd>+<kbd>Z</kbd> или «Отменить». <kbd>Esc</kbd> прерывает действие.</li>
+<li>Всё сохраняется в браузере само. Когда карта готова, нажмите <b>«Сохранить файл»</b> и отправьте файл Андрею.</li></ul>
+<p class="dim">Снизу на карте всегда есть подсказка к текущему инструменту. Список «Проверка» слева показывает, что ещё нужно доделать — по замечанию можно щёлкнуть.</p>
+<button onclick="help(false)">Понятно</button></div></div>
+  <div id="hint"></div>
+</div>
+<script>
+/*INIT*/
+/*JS*/
+function zoomBy(f){ const cx=view.x+view.w/2, cy=view.y+view.h/2; view.w*=f; view.h*=f; view.x=cx-view.w/2; view.y=cy-view.h/2; setVB(); }
+</script>
+</body></html>

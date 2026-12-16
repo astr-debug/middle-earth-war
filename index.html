@@ -794,7 +794,7 @@ const COST = { 'п':1, 'о':1, up:1, mine:1, barracks:1, fort:3 };
 let G=null; const LS='ringgame_v3';
 function lsKey(){ return (typeof NET!=='undefined'&&NET.on)?'ringgame_room_'+NET.room:LS; }
 function save(){ try{ localStorage.setItem(lsKey(), JSON.stringify(G)); }catch(e){} }
-function load(){ try{ const s=localStorage.getItem(lsKey()); return s?JSON.parse(s):null; }catch(e){ return null; } }
+function load(){ try{ const s=localStorage.getItem(lsKey()); const g=s?JSON.parse(s):null; return g&&g.units&&g.units.length===N?g:null; /* сохранение от другой карты не открываем */ }catch(e){ return null; } }
 
 function newGame(fnames){
   const players=fnames.map(f=>({f, coins:3, hand:HEROES[f].map((_,i)=>i), discard:[], alive:true, home:T(FACTIONS[f].home)}));
