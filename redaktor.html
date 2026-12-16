@@ -92,7 +92,7 @@ label.ck{display:flex;gap:8px;align-items:center}
   <div id="toast"></div><div id="tip"></div>
   <div id="help" onclick="if(event.target===this) help(false)"><div class="box"><h3>Как пользоваться редактором</h3><ul>
 <li><b>Выбор</b> <kbd>1</kbd> — нажмите на территорию: справа можно поменять название, отметить замок и родовую землю фракции.</li>
-<li><b>Двигать границы</b> <kbd>2</kbd> — тащите белые точки. Граница соседей сдвинется вместе. <b>Двойной щелчок по границе в любом месте добавляет новую точку</b> — её тоже можно тащить. Правый щелчок по точке удаляет её.</li>
+<li><b>Двигать границы</b> <kbd>2</kbd> — тащите белые точки. Граница соседей сдвинется вместе. <b>Новая точка на границе: просто потяните за линию границы в нужном месте</b> (или щёлкните по ней дважды) — там появится точка, и вы сразу её тащите. Правый щелчок по точке удаляет её.</li>
 <li><b>Разделить</b> <kbd>3</kbd> — щёлкните по границе в любом месте, затем щелчками проведите линию через территорию и закончите щелчком по границе с другой стороны.</li>
 <li><b>Объединить</b> <kbd>4</kbd> — щёлкните по одной территории, затем по соседней.</li>
 <li><b>Нарисовать</b> <kbd>5</kbd> — обведите новую территорию щелчками. Точки прилипают к соседним границам. Замкните на первой точке или нажмите <kbd>Enter</kbd>.</li>
@@ -198,7 +198,7 @@ function renderNodes(){ gN.innerHTML=''; if(mode!=='pts'&&mode!=='cut'&&mode!=='
 function renderTmp(){ gX.innerHTML=''; if(!tmp) return; const k=pxK();
   if((mode==='cut'||mode==='draw')&&tmp.pts&&tmp.pts.length){ const pts=tmp.pts.map(q=>typeof q==='number'?P(q):q); mk('polyline',{points:pts.map(p=>p.join(',')).join(' ')+(tmp.mouse?' '+tmp.mouse.join(','):''),class:'draft'},gX); for(const p of pts) mk('circle',{cx:p[0],cy:p[1],r:6*k,class:'dpt'},gX); } }
 function renderHint(){ const H={sel:'Нажмите на территорию, чтобы изменить её название, замок, родовую землю и соседей.',
-  pts:'Тащите точки границ мышью — граница сдвинется сразу у обеих соседних территорий. Двойной щелчок по границе — новая точка. Правый щелчок по точке — удалить её.',
+  pts:'Тащите точки границ мышью — граница сдвинется сразу у обеих соседних территорий. Чтобы появилась новая точка, потяните прямо за линию границы в нужном месте (или щёлкните по ней дважды). Правый щелчок по точке — удалить её.',
   cut:tmp&&tmp.pts&&tmp.pts.length?'Щёлкайте внутри территории, чтобы провести линию разреза, и закончите щелчком по границе. Esc — отмена, Backspace — убрать последнюю точку.':'Щёлкните по границе территории (в любом месте), откуда начнётся разрез.',
   merge:tmp&&tmp.a?`Теперь щёлкните по соседней территории — она присоединится к «${esc(T(tmp.a).name)}». Esc — отмена.`:'Щёлкните по первой территории (её название и свойства сохранятся).',
   draw:'Щёлкайте по карте, чтобы обвести новую территорию. Точки прилипают к существующим границам; две точки на одной границе — линия пройдёт вдоль неё. Замкните контур щелчком по первой точке или нажмите Enter. Backspace — убрать точку, Esc — отмена.',
@@ -290,14 +290,17 @@ function delNode(n){ const L=ringsWithNode(n); if(L.some(t=>t.ring.length<=3)) r
 svg.addEventListener('mousedown',e=>{ if(e.button===1||e.button===2){ if(e.button===1){ e.preventDefault(); drag={pan:true,sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:true}; } return; }
   const [x,y]=toMap(e);
   if(mode==='pts'&&e.target.dataset.n!=null){ begin(); drag={node:+e.target.dataset.n,moved:false,sx:e.clientX,sy:e.clientY}; return; }
+  if(mode==='pts'){ const ed=nearestEdge(x,y,6*pxK()); if(ed){ begin(); drag={edge:ed,x,y,moved:false,sx:e.clientX,sy:e.clientY}; return; } } // потянул за линию границы — появится новая точка
   drag={pan:true,sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:false}; });
 window.addEventListener('mousemove',e=>{ if(drag){ const dx=e.clientX-drag.sx, dy=e.clientY-drag.sy; if(Math.abs(dx)+Math.abs(dy)>3) drag.moved=true;
     if(drag.pan&&drag.moved){ const k=pxK(); view.x=drag.vx-dx*k; view.y=drag.vy-dy*k; setVB(); }
-    else if(drag.node!=null&&drag.moved){ const [x,y]=toMap(e); S.nodes[drag.node]=[Math.round(x*10)/10,Math.round(y*10)/10]; for(const t of ringsWithNode(drag.node)){ const p=gT.querySelector(`[data-id="${t.id}"]`); if(p) p.setAttribute('d',pathD(t)); } const c=gN.querySelector(`[data-n="${drag.node}"]`); if(c){ c.setAttribute('cx',x); c.setAttribute('cy',y); } }
+    else if(drag.edge&&drag.moved){ const n=addNode(drag.x,drag.y); insertOnEdge(drag.edge.a,drag.edge.b,n); drag.node=n; drag.edge=null; renderNodes(); }
+    if(drag.node!=null&&drag.moved){ const [x,y]=toMap(e); S.nodes[drag.node]=[Math.round(x*10)/10,Math.round(y*10)/10]; for(const t of ringsWithNode(drag.node)){ const p=gT.querySelector(`[data-id="${t.id}"]`); if(p) p.setAttribute('d',pathD(t)); } const c=gN.querySelector(`[data-n="${drag.node}"]`); if(c){ c.setAttribute('cx',x); c.setAttribute('cy',y); } }
     return; }
   if((mode==='cut'||mode==='draw')&&tmp&&tmp.pts&&tmp.pts.length&&e.target.closest&&e.target.closest('svg')){ tmp.mouse=toMap(e); renderTmp(); } });
 window.addEventListener('mouseup',e=>{ if(!drag) return; const d=drag; drag=null;
   if(d.node!=null){ if(d.moved) commit(); else PRE=snap(); return; }
+  if(d.edge&&!d.moved){ PRE=snap(); /* просто щелчок по линии — ниже обычная обработка */ }
   if(d.moved||e.button!==0) return; if(!e.target.closest||!e.target.closest('#map')) return;
   const now=Date.now(); if(mode==='pts'&&now-lastClk.t<450&&Math.hypot(e.clientX-lastClk.x,e.clientY-lastClk.y)<8){ lastClk={t:0,x:0,y:0}; return addPointAt(e); } lastClk={t:now,x:e.clientX,y:e.clientY};
   clickMap(e); });
