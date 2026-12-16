@@ -33,6 +33,11 @@ label.ck{display:flex;gap:8px;align-items:center}
 #list{max-height:190px;overflow:auto;margin-top:5px;border:1px solid #5a3d20;border-radius:6px;background:rgba(0,0,0,.18)}
 .li{padding:3px 8px;cursor:pointer;font-size:13px}.li:hover{background:rgba(255,220,140,.15)}.li.on{background:rgba(255,205,90,.3);font-weight:bold}.li small{color:#d8bf8e}
 #checks li.go{cursor:pointer;text-decoration:underline dotted}
+#bar{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:none;gap:8px;align-items:center;background:rgba(20,13,6,.92);border:1px solid #c99a4e;border-radius:12px;padding:8px 10px;z-index:3}
+#bar button.main{background:linear-gradient(#bff0c4,#6fcf7e);font-weight:bold}#bar button:disabled{opacity:.55;cursor:default}#bar span{font-size:14px;padding:0 6px}
+.nsel{fill:none;stroke:#ffd35a;stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none}
+.trash{cursor:pointer}.trash circle{fill:#c0392b;stroke:#fff;stroke-width:2}.trash path{stroke:#fff;stroke-width:1.6}.trash:hover circle{fill:#e74c3c}
+#tip.act{background:rgba(25,55,30,.95);border-color:#6fd08a}
 #tip{position:absolute;display:none;pointer-events:none;background:rgba(20,13,6,.92);border:1px solid #8a5a2b;border-radius:6px;padding:3px 8px;font-size:13px;white-space:nowrap}
 #help{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:5}
 #help .box{background:#2a1d12;border:2px solid #c99a4e;border-radius:12px;max-width:640px;padding:18px 22px;line-height:1.45;font-size:15px;max-height:90%;overflow:auto}
@@ -89,13 +94,13 @@ label.ck{display:flex;gap:8px;align-items:center}
     <g id="gT"></g><g id="gA"></g><g id="gL"></g><g id="gN"></g><g id="gX"></g>
   </svg>
   <div id="zoom"><button onclick="zoomBy(1/1.4)" aria-label="Приблизить">+</button><button onclick="zoomBy(1.4)" aria-label="Отдалить">−</button><button onclick="fitView()" aria-label="Вся карта" style="font-size:14px">⤢</button></div>
-  <div id="toast"></div><div id="tip"></div>
+  <div id="toast"></div><div id="tip"></div><div id="bar"></div>
   <div id="help" onclick="if(event.target===this) help(false)"><div class="box"><h3>Как пользоваться редактором</h3><ul>
 <li><b>Выбор</b> <kbd>1</kbd> — нажмите на территорию: справа можно поменять название, отметить замок и родовую землю фракции.</li>
-<li><b>Двигать границы</b> <kbd>2</kbd> — тащите белые точки. Граница соседей сдвинется вместе. <b>Новая точка на границе: просто потяните за линию границы в нужном месте</b> (или щёлкните по ней дважды) — там появится точка, и вы сразу её тащите. Правый щелчок по точке удаляет её.</li>
+<li><b>Двигать границы</b> <kbd>2</kbd> — тащите белые точки. Граница соседей сдвинется вместе. <b>Новая точка на границе: просто потяните за линию границы в нужном месте</b> (или щёлкните по ней дважды) — там появится точка, и вы сразу её тащите. Чтобы удалить точку, щёлкните по ней — рядом появится красная корзинка.</li>
 <li><b>Разделить</b> <kbd>3</kbd> — щёлкните по границе в любом месте, затем щелчками проведите линию через территорию и закончите щелчком по границе с другой стороны.</li>
 <li><b>Объединить</b> <kbd>4</kbd> — щёлкните по одной территории, затем по соседней.</li>
-<li><b>Нарисовать</b> <kbd>5</kbd> — обведите новую территорию щелчками. Точки прилипают к соседним границам. Замкните на первой точке или нажмите <kbd>Enter</kbd>.</li>
+<li><b>Нарисовать</b> <kbd>5</kbd> — обведите новую территорию щелчками. Точки прилипают к соседним границам. Замкните щелчком по первой точке или нажмите «Готово» сверху.</li>
 <li><b>Соседство</b> <kbd>6</kbd> — кто с кем граничит считается само по общим границам. Чтобы связать территории через воду или разорвать связь, щёлкните по двум территориям.</li>
 <li>Ошиблись — <kbd>Ctrl</kbd>+<kbd>Z</kbd> или «Отменить». <kbd>Esc</kbd> прерывает действие.</li>
 <li>Всё сохраняется в браузере само. Когда карта готова, нажмите <b>«Сохранить файл»</b> и отправьте файл Андрею.</li></ul>
@@ -115,7 +120,7 @@ let S=null;            // состояние карты
 let UNDO=[], REDO=[];
 let mode='sel', selT=null, view={...VB0};
 let tmp=null;          // временные данные инструмента (разрез, рисование, соседство, объединение)
-let showNodes=true, showLabels=true;
+let showNodes=true, showLabels=true, selN=null;
 const $=id=>document.getElementById(id);
 const svg=$('map'), gT=$('gT'), gA=$('gA'), gN=$('gN'), gL=$('gL'), gX=$('gX');
 const NS='http://www.w3.org/2000/svg';
@@ -195,10 +200,14 @@ function renderAdj(){ gA.innerHTML=''; if(mode!=='adj') return; const L=new Map(
 function renderNodes(){ gN.innerHTML=''; if(mode!=='pts'&&mode!=='cut'&&mode!=='draw') return; const k=pxK(), r=(mode==='pts'?5:4)*k;
   const used=new Set(); S.terr.forEach(t=>t.ring.forEach(n=>used.add(n)));
   for(const n of used){ const [x,y]=P(n); if(x<view.x-50||x>view.x+view.w+50||y<view.y-50||y>view.y+view.h+50) continue; mk('circle',{cx:x,cy:y,r,class:'n','data-n':n},gN); } }
-function renderTmp(){ gX.innerHTML=''; if(!tmp) return; const k=pxK();
+function renderTmp(){ gX.innerHTML=''; const k=pxK(); renderBar();
+  if(mode==='pts'&&selN!=null&&S.terr.some(t=>t.ring.includes(selN))){ const [x,y]=P(selN); mk('circle',{cx:x,cy:y,r:8*k,class:'nsel'},gX); const bx=x+18*k, by=y-18*k; const g=mk('g',{class:'trash',transform:`translate(${bx},${by}) scale(${k})`},gX); mk('circle',{r:12},g); mk('path',{d:'M-5,-3h10M-3.5,-3l.8,8h5.4l.8,-8M-2,-3v-2h4v2',fill:'none'},g); mk('title',{},g).textContent='Удалить точку'; g.addEventListener('mousedown',ev=>{ ev.stopPropagation(); ev.preventDefault(); const n=selN; selN=null; delNode(n); }); }
+  if(!tmp) return;
   if((mode==='cut'||mode==='draw')&&tmp.pts&&tmp.pts.length){ const pts=tmp.pts.map(q=>typeof q==='number'?P(q):q); mk('polyline',{points:pts.map(p=>p.join(',')).join(' ')+(tmp.mouse?' '+tmp.mouse.join(','):''),class:'draft'},gX); for(const p of pts) mk('circle',{cx:p[0],cy:p[1],r:6*k,class:'dpt'},gX); } }
+function renderBar(){ const b=$('bar'); const on=(mode==='draw'||mode==='cut')&&tmp&&tmp.pts&&tmp.pts.length; if(!on){ b.style.display='none'; return; } const n=tmp.pts.length;
+  b.innerHTML=(mode==='draw'?`<button class="main" ${n<3?'disabled':''} onclick="finishDraw()">✓ Готово${n<3?` (ещё ${3-n} т.)`:''}</button>`:'<span>Закончите разрез щелчком по границе</span>')+`<button onclick="tmp.pts.pop(); if(!tmp.pts.length) tmp=null; renderAll()">↶ Убрать точку</button><button onclick="tmp=null; renderAll()">✕ Отмена</button>`; b.style.display='flex'; }
 function renderHint(){ const H={sel:'Нажмите на территорию, чтобы изменить её название, замок, родовую землю и соседей.',
-  pts:'Тащите точки границ мышью — граница сдвинется сразу у обеих соседних территорий. Чтобы появилась новая точка, потяните прямо за линию границы в нужном месте (или щёлкните по ней дважды). Правый щелчок по точке — удалить её.',
+  pts:'Тащите точки границ мышью — граница сдвинется сразу у обеих соседних территорий. Чтобы появилась новая точка, потяните прямо за линию границы в нужном месте (или щёлкните по ней дважды). Чтобы удалить точку, щёлкните по ней и нажмите корзинку рядом.',
   cut:tmp&&tmp.pts&&tmp.pts.length?'Щёлкайте внутри территории, чтобы провести линию разреза, и закончите щелчком по границе. Esc — отмена, Backspace — убрать последнюю точку.':'Щёлкните по границе территории (в любом месте), откуда начнётся разрез.',
   merge:tmp&&tmp.a?`Теперь щёлкните по соседней территории — она присоединится к «${esc(T(tmp.a).name)}». Esc — отмена.`:'Щёлкните по первой территории (её название и свойства сохранятся).',
   draw:'Щёлкайте по карте, чтобы обвести новую территорию. Точки прилипают к существующим границам; две точки на одной границе — линия пройдёт вдоль неё. Замкните контур щелчком по первой точке или нажмите Enter. Backspace — убрать точку, Esc — отмена.',
@@ -231,11 +240,18 @@ function renderList(){ const q=($('q').value||'').trim().toLowerCase(); const L=
   $('list').innerHTML=L.map(t=>`<div class="li${t.id===selT?' on':''}" onclick="goTo(${t.id})">${t.castle?'♜ ':''}${esc(t.name||'(без названия)')}${t.home?` <small>· ${esc(t.home)}</small>`:''}</div>`).join('')||'<div class="dim">Ничего не найдено</div>'; }
 function goTo(id){ const t=T(id); if(!t) return; selT=id; if(mode!=='sel'&&mode!=='pts') mode='sel'; let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9; for(const n of t.ring){ const [x,y]=P(n); x0=Math.min(x0,x); y0=Math.min(y0,y); x1=Math.max(x1,x); y1=Math.max(y1,y); }
   const r=svg.clientWidth/svg.clientHeight; let w=Math.max(500,(x1-x0)*2.2), h=w/r; if(h<(y1-y0)*2.2){ h=(y1-y0)*2.2; w=h*r; } view={x:(x0+x1)/2-w/2,y:(y0+y1)/2-h/2,w,h}; setVB(); renderAll(); }
-svg.addEventListener('mousemove',e=>{ const tip=$('tip'); const p=e.target.closest&&e.target.closest('[data-id]'); if(p&&!drag){ const t=T(+p.dataset.id); tip.textContent=t?(t.name||'(без названия)'):''; tip.style.left=(e.offsetX+14)+'px'; tip.style.top=(e.offsetY+12)+'px'; tip.style.display=t?'block':'none'; } else tip.style.display='none'; });
+svg.addEventListener('mousemove',e=>{ const tip=$('tip'); const show=(txt,cls)=>{ tip.textContent=txt; tip.className=cls||''; tip.style.display='block'; const W=svg.clientWidth, tw=tip.offsetWidth; tip.style.left=(e.offsetX+16+tw>W-8?e.offsetX-16-tw:e.offsetX+16)+'px'; tip.style.top=(e.offsetY+14)+'px'; };
+  if(drag){ tip.style.display='none'; return; }
+  if(mode==='pts'){ if(e.target.closest('.trash')){ svg.style.cursor='pointer'; return show('Удалить точку','act'); }
+    if(e.target.dataset&&e.target.dataset.n!=null){ svg.style.cursor='grab'; return show('Тащите точку · щелчок — удалить','act'); }
+    const [x,y]=toMap(e); if(nearestEdge(x,y,6*pxK())){ svg.style.cursor='copy'; return show('Потяните — здесь появится новая точка','act'); } svg.style.cursor=''; }
+  else if((mode==='draw'||mode==='cut')){ const [x,y]=toMap(e); const k=pxK(); svg.style.cursor='crosshair'; if(nearestNode(x,y,10*k)!=null||nearestEdge(x,y,8*k)) return show(mode==='draw'?(tmp&&tmp.pts&&tmp.pts.length>=3&&nearestNode(x,y,10*k)===tmp.pts[0]?'Щёлкните, чтобы замкнуть территорию':'Точка прилипнет к границе'):(tmp&&tmp.pts&&tmp.pts.length?'Щёлкните, чтобы закончить разрез здесь':'Щёлкните, чтобы начать разрез здесь'),'act'); }
+  else svg.style.cursor='';
+  const p=e.target.closest&&e.target.closest('[data-id]'); if(p){ const t=T(+p.dataset.id); tip.textContent=t?(t.name||'(без названия)'):''; tip.style.left=(e.offsetX+14)+'px'; tip.style.top=(e.offsetY+12)+'px'; tip.style.display=t?'block':'none'; } else tip.style.display='none'; });
 svg.addEventListener('mouseleave',()=>{$('tip').style.display='none';});
 function help(show){ $('help').style.display=show?'flex':'none'; if(!show) try{ localStorage.setItem('map_editor_help','1'); }catch(e){} }
 // ---------- действия ----------
-function setMode(m){ mode=m; tmp=null; renderAll(); }
+function setMode(m){ mode=m; tmp=null; selN=null; renderAll(); }
 function delTerr(id){ const t=T(id); if(!confirm(`Удалить территорию «${t.name}»? Отменить можно кнопкой «Отменить».`)) return; begin(); S.terr=S.terr.filter(x=>x.id!==id); cleanAdj(); selT=null; commit('Территория удалена'); }
 function toggleAdj(a,b){ begin(); const k=pairK(a,b), cur=adjMap().get(k);
   if(cur==='auto'){ S.adjDel.push([a,b]); } else if(cur==='add'){ S.adjAdd=S.adjAdd.filter(([x,y])=>pairK(x,y)!==k); } else if(cur==='del'){ S.adjDel=S.adjDel.filter(([x,y])=>pairK(x,y)!==k); } else S.adjAdd.push([a,b]);
@@ -299,7 +315,7 @@ window.addEventListener('mousemove',e=>{ if(drag){ const dx=e.clientX-drag.sx, d
     return; }
   if((mode==='cut'||mode==='draw')&&tmp&&tmp.pts&&tmp.pts.length&&e.target.closest&&e.target.closest('svg')){ tmp.mouse=toMap(e); renderTmp(); } });
 window.addEventListener('mouseup',e=>{ if(!drag) return; const d=drag; drag=null;
-  if(d.node!=null){ if(d.moved) commit(); else PRE=snap(); return; }
+  if(d.node!=null){ if(d.moved){ selN=d.node; commit(); } else { PRE=snap(); selN=d.node; renderTmp(); } return; }
   if(d.edge&&!d.moved){ PRE=snap(); /* просто щелчок по линии — ниже обычная обработка */ }
   if(d.moved||e.button!==0) return; if(!e.target.closest||!e.target.closest('#map')) return;
   const now=Date.now(); if(mode==='pts'&&now-lastClk.t<450&&Math.hypot(e.clientX-lastClk.x,e.clientY-lastClk.y)<8){ lastClk={t:0,x:0,y:0}; return addPointAt(e); } lastClk={t:now,x:e.clientX,y:e.clientY};
@@ -321,6 +337,7 @@ window.addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.t
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){ e.preventDefault(); redo(); return; }
   if(e.key==='Escape'){ if($('help').style.display==='flex') return help(false); tmp=null; renderAll(); }
   const M={'1':'sel','2':'pts','3':'cut','4':'merge','5':'draw','6':'adj'}; if(M[e.key]&&!e.ctrlKey) setMode(M[e.key]);
+  if((e.key==='Delete'||e.key==='Backspace')&&mode==='pts'&&selN!=null){ e.preventDefault(); const n=selN; selN=null; delNode(n); return; }
   if(e.key==='Delete'&&mode==='sel'&&selT) delTerr(selT);
   if(e.key.toLowerCase()==='f'&&selT) goTo(selT);
   if(e.key==='Backspace'&&tmp&&tmp.pts&&tmp.pts.length){ e.preventDefault(); tmp.pts.pop(); if(!tmp.pts.length&&mode==='cut') tmp=null; renderAll(); }

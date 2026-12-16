@@ -33,6 +33,11 @@ label.ck{display:flex;gap:8px;align-items:center}
 #list{max-height:190px;overflow:auto;margin-top:5px;border:1px solid #5a3d20;border-radius:6px;background:rgba(0,0,0,.18)}
 .li{padding:3px 8px;cursor:pointer;font-size:13px}.li:hover{background:rgba(255,220,140,.15)}.li.on{background:rgba(255,205,90,.3);font-weight:bold}.li small{color:#d8bf8e}
 #checks li.go{cursor:pointer;text-decoration:underline dotted}
+#bar{position:absolute;top:12px;left:50%;transform:translateX(-50%);display:none;gap:8px;align-items:center;background:rgba(20,13,6,.92);border:1px solid #c99a4e;border-radius:12px;padding:8px 10px;z-index:3}
+#bar button.main{background:linear-gradient(#bff0c4,#6fcf7e);font-weight:bold}#bar button:disabled{opacity:.55;cursor:default}#bar span{font-size:14px;padding:0 6px}
+.nsel{fill:none;stroke:#ffd35a;stroke-width:3;vector-effect:non-scaling-stroke;pointer-events:none}
+.trash{cursor:pointer}.trash circle{fill:#c0392b;stroke:#fff;stroke-width:2}.trash path{stroke:#fff;stroke-width:1.6}.trash:hover circle{fill:#e74c3c}
+#tip.act{background:rgba(25,55,30,.95);border-color:#6fd08a}
 #tip{position:absolute;display:none;pointer-events:none;background:rgba(20,13,6,.92);border:1px solid #8a5a2b;border-radius:6px;padding:3px 8px;font-size:13px;white-space:nowrap}
 #help{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.55);z-index:5}
 #help .box{background:#2a1d12;border:2px solid #c99a4e;border-radius:12px;max-width:640px;padding:18px 22px;line-height:1.45;font-size:15px;max-height:90%;overflow:auto}
@@ -89,13 +94,13 @@ label.ck{display:flex;gap:8px;align-items:center}
     <g id="gT"></g><g id="gA"></g><g id="gL"></g><g id="gN"></g><g id="gX"></g>
   </svg>
   <div id="zoom"><button onclick="zoomBy(1/1.4)" aria-label="Приблизить">+</button><button onclick="zoomBy(1.4)" aria-label="Отдалить">−</button><button onclick="fitView()" aria-label="Вся карта" style="font-size:14px">⤢</button></div>
-  <div id="toast"></div><div id="tip"></div>
+  <div id="toast"></div><div id="tip"></div><div id="bar"></div>
   <div id="help" onclick="if(event.target===this) help(false)"><div class="box"><h3>Как пользоваться редактором</h3><ul>
 <li><b>Выбор</b> <kbd>1</kbd> — нажмите на территорию: справа можно поменять название, отметить замок и родовую землю фракции.</li>
-<li><b>Двигать границы</b> <kbd>2</kbd> — тащите белые точки. Граница соседей сдвинется вместе. <b>Новая точка на границе: просто потяните за линию границы в нужном месте</b> (или щёлкните по ней дважды) — там появится точка, и вы сразу её тащите. Правый щелчок по точке удаляет её.</li>
+<li><b>Двигать границы</b> <kbd>2</kbd> — тащите белые точки. Граница соседей сдвинется вместе. <b>Новая точка на границе: просто потяните за линию границы в нужном месте</b> (или щёлкните по ней дважды) — там появится точка, и вы сразу её тащите. Чтобы удалить точку, щёлкните по ней — рядом появится красная корзинка.</li>
 <li><b>Разделить</b> <kbd>3</kbd> — щёлкните по границе в любом месте, затем щелчками проведите линию через территорию и закончите щелчком по границе с другой стороны.</li>
 <li><b>Объединить</b> <kbd>4</kbd> — щёлкните по одной территории, затем по соседней.</li>
-<li><b>Нарисовать</b> <kbd>5</kbd> — обведите новую территорию щелчками. Точки прилипают к соседним границам. Замкните на первой точке или нажмите <kbd>Enter</kbd>.</li>
+<li><b>Нарисовать</b> <kbd>5</kbd> — обведите новую территорию щелчками. Точки прилипают к соседним границам. Замкните щелчком по первой точке или нажмите «Готово» сверху.</li>
 <li><b>Соседство</b> <kbd>6</kbd> — кто с кем граничит считается само по общим границам. Чтобы связать территории через воду или разорвать связь, щёлкните по двум территориям.</li>
 <li>Ошиблись — <kbd>Ctrl</kbd>+<kbd>Z</kbd> или «Отменить». <kbd>Esc</kbd> прерывает действие.</li>
 <li>Всё сохраняется в браузере само. Когда карта готова, нажмите <b>«Сохранить файл»</b> и отправьте файл Андрею.</li></ul>
