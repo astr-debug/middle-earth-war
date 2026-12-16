@@ -98,7 +98,7 @@ function renderHint(){ const H={sel:'Нажмите на территорию, �
   pts:'Тащите точки границ мышью — граница сдвинется сразу у обеих соседних территорий. Чтобы появилась новая точка, потяните прямо за линию границы в нужном месте (или щёлкните по ней дважды). Чтобы удалить точку, щёлкните по ней и нажмите корзинку рядом.',
   cut:tmp&&tmp.pts&&tmp.pts.length?'Щёлкайте внутри территории, чтобы провести линию разреза, и закончите щелчком по границе. Esc — отмена, Backspace — убрать последнюю точку.':'Щёлкните по границе территории (в любом месте), откуда начнётся разрез.',
   merge:tmp&&tmp.a?`Теперь щёлкните по соседней территории — она присоединится к «${esc(T(tmp.a).name)}». Esc — отмена.`:'Щёлкните по первой территории (её название и свойства сохранятся).',
-  draw:'Щёлкайте по карте, чтобы обвести новую территорию. Точки прилипают к существующим границам; две точки на одной границе — линия пройдёт вдоль неё. Замкните контур щелчком по первой точке или нажмите Enter. Backspace — убрать точку, Esc — отмена.',
+  draw:'Ведите мышью с зажатой левой кнопкой — граница нарисуется сама, точки расставятся автоматически (можно и щелчками). У чужой границы точки прилипают к ней. Замкните у первой точки или нажмите «Готово» сверху. Карту в этом режиме двигайте правой кнопкой.',
   adj:tmp&&tmp.a?`Щёлкните по второй территории, чтобы связать её с «${esc(T(tmp.a).name)}» или разорвать связь. Esc — отмена.`:'Линии показывают соседей: белые — по общей границе, зелёные пунктирные — добавлены вручную, красные — убраны вручную. Щёлкните по двум территориям, чтобы связать или разорвать.'};
   $('hint').innerHTML=H[mode]; document.querySelectorAll('#tools button[data-m]').forEach(b=>b.classList.toggle('on',b.dataset.m===mode)); }
 function renderSide(){ const box=$('props'); const t=selT&&T(selT);
@@ -185,20 +185,29 @@ function drawAdd(x,y){ const k=pxK();
       const f=[],bk=[]; for(let q=i;q!==j;q=(q+1)%r.length) f.push(r[q]); for(let q=i;q!==j;q=(q-1+r.length)%r.length) bk.push(r[q]); const path=(f.length<=bk.length?f:bk).slice(1); if(!best||path.length<best.length) best=path; }
     if(best&&best.length) pts.push(...best); }
   pts.push(n!=null?n:[x,y]); renderTmp(); }
+// упрощение линии от руки: оставляем только точки, где линия заметно поворачивает
+function rdp(pts,eps){ if(pts.length<3) return pts; let dm=0,id=0; const a=pts[0], b=pts[pts.length-1]; for(let i=1;i<pts.length-1;i++){ const d=segDist(pts[i][0],pts[i][1],a,b)[0]; if(d>dm){ dm=d; id=i; } }
+  if(dm>eps){ const l=rdp(pts.slice(0,id+1),eps), r=rdp(pts.slice(id),eps); return l.slice(0,-1).concat(r); } return [a,b]; }
+function freehandDone(stroke){ const k=pxK(); let pts=rdp(stroke,5*k); const out=[pts[0]]; for(const p of pts.slice(1)){ const q=out[out.length-1]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>=14*k) out.push(p); }
+  if(!tmp) tmp={pts:[]}; const n0=tmp.pts.length;
+  for(const [x,y] of out){ if(mode!=='draw'||!tmp) break; drawAdd(x,y); }
+  if(mode==='draw'&&tmp) toast(`Линия: ${tmp.pts.length-n0} точек. Продолжайте или замкните у первой точки`); renderAll(); }
 function finishDraw(){ const pts=tmp.pts; if(pts.length<3){ toast('Нужно хотя бы 3 точки'); return; } begin();
   const ring=pts.map(q=>typeof q==='number'?q:addNode(q[0],q[1])); const uniq=ring.filter((n,i)=>ring.indexOf(n)===i);
   const nt={id:UID++,name:'Новая территория',ring:uniq,castle:false,home:''}; orient(S,nt); S.terr.push(nt); tmp=null; selT=nt.id; mode='sel'; commit('Новая территория создана — задайте ей название справа'); }
 
 // ---------- мышь ----------
 let drag=null;
-svg.addEventListener('contextmenu',e=>{ e.preventDefault(); if(mode==='pts'&&e.target.dataset.n!=null){ delNode(+e.target.dataset.n); } });
+svg.addEventListener('contextmenu',e=>{ e.preventDefault(); if(window._noCtx) return; if(mode==='pts'&&e.target.dataset.n!=null){ delNode(+e.target.dataset.n); } });
 function delNode(n){ const L=ringsWithNode(n); if(L.some(t=>t.ring.length<=3)) return toast('Нельзя: у территории останется меньше 3 точек'); begin(); for(const t of L) t.ring=t.ring.filter(x=>x!==n); commit('Точка удалена'); }
-svg.addEventListener('mousedown',e=>{ if(e.button===1||e.button===2){ if(e.button===1){ e.preventDefault(); drag={pan:true,sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:true}; } return; }
+svg.addEventListener('mousedown',e=>{ if(e.button===1||e.button===2){ e.preventDefault(); drag={pan:true,sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:false,right:e.button===2}; return; }
   const [x,y]=toMap(e);
   if(mode==='pts'&&e.target.dataset.n!=null){ begin(); drag={node:+e.target.dataset.n,moved:false,sx:e.clientX,sy:e.clientY}; return; }
   if(mode==='pts'){ const ed=nearestEdge(x,y,6*pxK()); if(ed){ begin(); drag={edge:ed,x,y,moved:false,sx:e.clientX,sy:e.clientY}; return; } } // потянул за линию границы — появится новая точка
+  if(mode==='draw'){ drag={free:[[x,y]],sx:e.clientX,sy:e.clientY,moved:false}; return; } // рисование от руки
   drag={pan:true,sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:false}; });
 window.addEventListener('mousemove',e=>{ if(drag){ const dx=e.clientX-drag.sx, dy=e.clientY-drag.sy; if(Math.abs(dx)+Math.abs(dy)>3) drag.moved=true;
+    if(drag.free&&drag.moved){ const p=toMap(e), q=drag.free[drag.free.length-1]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>2*pxK()) drag.free.push(p); const pts=(tmp&&tmp.pts||[]).map(q=>typeof q==='number'?P(q):q).concat(drag.free); gX.innerHTML=''; mk('polyline',{points:pts.map(p=>p.join(',')).join(' '),class:'draft'},gX); return; }
     if(drag.pan&&drag.moved){ const k=pxK(); view.x=drag.vx-dx*k; view.y=drag.vy-dy*k; setVB(); }
     else if(drag.edge&&drag.moved){ const n=addNode(drag.x,drag.y); insertOnEdge(drag.edge.a,drag.edge.b,n); drag.node=n; drag.edge=null; renderNodes(); }
     if(drag.node!=null&&drag.moved){ const [x,y]=toMap(e); S.nodes[drag.node]=[Math.round(x*10)/10,Math.round(y*10)/10]; for(const t of ringsWithNode(drag.node)){ const p=gT.querySelector(`[data-id="${t.id}"]`); if(p) p.setAttribute('d',pathD(t)); } const c=gN.querySelector(`[data-n="${drag.node}"]`); if(c){ c.setAttribute('cx',x); c.setAttribute('cy',y); } }
@@ -207,6 +216,8 @@ window.addEventListener('mousemove',e=>{ if(drag){ const dx=e.clientX-drag.sx, d
 window.addEventListener('mouseup',e=>{ if(!drag) return; const d=drag; drag=null;
   if(d.node!=null){ if(d.moved){ selN=d.node; commit(); } else { PRE=snap(); selN=d.node; renderTmp(); } return; }
   if(d.edge&&!d.moved){ PRE=snap(); /* просто щелчок по линии — ниже обычная обработка */ }
+  if(d.free){ if(d.moved&&d.free.length>2){ freehandDone(d.free); return; } }
+  if(d.right&&d.moved){ window._noCtx=true; setTimeout(()=>window._noCtx=false,50); }
   if(d.moved||e.button!==0) return; if(!e.target.closest||!e.target.closest('#map')) return;
   const now=Date.now(); if(mode==='pts'&&now-lastClk.t<450&&Math.hypot(e.clientX-lastClk.x,e.clientY-lastClk.y)<8){ lastClk={t:0,x:0,y:0}; return addPointAt(e); } lastClk={t:now,x:e.clientX,y:e.clientY};
   clickMap(e); });
