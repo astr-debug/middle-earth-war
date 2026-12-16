@@ -92,8 +92,8 @@ label.ck{display:flex;gap:8px;align-items:center}
   <div id="toast"></div><div id="tip"></div>
   <div id="help" onclick="if(event.target===this) help(false)"><div class="box"><h3>Как пользоваться редактором</h3><ul>
 <li><b>Выбор</b> <kbd>1</kbd> — нажмите на территорию: справа можно поменять название, отметить замок и родовую землю фракции.</li>
-<li><b>Двигать границы</b> <kbd>2</kbd> — тащите белые точки. Граница соседей сдвинется вместе. Двойной щелчок по границе добавляет точку, правый щелчок по точке удаляет её.</li>
-<li><b>Разделить</b> <kbd>3</kbd> — щёлкните по точке на границе, затем щелчками проведите линию через территорию и закончите на другой точке границы.</li>
+<li><b>Двигать границы</b> <kbd>2</kbd> — тащите белые точки. Граница соседей сдвинется вместе. <b>Двойной щелчок по границе в любом месте добавляет новую точку</b> — её тоже можно тащить. Правый щелчок по точке удаляет её.</li>
+<li><b>Разделить</b> <kbd>3</kbd> — щёлкните по границе в любом месте, затем щелчками проведите линию через территорию и закончите щелчком по границе с другой стороны.</li>
 <li><b>Объединить</b> <kbd>4</kbd> — щёлкните по одной территории, затем по соседней.</li>
 <li><b>Нарисовать</b> <kbd>5</kbd> — обведите новую территорию щелчками. Точки прилипают к соседним границам. Замкните на первой точке или нажмите <kbd>Enter</kbd>.</li>
 <li><b>Соседство</b> <kbd>6</kbd> — кто с кем граничит считается само по общим границам. Чтобы связать территории через воду или разорвать связь, щёлкните по двум территориям.</li>
@@ -199,7 +199,7 @@ function renderTmp(){ gX.innerHTML=''; if(!tmp) return; const k=pxK();
   if((mode==='cut'||mode==='draw')&&tmp.pts&&tmp.pts.length){ const pts=tmp.pts.map(q=>typeof q==='number'?P(q):q); mk('polyline',{points:pts.map(p=>p.join(',')).join(' ')+(tmp.mouse?' '+tmp.mouse.join(','):''),class:'draft'},gX); for(const p of pts) mk('circle',{cx:p[0],cy:p[1],r:6*k,class:'dpt'},gX); } }
 function renderHint(){ const H={sel:'Нажмите на территорию, чтобы изменить её название, замок, родовую землю и соседей.',
   pts:'Тащите точки границ мышью — граница сдвинется сразу у обеих соседних территорий. Двойной щелчок по границе — новая точка. Правый щелчок по точке — удалить её.',
-  cut:tmp&&tmp.pts&&tmp.pts.length?'Щёлкайте внутри территории, чтобы провести линию разреза, и закончите на точке границы. Esc — отмена, Backspace — убрать последнюю точку.':'Щёлкните по точке на границе территории, откуда начнётся разрез.',
+  cut:tmp&&tmp.pts&&tmp.pts.length?'Щёлкайте внутри территории, чтобы провести линию разреза, и закончите щелчком по границе. Esc — отмена, Backspace — убрать последнюю точку.':'Щёлкните по границе территории (в любом месте), откуда начнётся разрез.',
   merge:tmp&&tmp.a?`Теперь щёлкните по соседней территории — она присоединится к «${esc(T(tmp.a).name)}». Esc — отмена.`:'Щёлкните по первой территории (её название и свойства сохранятся).',
   draw:'Щёлкайте по карте, чтобы обвести новую территорию. Точки прилипают к существующим границам; две точки на одной границе — линия пройдёт вдоль неё. Замкните контур щелчком по первой точке или нажмите Enter. Backspace — убрать точку, Esc — отмена.',
   adj:tmp&&tmp.a?`Щёлкните по второй территории, чтобы связать её с «${esc(T(tmp.a).name)}» или разорвать связь. Esc — отмена.`:'Линии показывают соседей: белые — по общей границе, зелёные пунктирные — добавлены вручную, красные — убраны вручную. Щёлкните по двум территориям, чтобы связать или разорвать.'};
@@ -298,14 +298,19 @@ window.addEventListener('mousemove',e=>{ if(drag){ const dx=e.clientX-drag.sx, d
   if((mode==='cut'||mode==='draw')&&tmp&&tmp.pts&&tmp.pts.length&&e.target.closest&&e.target.closest('svg')){ tmp.mouse=toMap(e); renderTmp(); } });
 window.addEventListener('mouseup',e=>{ if(!drag) return; const d=drag; drag=null;
   if(d.node!=null){ if(d.moved) commit(); else PRE=snap(); return; }
-  if(d.moved||e.button!==0) return; if(!e.target.closest||!e.target.closest('#map')) return; clickMap(e); });
-svg.addEventListener('dblclick',e=>{ if(mode!=='pts') return; const [x,y]=toMap(e); const ed=nearestEdge(x,y,10*pxK()); if(!ed) return; begin(); const n=addNode(x,y); insertOnEdge(ed.a,ed.b,n); commit('Точка добавлена'); });
+  if(d.moved||e.button!==0) return; if(!e.target.closest||!e.target.closest('#map')) return;
+  const now=Date.now(); if(mode==='pts'&&now-lastClk.t<450&&Math.hypot(e.clientX-lastClk.x,e.clientY-lastClk.y)<8){ lastClk={t:0,x:0,y:0}; return addPointAt(e); } lastClk={t:now,x:e.clientX,y:e.clientY};
+  clickMap(e); });
+let lastClk={t:0,x:0,y:0};
+function addPointAt(e){ if(mode!=='pts') return; const [x,y]=toMap(e); const ed=nearestEdge(x,y,10*pxK()); if(!ed) return toast('Чтобы добавить точку, щёлкните дважды прямо по линии границы'); begin(); const n=addNode(x,y); insertOnEdge(ed.a,ed.b,n); commit('Точка добавлена — её можно тащить'); }
 function clickMap(e){ const [x,y]=toMap(e); const k=pxK();
   if(mode==='sel'||mode==='pts'&&!e.target.dataset.n){ const t=terrAt(x,y); if(mode==='pts'&&!t) return; selT=t?t.id:null; renderTerr(); renderSide(); return; }
   if(mode==='merge'){ const t=terrAt(x,y); if(!t) return; if(!tmp||!tmp.a){ tmp={a:t.id}; renderTerr(); renderHint(); return; } if(t.id===tmp.a){ tmp=null; renderTerr(); renderHint(); return; }
     if(confirm(`Объединить «${T(tmp.a).name}» и «${t.name}» в одну территорию «${T(tmp.a).name}»?`)){ const a=tmp.a; tmp=null; if(!mergeTerr(a,t.id)) renderAll(); } else { tmp=null; renderAll(); } return; }
   if(mode==='adj'){ const t=terrAt(x,y); if(!t) return; if(!tmp||!tmp.a){ tmp={a:t.id}; renderTerr(); renderHint(); return; } if(t.id!==tmp.a) toggleAdj(tmp.a,t.id); tmp=null; renderAll(); return; }
-  if(mode==='cut'){ const n=nearestNode(x,y,10*k); if(!tmp||!tmp.pts){ if(n==null) return toast('Начните разрез с точки на границе (белые кружки)'); tmp={pts:[n]}; renderAll(); return; }
+  if(mode==='cut'){ let n=nearestNode(x,y,10*k);
+    if(n==null){ const ed=nearestEdge(x,y,8*k); if(ed){ begin(); n=addNode(x,y); insertOnEdge(ed.a,ed.b,n); } } // можно начинать и заканчивать в любом месте границы
+    if(!tmp||!tmp.pts){ if(n==null) return toast('Начните разрез на границе территории'); tmp={pts:[n]}; renderAll(); return; }
     if(n!=null) return finishCut(n); tmp.pts.push([x,y]); renderTmp(); return; }
   if(mode==='draw'){ if(!tmp) tmp={pts:[]}; drawAdd(x,y); renderHint(); return; } }
 window.addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
