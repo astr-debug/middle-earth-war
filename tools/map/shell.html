@@ -80,9 +80,13 @@ label.ck{display:flex;gap:8px;align-items:center}
   <h2>Найти территорию</h2><input id="q" placeholder="Начните вводить название…" oninput="renderList()"><div id="list"></div>
   <h2>Выбранная территория</h2>
   <div id="props"></div>
+  <h2>Фон карты</h2>
+  <div id="bginfo" class="dim"></div>
+  <div class="row" style="margin-top:6px"><button class="file">🖼 Загрузить свою картинку<input type="file" accept="image/*" onchange="if(this.files[0]) loadBG(this.files[0]); this.value=''"></button><button onclick="resetBG()">Стандартный фон</button></div>
+  <label>Как разместить картинку<select id="bgfit" onchange="setFit(this.value)"><option value="meet">Целиком, без искажений</option><option value="none">Растянуть на всю рамку карты</option></select></label>
   <h2>Файл</h2>
   <div class="row"><button onclick="download()">💾 Сохранить файл</button><button class="file">📂 Открыть файл<input type="file" accept=".json,application/json" onchange="if(this.files[0]) importFile(this.files[0]); this.value=''"></button></div>
-  <div class="row" style="margin-top:6px"><button onclick="resetMap()">Начать с карты игры</button><button onclick="help(true)">❓ Как пользоваться</button></div>
+  <div class="row" style="margin-top:6px"><button onclick="blankMap()">✏️ Рисовать с нуля</button><button onclick="resetMap()">Начать с карты игры</button><button onclick="help(true)">❓ Как пользоваться</button></div>
   <label>Яркость подложки<input type="range" min="0.2" max="1" step="0.05" value="0.85" oninput="document.querySelector('#map image').setAttribute('opacity',this.value)" style="width:100%"></label>
   <div id="checks"></div>
   <div id="stats"></div><div id="saved"></div>
@@ -90,7 +94,7 @@ label.ck{display:flex;gap:8px;align-items:center}
 </div>
 <div id="wrap">
   <svg id="map" viewBox="0 660 5120 3436" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Карта Средиземья">
-    <image href="map.jpg" x="0" y="660" width="5120" height="3436" opacity=".85"/>
+    <image href="map.jpg" x="0" y="660" width="5120" height="3436" opacity=".85" preserveAspectRatio="none"/>
     <g id="gT"></g><g id="gA"></g><g id="gL"></g><g id="gN"></g><g id="gX"></g>
   </svg>
   <div id="zoom"><button onclick="zoomBy(1/1.4)" aria-label="Приблизить">+</button><button onclick="zoomBy(1.4)" aria-label="Отдалить">−</button><button onclick="fitView()" aria-label="Вся карта" style="font-size:14px">⤢</button></div>
@@ -100,6 +104,8 @@ label.ck{display:flex;gap:8px;align-items:center}
 <li><b>Двигать границы</b> <kbd>2</kbd> — тащите белые точки. Граница соседей сдвинется вместе. <b>Новая точка на границе: просто потяните за линию границы в нужном месте</b> (или щёлкните по ней дважды) — там появится точка, и вы сразу её тащите. Чтобы удалить точку, щёлкните по ней — рядом появится красная корзинка.</li>
 <li><b>Разделить</b> <kbd>3</kbd> — щёлкните по границе в любом месте, затем щелчками проведите линию через территорию и закончите щелчком по границе с другой стороны.</li>
 <li><b>Объединить</b> <kbd>4</kbd> — щёлкните по одной территории, затем по соседней.</li>
+<li><b>Свой фон</b> — раздел «Фон карты»: загрузите картинку своей карты (JPG или PNG), она встанет под территории и попадёт в файл вместе с картой.</li>
+<li><b>Рисовать с нуля</b> — кнопка слева в разделе «Файл» убирает все территории, остаётся только картинка Средиземья. Дальше обводите территории инструментом «Нарисовать».</li>
 <li><b>Нарисовать</b> <kbd>5</kbd> — обведите новую территорию щелчками. Точки прилипают к соседним границам. Замкните щелчком по первой точке или нажмите «Готово» сверху.</li>
 <li><b>Соседство</b> <kbd>6</kbd> — кто с кем граничит считается само по общим границам. Чтобы связать территории через воду или разорвать связь, щёлкните по двум территориям.</li>
 <li>Ошиблись — <kbd>Ctrl</kbd>+<kbd>Z</kbd> или «Отменить». <kbd>Esc</kbd> прерывает действие.</li>

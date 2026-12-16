@@ -37,6 +37,18 @@ json.dump(gd,open('/home/claude/gamedata3.json','w'),ensure_ascii=False,separato
 castles=[t['name'] for t in T if t['castle']]
 eng=re.sub(r"const CASTLE = new Set\(\[.*?\]",'const CASTLE = new Set(['+','.join("'"+c+"'" for c in castles)+']',eng,count=1)
 hm={h:t['name'] for t in T for h in [t.get('home')] if h}
-for f,c,h in fac: eng=re.sub(r"('"+re.escape(f)+r"':\s*\{c:'#[0-9a-fA-F]{6}', home:')[^']+'",lambda m:m.group(1)+hm[f]+"'",eng,count=1)
+for f,c,h in fac: eng=re.sub(r"('"+re.escape(f)+r"':\s*\{c:'#[0-9a-fA-F]{6}', home:')[^']+'",lambda m:m.group(1)+hm[f]+"'",eng,count=1) if f in hm else eng
 open('/home/claude/game/engine2.js','w',encoding='utf-8').write(eng)
+bg=src.get('background')
+if bg and bg.get('data'):
+    import base64,io,os
+    from PIL import Image
+    raw=base64.b64decode(bg['data'].split(',',1)[1]); im=Image.open(io.BytesIO(raw)).convert('RGB')
+    W,H=2560,1718; canvas=Image.new('RGB',(W,H),(12,22,32))
+    if bg.get('fit')=='none': canvas=im.resize((W,H),Image.LANCZOS)
+    else:
+        k=min(W/im.width,H/im.height); nw,nh=round(im.width*k),round(im.height*k); canvas.paste(im.resize((nw,nh),Image.LANCZOS),((W-nw)//2,(H-nh)//2))
+    out=os.environ.get('MAP_JPG','/home/claude/middle-earth-war/map.jpg')
+    if os.path.exists(out): shutil.copy(out,out.replace('.jpg',f'_before_{stamp}.jpg'))
+    canvas.save(out,quality=86); print('фон карты записан:',out)
 print(f'готово: территорий {len(T)}, соседств {len(adj)}, замков {len(castles)}; резервные копии с меткой {stamp}')

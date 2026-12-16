@@ -80,9 +80,13 @@ label.ck{display:flex;gap:8px;align-items:center}
   <h2>Найти территорию</h2><input id="q" placeholder="Начните вводить название…" oninput="renderList()"><div id="list"></div>
   <h2>Выбранная территория</h2>
   <div id="props"></div>
+  <h2>Фон карты</h2>
+  <div id="bginfo" class="dim"></div>
+  <div class="row" style="margin-top:6px"><button class="file">🖼 Загрузить свою картинку<input type="file" accept="image/*" onchange="if(this.files[0]) loadBG(this.files[0]); this.value=''"></button><button onclick="resetBG()">Стандартный фон</button></div>
+  <label>Как разместить картинку<select id="bgfit" onchange="setFit(this.value)"><option value="meet">Целиком, без искажений</option><option value="none">Растянуть на всю рамку карты</option></select></label>
   <h2>Файл</h2>
   <div class="row"><button onclick="download()">💾 Сохранить файл</button><button class="file">📂 Открыть файл<input type="file" accept=".json,application/json" onchange="if(this.files[0]) importFile(this.files[0]); this.value=''"></button></div>
-  <div class="row" style="margin-top:6px"><button onclick="resetMap()">Начать с карты игры</button><button onclick="help(true)">❓ Как пользоваться</button></div>
+  <div class="row" style="margin-top:6px"><button onclick="blankMap()">✏️ Рисовать с нуля</button><button onclick="resetMap()">Начать с карты игры</button><button onclick="help(true)">❓ Как пользоваться</button></div>
   <label>Яркость подложки<input type="range" min="0.2" max="1" step="0.05" value="0.85" oninput="document.querySelector('#map image').setAttribute('opacity',this.value)" style="width:100%"></label>
   <div id="checks"></div>
   <div id="stats"></div><div id="saved"></div>
@@ -90,7 +94,7 @@ label.ck{display:flex;gap:8px;align-items:center}
 </div>
 <div id="wrap">
   <svg id="map" viewBox="0 660 5120 3436" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Карта Средиземья">
-    <image href="map.jpg" x="0" y="660" width="5120" height="3436" opacity=".85"/>
+    <image href="map.jpg" x="0" y="660" width="5120" height="3436" opacity=".85" preserveAspectRatio="none"/>
     <g id="gT"></g><g id="gA"></g><g id="gL"></g><g id="gN"></g><g id="gX"></g>
   </svg>
   <div id="zoom"><button onclick="zoomBy(1/1.4)" aria-label="Приблизить">+</button><button onclick="zoomBy(1.4)" aria-label="Отдалить">−</button><button onclick="fitView()" aria-label="Вся карта" style="font-size:14px">⤢</button></div>
@@ -100,6 +104,8 @@ label.ck{display:flex;gap:8px;align-items:center}
 <li><b>Двигать границы</b> <kbd>2</kbd> — тащите белые точки. Граница соседей сдвинется вместе. <b>Новая точка на границе: просто потяните за линию границы в нужном месте</b> (или щёлкните по ней дважды) — там появится точка, и вы сразу её тащите. Чтобы удалить точку, щёлкните по ней — рядом появится красная корзинка.</li>
 <li><b>Разделить</b> <kbd>3</kbd> — щёлкните по границе в любом месте, затем щелчками проведите линию через территорию и закончите щелчком по границе с другой стороны.</li>
 <li><b>Объединить</b> <kbd>4</kbd> — щёлкните по одной территории, затем по соседней.</li>
+<li><b>Свой фон</b> — раздел «Фон карты»: загрузите картинку своей карты (JPG или PNG), она встанет под территории и попадёт в файл вместе с картой.</li>
+<li><b>Рисовать с нуля</b> — кнопка слева в разделе «Файл» убирает все территории, остаётся только картинка Средиземья. Дальше обводите территории инструментом «Нарисовать».</li>
 <li><b>Нарисовать</b> <kbd>5</kbd> — обведите новую территорию щелчками. Точки прилипают к соседним границам. Замкните щелчком по первой точке или нажмите «Готово» сверху.</li>
 <li><b>Соседство</b> <kbd>6</kbd> — кто с кем граничит считается само по общим границам. Чтобы связать территории через воду или разорвать связь, щёлкните по двум территориям.</li>
 <li>Ошиблись — <kbd>Ctrl</kbd>+<kbd>Z</kbd> или «Отменить». <kbd>Esc</kbd> прерывает действие.</li>
@@ -245,7 +251,7 @@ svg.addEventListener('mousemove',e=>{ const tip=$('tip'); const show=(txt,cls)=>
   if(mode==='pts'){ if(e.target.closest('.trash')){ svg.style.cursor='pointer'; return show('Удалить точку','act'); }
     if(e.target.dataset&&e.target.dataset.n!=null){ svg.style.cursor='grab'; return show('Тащите точку · щелчок — удалить','act'); }
     const [x,y]=toMap(e); if(nearestEdge(x,y,6*pxK())){ svg.style.cursor='copy'; return show('Потяните — здесь появится новая точка','act'); } svg.style.cursor=''; }
-  else if((mode==='draw'||mode==='cut')){ const [x,y]=toMap(e); const k=pxK(); svg.style.cursor='crosshair'; if(nearestNode(x,y,10*k)!=null||nearestEdge(x,y,8*k)) return show(mode==='draw'?(tmp&&tmp.pts&&tmp.pts.length>=3&&nearestNode(x,y,10*k)===tmp.pts[0]?'Щёлкните, чтобы замкнуть территорию':'Точка прилипнет к границе'):(tmp&&tmp.pts&&tmp.pts.length?'Щёлкните, чтобы закончить разрез здесь':'Щёлкните, чтобы начать разрез здесь'),'act'); }
+  else if((mode==='draw'||mode==='cut')){ const [x,y]=toMap(e); const k=pxK(); svg.style.cursor='crosshair'; if(nearestNode(x,y,10*k)!=null||nearestEdge(x,y,8*k)) return show(mode==='draw'?(tmp&&tmp.pts&&tmp.pts.length>=3&&(()=>{ const f=tmp.pts[0], fp=typeof f==='number'?P(f):f; return Math.hypot(fp[0]-x,fp[1]-y)<=12*k; })()?'Щёлкните, чтобы замкнуть территорию':'Точка прилипнет к границе'):(tmp&&tmp.pts&&tmp.pts.length?'Щёлкните, чтобы закончить разрез здесь':'Щёлкните, чтобы начать разрез здесь'),'act'); }
   else svg.style.cursor='';
   const p=e.target.closest&&e.target.closest('[data-id]'); if(p){ const t=T(+p.dataset.id); tip.textContent=t?(t.name||'(без названия)'):''; tip.style.left=(e.offsetX+14)+'px'; tip.style.top=(e.offsetY+12)+'px'; tip.style.display=t?'block':'none'; } else tip.style.display='none'; });
 svg.addEventListener('mouseleave',()=>{$('tip').style.display='none';});
@@ -285,7 +291,9 @@ function mergeTerr(a,b){ const A=T(a), B=T(b); const ea=edgesOf(A.ring), eb=edge
   for(const p of S.adjAdd) for(let i=0;i<2;i++) if(p[i]===b) p[i]=a; for(const p of S.adjDel) for(let i=0;i<2;i++) if(p[i]===b) p[i]=a;
   S.terr=S.terr.filter(t=>t.id!==b); cleanAdj(); selT=a; commit(`«${B.name}» присоединена к «${A.name}»`); return true; }
 // --- рисование
-function drawAdd(x,y){ const k=pxK(); let n=nearestNode(x,y,10*k);
+function drawAdd(x,y){ const k=pxK();
+  if(tmp.pts.length>=3){ const f=tmp.pts[0], fp=typeof f==='number'?P(f):f; if(Math.hypot(fp[0]-x,fp[1]-y)<=12*k) return finishDraw(); } // щелчок по первой точке замыкает контур
+  let n=nearestNode(x,y,10*k);
   if(n==null){ const e=nearestEdge(x,y,8*k); if(e){ begin(); n=addNode(x,y); insertOnEdge(e.a,e.b,n); } }
   const pts=tmp.pts;
   if(n!=null&&pts.length&&n===pts[0]&&pts.length>=3) return finishDraw();
@@ -343,6 +351,18 @@ window.addEventListener('keydown',e=>{ if(e.target.tagName==='INPUT'||e.target.t
   if(e.key==='Backspace'&&tmp&&tmp.pts&&tmp.pts.length){ e.preventDefault(); tmp.pts.pop(); if(!tmp.pts.length&&mode==='cut') tmp=null; renderAll(); }
   if(e.key==='Enter'&&mode==='draw'&&tmp&&tmp.pts) finishDraw(); });
 
+// ---------- фон карты ----------
+let BG=null; // {data, fit:'meet'|'none', w, h}
+function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('map_editor',1); r.onupgradeneeded=()=>r.result.createObjectStore('kv'); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); }
+async function idbSet(k,v){ try{ const db=await idb(); await new Promise((res,rej)=>{ const tx=db.transaction('kv','readwrite'); v==null?tx.objectStore('kv').delete(k):tx.objectStore('kv').put(v,k); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }catch(e){ toast('Не удалось сохранить фон в браузере'); } }
+async function idbGet(k){ try{ const db=await idb(); return await new Promise(res=>{ const q=db.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>res(null); }); }catch(e){ return null; } }
+function applyBG(){ const im=document.querySelector('#map image'); if(BG&&BG.data){ im.setAttribute('href',BG.data); im.setAttribute('preserveAspectRatio',BG.fit==='none'?'none':'xMidYMid meet'); }
+  else { im.setAttribute('href','map.jpg'); im.setAttribute('preserveAspectRatio','none'); }
+  $('bginfo').innerHTML=BG&&BG.data?`Своя картинка ${BG.w}×${BG.h}${BG.w<2560?' <span style="color:#ffb08a">— маловато, лучше от 2560 в ширину</span>':''}`:'Стандартная карта Средиземья'; $('bgfit').value=BG&&BG.fit||'meet'; $('bgfit').disabled=!(BG&&BG.data); }
+function loadBG(f){ if(!/^image\//.test(f.type)) return alert('Это не картинка. Подойдут JPG, PNG или WEBP.');
+  const r=new FileReader(); r.onload=()=>{ const img=new Image(); img.onload=()=>{ BG={data:r.result,fit:'meet',w:img.naturalWidth,h:img.naturalHeight}; idbSet('bg',BG); applyBG(); toast('Фон заменён. Чтобы рисовать территории с нуля, нажмите «Рисовать с нуля».'); }; img.onerror=()=>alert('Не получилось открыть картинку'); img.src=r.result; }; r.readAsDataURL(f); }
+function setFit(v){ if(!BG) return; BG.fit=v; idbSet('bg',BG); applyBG(); }
+function resetBG(){ if(!BG) return; if(!confirm('Вернуть стандартную карту Средиземья в качестве фона?')) return; BG=null; idbSet('bg',null); applyBG(); toast('Вернулся стандартный фон'); }
 // ---------- файл ----------
 function exportData(){ // сжатый вид: только используемые узлы, территории с центрами
   const used=[...new Set(S.terr.flatMap(t=>t.ring))], map=new Map(used.map((n,i)=>[n,i]));
@@ -350,6 +370,7 @@ function exportData(){ // сжатый вид: только используем
     territories:S.terr.map(t=>({name:t.name.trim(),ring:t.ring.map(n=>map.get(n)),castle:!!t.castle,home:t.home||null,pt:ptOf(t)})),
     adjacency:[]};
   const idx=new Map(S.terr.map((t,i)=>[t.id,i])); for(const [k,v] of adjMap()){ if(v==='del') continue; const [a,b]=k.split('-').map(Number); out.adjacency.push([idx.get(a),idx.get(b)]); }
+  if(BG&&BG.data) out.background={data:BG.data,fit:BG.fit,w:BG.w,h:BG.h};
   out.manual={add:S.adjAdd.map(([a,b])=>[idx.get(a),idx.get(b)]),del:S.adjDel.map(([a,b])=>[idx.get(a),idx.get(b)])};
   return out; }
 function download(){ const data=exportData(); const W=document.querySelector('#checks li'); if(W&&!confirm('В проверке есть замечания. Всё равно сохранить файл? (Его можно доделать позже.)')) return;
@@ -357,12 +378,13 @@ function download(){ const data=exportData(); const W=document.querySelector('#c
 function importFile(f){ const r=new FileReader(); r.onload=()=>{ try{ const d=JSON.parse(r.result); if(d.format!=='middle-earth-map') throw 0; begin();
       S={v:1,nodes:d.nodes,terr:d.territories.map(t=>({id:UID++,name:t.name,ring:t.ring,castle:t.castle,home:t.home||'',pt0:t.pt})),adjAdd:[],adjDel:[]}; S.terr.forEach(t=>t.sig=sigOf(S,t));
       const ids=S.terr.map(t=>t.id); S.adjAdd=(d.manual&&d.manual.add||[]).map(([a,b])=>[ids[a],ids[b]]); S.adjDel=(d.manual&&d.manual.del||[]).map(([a,b])=>[ids[a],ids[b]]);
-      selT=null; commit('Файл карты открыт'); }catch(e){ alert('Это не файл редактора карты.'); } }; r.readAsText(f); }
+      if(d.background&&d.background.data){ BG=d.background; idbSet('bg',BG); } applyBG(); selT=null; commit('Файл карты открыт'); }catch(e){ alert('Это не файл редактора карты.'); } }; r.readAsText(f); }
+function blankMap(){ if(!confirm('Убрать все территории и рисовать карту с нуля? Останется только картинка Средиземья. Вернуть можно кнопкой «Отменить» или «Начать с карты игры».')) return; begin(); S={v:1,nodes:[],terr:[],adjAdd:[],adjDel:[]}; selT=null; selN=null; mode='draw'; tmp=null; commit('Чистая карта — обводите территории инструментом «Нарисовать»'); fitView(); }
 function resetMap(){ if(!confirm('Начать заново с карты, которая сейчас в игре? Текущий черновик пропадёт (отменить можно кнопкой «Отменить»).')) return; begin(); UID=1; S=fromInit(); selT=null; commit('Загружена карта из игры'); }
 
 // ---------- старт ----------
 (function(){ let d=null; try{ d=JSON.parse(localStorage.getItem(LS_KEY)); }catch(e){}
-  S=d&&d.terr?d:fromInit(); maxUid(); PRE=snap(); fitView(); renderAll(); if(d&&d.terr) toast('Открыт ваш черновик'); save();
+  S=d&&d.terr?d:fromInit(); maxUid(); PRE=snap(); fitView(); renderAll(); applyBG(); idbGet('bg').then(v=>{ if(v&&v.data){ BG=v; applyBG(); } }); if(d&&d.terr) toast('Открыт ваш черновик'); save();
   let seen=null; try{ seen=localStorage.getItem('map_editor_help'); }catch(e){} help(!seen); })();
 window.addEventListener('resize',setVB);
 
