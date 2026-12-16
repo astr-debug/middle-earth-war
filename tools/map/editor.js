@@ -174,7 +174,7 @@ function mergeTerr(a,b){ const A=T(a), B=T(b); const ea=edgesOf(A.ring), eb=edge
   S.terr=S.terr.filter(t=>t.id!==b); cleanAdj(); selT=a; commit(`«${B.name}» присоединена к «${A.name}»`); return true; }
 // --- рисование
 function drawAdd(x,y){ const k=pxK();
-  if(tmp.pts.length>=3){ const f=tmp.pts[0], fp=typeof f==='number'?P(f):f; if(Math.hypot(fp[0]-x,fp[1]-y)<=12*k) return finishDraw(); } // щелчок по первой точке замыкает контур
+  if(tmp.pts.length>=3){ const f=tmp.pts[0], fp=typeof f==='number'?P(f):f; if(Math.hypot(fp[0]-x,fp[1]-y)<=18*k) return finishDraw(); } // щелчок по первой точке замыкает контур
   let n=nearestNode(x,y,10*k);
   if(n==null){ const e=nearestEdge(x,y,8*k); if(e){ begin(); n=addNode(x,y); insertOnEdge(e.a,e.b,n); } }
   const pts=tmp.pts;
@@ -190,6 +190,9 @@ function rdp(pts,eps){ if(pts.length<3) return pts; let dm=0,id=0; const a=pts[0
   if(dm>eps){ const l=rdp(pts.slice(0,id+1),eps), r=rdp(pts.slice(id),eps); return l.slice(0,-1).concat(r); } return [a,b]; }
 function freehandDone(stroke){ const k=pxK(); let pts=rdp(stroke,5*k); const out=[pts[0]]; for(const p of pts.slice(1)){ const q=out[out.length-1]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>=14*k) out.push(p); }
   if(!tmp) tmp={pts:[]}; const n0=tmp.pts.length;
+  // вернулись к началу контура — замыкаем сразу, как в графических редакторах
+  const f0=tmp.pts.length?(typeof tmp.pts[0]==='number'?P(tmp.pts[0]):tmp.pts[0]):stroke[0], last=stroke[stroke.length-1], near=(p)=>Math.hypot(p[0]-f0[0],p[1]-f0[1])<=24*k;
+  if(near(last)&&n0+out.length>=4){ const body=(n0?out:out.slice(1)).filter((p,i,a)=>!(i>a.length-3&&near(p))); if(!n0) drawAdd(out[0][0],out[0][1]); for(const [x,y] of body){ if(mode!=='draw'||!tmp) return; drawAdd(x,y); } if(mode==='draw'&&tmp){ if(tmp.pts.length>=3) finishDraw(); else renderAll(); } return; }
   for(const [x,y] of out){ if(mode!=='draw'||!tmp) break; drawAdd(x,y); }
   if(mode==='draw'&&tmp) toast(`Линия: ${tmp.pts.length-n0} точек. Продолжайте или замкните у первой точки`); renderAll(); }
 function finishDraw(){ const pts=tmp.pts; if(pts.length<3){ toast('Нужно хотя бы 3 точки'); return; } begin();
@@ -207,7 +210,7 @@ svg.addEventListener('mousedown',e=>{ if(e.button===1||e.button===2){ e.preventD
   if(mode==='draw'){ drag={free:[[x,y]],sx:e.clientX,sy:e.clientY,moved:false}; return; } // рисование от руки
   drag={pan:true,sx:e.clientX,sy:e.clientY,vx:view.x,vy:view.y,moved:false}; });
 window.addEventListener('mousemove',e=>{ if(drag){ const dx=e.clientX-drag.sx, dy=e.clientY-drag.sy; if(Math.abs(dx)+Math.abs(dy)>3) drag.moved=true;
-    if(drag.free&&drag.moved){ const p=toMap(e), q=drag.free[drag.free.length-1]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>2*pxK()) drag.free.push(p); const pts=(tmp&&tmp.pts||[]).map(q=>typeof q==='number'?P(q):q).concat(drag.free); gX.innerHTML=''; mk('polyline',{points:pts.map(p=>p.join(',')).join(' '),class:'draft'},gX); return; }
+    if(drag.free&&drag.moved){ const p=toMap(e), q=drag.free[drag.free.length-1]; const f0=tmp&&tmp.pts&&tmp.pts.length?(typeof tmp.pts[0]==='number'?P(tmp.pts[0]):tmp.pts[0]):drag.free[0]; if(Math.hypot(p[0]-q[0],p[1]-q[1])>2*pxK()) drag.free.push(p); const pts=(tmp&&tmp.pts||[]).map(q=>typeof q==='number'?P(q):q).concat(drag.free); gX.innerHTML=''; mk('polyline',{points:pts.map(p=>p.join(',')).join(' '),class:'draft'},gX); const k=pxK(); const close=drag.free.length>8&&Math.hypot(p[0]-f0[0],p[1]-f0[1])<=24*k; mk('circle',{cx:f0[0],cy:f0[1],r:(close?14:7)*k,class:close?'dclose':'dpt'},gX); svg.style.cursor=close?'cell':'crosshair'; return; }
     if(drag.pan&&drag.moved){ const k=pxK(); view.x=drag.vx-dx*k; view.y=drag.vy-dy*k; setVB(); }
     else if(drag.edge&&drag.moved){ const n=addNode(drag.x,drag.y); insertOnEdge(drag.edge.a,drag.edge.b,n); drag.node=n; drag.edge=null; renderNodes(); }
     if(drag.node!=null&&drag.moved){ const [x,y]=toMap(e); S.nodes[drag.node]=[Math.round(x*10)/10,Math.round(y*10)/10]; for(const t of ringsWithNode(drag.node)){ const p=gT.querySelector(`[data-id="${t.id}"]`); if(p) p.setAttribute('d',pathD(t)); } const c=gN.querySelector(`[data-n="${drag.node}"]`); if(c){ c.setAttribute('cx',x); c.setAttribute('cy',y); } }
