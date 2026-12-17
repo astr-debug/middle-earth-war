@@ -1002,6 +1002,7 @@ function ringRank(pi){ return G.ring.indexOf(pi); }
 function aliveCount(){ return G.players.filter(p=>p.alive).length; }
 
 function newBattle(from,to,att,def,moving,ok){
+  G.lastFight=G.round;
   G.battle={from,to,att,def,moving,ok,sup:{},supQ:[],card:{},last:{},disabled:{},cancelled:false,q:[],pending:[],
     salemeUnit:null,drogot:{},gulmatar:{},lostFoot:{a:0,d:0},ring:null,stage:'support',notes:[],coinsUsed:{},golf:{},xsup:{}};
   for(const n of ADJ[to]){ const o=G.orders[n]; if(o&&ORD[o.k].t==='S'&&G.units[n].length) G.battle.supQ.push(n); }
@@ -1309,9 +1310,9 @@ function cardExp(pi){ const p=P(pi); const L=p.hand.length?p.hand:p.discard; if(
 function tValue(t,pi){ let v=1; if(CASTLE.has(t)) v+=3; const b=G.bld[t]; if(b.fort) v+=2; if(b.mine) v+=1; if(b.barracks) v+=0.5;
   const h=homeOwner(t); if(h>=0&&h!==pi) v+=3; if(h===pi) v+=5; return v; }
 function defWalls(t){ const u=G.units[t]; return u.length?(hasWalls(t)?3:0):(G.bld[t].fort?3:(homeOwner(t)>=0?1:0)); }
-function supEst(q,to,excl,vsW,known,pi){ let s=0; for(const n of ADJ[to]){ if(n===excl||G.owner[n]!==q||!G.units[n].length) continue; const v=strength(G.units[n],vsW);
-  if(known){ const o=G.orders[n]; if(o&&o.p===q&&ORD[o.k].t==='S') s+=v+ORD[o.k].b; }
-  else s+=v*(q===pi?0.6:botLv(pi).sup); } return s; }
+function supEst(q,to,excl,vsW,known,pi){ let s=0; for(const n of ADJ[to]){ const ow=G.owner[n]; if(n===excl||ow<0||!allied(ow,q)||!G.units[n].length) continue; const v=strength(G.units[n],vsW);
+  if(known){ const o=G.orders[n]; if(o&&o.p===ow&&ORD[o.k].t==='S') s+=v+ORD[o.k].b; }
+  else s+=v*(ow===pi?0.6:botLv(pi).sup*(ow===q?1:0.8)); } return s; }
 const sig=x=>1/(1+Math.exp(-x));
 // вероятность выиграть бой (без знания карт)
 function estAttack(pi,from,to,units,known,ordB){
@@ -1333,32 +1334,42 @@ function threat(t,pi){
   return worst*botStyle().def;
 }
 
+// сколько раундов подряд не было ни одного боя
+function stall(){ return Math.max(0,G.round-(G.lastFight==null?G.round:G.lastFight)-1); }
+function teamArmy(pi){ let v=0; G.players.forEach((p,i)=>{ if(p.alive&&allied(pi,i)) v+=army(i); }); return v; }
+// общая цель союза: самая уязвимая вражеская земля рядом с нашими войсками
+function teamFocus(pi){ const S=G.solo; if(!S) return null; S.focus=S.focus||{}; const key=(teamOf(pi)||('p'+pi))+'|'+G.round; if(key in S.focus) return S.focus[key];
+  let best=null,bv=-1e9; for(let t=0;t<N;t++){ const o=G.owner[t]; if(o<0||allied(pi,o)||!P(o).alive) continue;
+    let near=0; for(const n of ADJ[t]){ const ow=G.owner[n]; if(ow>=0&&allied(pi,ow)) near+=strength(G.units[n],hasWalls(t)); } if(!near) continue;
+    const dp=strength(G.units[t],false)+defWalls(t)+supEst(o,t,-1,false,false,pi)+2; const v=near-dp+(homeOwner(t)===o?1:0)+(terrCount(o)<=3?2:0); if(v>bv){ bv=v; best=t; } }
+  S.focus[key]=best; return best; }
+function endBoost(pi){ const en=enemiesOf(pi); let k=1+Math.min(1.2,stall()*0.3); if(en.length===1) k*=1.2; const ta=teamArmy(pi), ea=en.reduce((s,i)=>s+army(i),0); if(ea*3<ta) k*=1.3; return k; }
 function army(pi){ let v=0; for(let t=0;t<N;t++) if(G.owner[t]===pi) v+=strength(G.units[t],false); return v; }
 function enemiesOf(pi){ return G.players.map((_,i)=>i).filter(i=>!allied(pi,i)&&P(i).alive); }
 function aggrEff(pi){ const en=enemiesOf(pi); const ea=Math.max(1,Math.max(0,...en.map(army))); const pres=Math.min(2,Math.max(0.5,army(pi)/ea));
-  return botLv(pi).ag*botStyle().aggr*(0.75+0.35*pres)*(1+Math.min(0.6,G.round*0.015)); }
+  return botLv(pi).ag*botStyle().aggr*(0.75+0.35*pres)*(1+Math.min(0.6,G.round*0.015))*endBoost(pi); }
 function distMap(pi){ const d=Array(N).fill(99), q=[]; for(let t=0;t<N;t++) if(G.owner[t]>=0&&!allied(pi,G.owner[t])&&P(G.owner[t]).alive){ d[t]=0; q.push(t); }
   for(let k=0;k<q.length;k++){ const t=q[k]; for(const n of ADJ[t]) if(d[n]>d[t]+1){ d[n]=d[t]+1; q.push(n); } } return d; }
 // ---------- замыслы ----------
 function botPlan(pi){
-  const lv=botLv(pi), st=botStyle(), ag=aggrEff(pi), dm=distMap(pi);
+  const lv=botLv(pi), st=botStyle(), ag=aggrEff(pi), dm=distMap(pi), foc=teamFocus(pi), relax=Math.min(0.6,stall()*0.15);
   const mine=[]; for(let t=0;t<N;t++) if(G.owner[t]===pi&&(G.units[t].length||hasBuildings(t))) mine.push(t);
   const cands=[];
   for(const t of mine){ if(!G.units[t].length) continue;
     const leave=(t===P(pi).home||CASTLE.has(t))?threat(t,pi)*tValue(t,pi)*0.5:threat(t,pi)*0.6;
     for(const n of ADJ[t]){ const o=G.owner[n];
       if(o>=0&&o!==pi&&allied(pi,o)) continue;
-      if(o===pi){ if(dm[n]<dm[t]&&dm[t]<99&&G.units[n].length+G.units[t].length<=CAP&&threat(t,pi)<0.5) cands.push({t,n,sc:0.55*ag+(dm[n]===1?0.3:0)+botNoise(pi)*0.5,battle:false}); continue; }
+      if(o===pi){ if(dm[n]<dm[t]&&dm[t]<99&&G.units[n].length+G.units[t].length<=CAP&&threat(t,pi)<0.5) cands.push({t,n,sc:0.55*ag+(dm[n]===1?0.3:0)+Math.min(1,stall()*0.2)+(foc!=null&&[...ADJ[n]].includes(foc)?0.4:0)+botNoise(pi)*0.5,battle:false}); continue; }
       const free=o<0&&!G.units[n].length;
       let sc, battle=false;
       if(o<0&&G.units[n].length) continue;
       const eb=o>=0?1.5:0;
       if(free) sc=(tValue(n,pi)+eb)*0.9*ag-leave*0.7;
-      else { battle=true; const p=estAttack(pi,t,n,G.units[t],false,1); sc=p*(tValue(n,pi)*1.3+eb+0.4*G.units[n].length)*ag-(1-p)*(1.2+0.5*G.units[t].length)-leave; }
+      else { battle=true; const p=estAttack(pi,t,n,G.units[t],false,1); sc=p*(tValue(n,pi)*1.3+eb+0.4*G.units[n].length)*ag-(1-p)*(1.2+0.5*G.units[t].length)-leave; if(n===foc) sc+=0.8*(1+stall()*0.3); }
       cands.push({t,n,sc:sc+botNoise(pi),battle}); } }
   cands.sort((a,b)=>b.sc-a.sc);
   const used=new Set(), tgt=new Set(), picks=[];
-  let nb=0; for(const c of cands){ if(picks.length>=3) break; if(used.has(c.t)||tgt.has(c.n)||c.sc<lv.thr) continue; if(c.battle&&nb>=lv.maxA) continue; if(c.battle) nb++; used.add(c.t); tgt.add(c.n); picks.push(c); }
+  let nb=0; for(const c of cands){ if(picks.length>=3) break; if(used.has(c.t)||tgt.has(c.n)||c.sc<lv.thr-relax) continue; if(c.battle&&nb>=lv.maxA) continue; if(c.battle) nb++; used.add(c.t); tgt.add(c.n); picks.push(c); }
   const aKeys=['A1','A0','Am']; picks.sort((a,b)=>(b.battle-a.battle)||(b.sc-a.sc));
   picks.forEach((c,i)=>setOrder(c.t,aKeys[i],pi,true));
   // защита
@@ -1367,8 +1378,10 @@ function botPlan(pi){
   const dK=['D2','D1']; let di=0; const dset=new Set();
   for(const x of thr){ if(di>=lv.maxD) break; if(x.v<0.4) break; setOrder(x.t,dK[di++],pi,true); dset.add(x.t); }
   // поддержка: соседи наших целей и наших угрожаемых земель
-  const want=new Set([...picks.filter(c=>c.battle).map(c=>c.n),...thr.filter(x=>x.v>=0.4).map(x=>x.t)]);
-  const sups=rest.filter(t=>!dset.has(t)&&G.units[t].length&&[...ADJ[t]].some(n=>want.has(n))).map(t=>({t,v:strength(G.units[t],false)+botNoise(pi)*0.3})).sort((a,b)=>b.v-a.v);
+  const want=new Set([...picks.filter(c=>c.battle).map(c=>c.n),...thr.filter(x=>x.v>=0.4).map(x=>x.t)]); if(foc!=null) want.add(foc);
+  // приказы атаки союзников, поставленные раньше нас: поддержим их цели
+  G.orders.forEach((o,t)=>{ if(o&&o.p!==pi&&allied(pi,o.p)&&ORD[o.k].t==='A') for(const n of ADJ[t]){ const ow=G.owner[n]; if(ow>=0&&!allied(pi,ow)) want.add(n); } });
+  const sups=rest.filter(t=>!dset.has(t)&&G.units[t].length&&[...ADJ[t]].some(n=>want.has(n))).map(t=>({t,v:strength(G.units[t],false)+([...ADJ[t]].includes(foc)?2:0)+botNoise(pi)*0.3})).sort((a,b)=>b.v-a.v);
   const sK=['S1','S0']; sups.slice(0,2).forEach((x,i)=>setOrder(x.t,sK[i],pi,true));
   // оставшиеся защиты — на самые ценные земли
   for(const x of thr){ if(di>=lv.maxD) break; if(G.orders[x.t]) continue; setOrder(x.t,dK[di++],pi,true); }
@@ -1386,7 +1399,7 @@ function botPalantir(pi){
 
 // ---------- атаки ----------
 function chooseMove(pi,from){
-  const lv=botLv(pi), st=botStyle(), ag=aggrEff(pi), dm=distMap(pi), m=movable(from); if(!m) return null;
+  const lv=botLv(pi), st=botStyle(), ag=aggrEff(pi), dm=distMap(pi), m=movable(from), foc=teamFocus(pi), relax=Math.min(0.6,stall()*0.15); if(!m) return null;
   const all=G.units[from].map((u,i)=>({u,i})).filter(x=>x.i<m);
   let best=null;
   for(const n of ADJ[from]){ const o=G.owner[n]; if(o>=0&&o!==pi&&allied(pi,o)) continue;
@@ -1397,7 +1410,7 @@ function chooseMove(pi,from){
       const keep=(from===P(pi).home||CASTLE.has(from))&&threat(from,pi)>0.45&&G.units[from].length>1;
       if(keep) take=take.slice(0,Math.max(1,take.length-1));
       take=take.slice(0,room); if(!take.length) continue;
-      let sc=o===pi?Math.max((threat(n,pi)-threat(from,pi))*tValue(n,pi)*0.6-0.3,(dm[n]<dm[from]&&threat(from,pi)<0.5)?0.5*ag:-1):tValue(n,pi)*0.9*ag;
+      let sc=o===pi?Math.max((threat(n,pi)-threat(from,pi))*tValue(n,pi)*0.6-0.3,(dm[n]<dm[from]&&threat(from,pi)<0.5)?0.5*ag+Math.min(1,stall()*0.2)+(foc!=null&&[...ADJ[n]].includes(foc)?0.4:0):-1):tValue(n,pi)*0.9*ag;
       if(keep) sc+=0.2;
       sc+=botNoise(pi)*0.5; if(!best||sc>best.sc) best={n,take:take.map(x=>x.i),sc}; continue; }
     const free=false;
@@ -1405,9 +1418,9 @@ function chooseMove(pi,from){
     let take=all.filter(x=>x.u!=='о'||hasWalls(n)); if(!take.length) continue;
     if(free){ take=take.slice(0,CAP); const sc=(tValue(n,pi)+1.5)*1.1*ag+botNoise(pi)*0.5; if(!best||sc>best.sc) best={n,take:take.map(x=>x.i),sc}; continue; }
     const p=estAttack(pi,from,n,take.map(x=>x.u),true,ORD[G.orders[from].k].b);
-    const sc=p*(tValue(n,pi)*1.3+1.5+0.4*G.units[n].length)*ag-(1-p)*(1.2+0.5*take.length)+botNoise(pi);
+    const sc=p*(tValue(n,pi)*1.3+1.5+0.4*G.units[n].length)*ag-(1-p)*(1.2+0.5*take.length)+botNoise(pi)+(n===foc?0.8*(1+stall()*0.3):0);
     if(!best||sc>best.sc) best={n,take:take.map(x=>x.i),sc,p}; }
-  if(!best||best.sc<lv.thr*0.8) return null; return best;
+  if(!best||best.sc<lv.thr*0.8-relax) return null; return best;
 }
 function botAttack(pi){
   const srcs=[]; G.orders.forEach((o,t)=>{ if(o&&o.p===pi&&ORD[o.k].t==='A') srcs.push(t); });
@@ -1544,11 +1557,15 @@ function botBuild(pi){
   const lv=botLv(pi), st=botStyle(), p=P(pi); let guard=0;
   while(decUsed(pi)<decreeLimit(pi)&&p.coins>0&&guard++<20){
     const c=[]; const own=[]; for(let t=0;t<N;t++) if(G.owner[t]===pi) own.push(t);
-    for(const t of own){ const u=G.units[t], th=threat(t,pi), w=hasWalls(t), front=[...ADJ[t]].some(n=>G.owner[n]>=0&&G.owner[n]!==pi);
+    const foc=teamFocus(pi), fk=foc==null?0:Math.min(2.5,0.8+stall()*0.35+(enemiesOf(pi).length<=1?0.6:0));
+    for(const t of own){ const u=G.units[t], th0=threat(t,pi), w=hasWalls(t), front=[...ADJ[t]].some(n=>G.owner[n]>=0&&!allied(pi,G.owner[n]));
+      const nf=foc!=null&&(t===foc||[...ADJ[t]].includes(foc)), th=th0+(nf?fk*0.6:0);
+      if(nf&&!canRecruitAt(t)&&!G.bld[t].barracks&&bldCount(pi,'barracks')<BLD_LIM.barracks) c.push([t,'barracks',1.2+fk]);
+      if(nf&&hasWalls(foc)&&u.length<CAP&&canRecruitAt(t)&&count(pi,'о')<UNIT['о'].lim&&!u.includes('о')) c.push([t,'о',1.0+fk]);
       if(canRecruitAt(t)){
         if(u.length<CAP) c.push([t,'п',1.1+th*1.5+(front?0.4:0)]);
         const eW=[...ADJ[t]].some(n=>G.owner[n]>=0&&G.owner[n]!==pi&&hasWalls(n));
-        if(u.length<CAP&&eW&&lv.learn&&count(pi,'о')<2) c.push([t,'о',1.3*st.aggr]);
+        if(u.length<CAP&&eW&&(lv.learn||stall()>1)&&count(pi,'о')<(stall()>1?3:2)) c.push([t,'о',1.3*st.aggr+Math.min(1,stall()*0.2)]);
         if(u.includes('п')) c.push([t,'up_к',1.2+th+(front?0.3:0)]);
         if(u.includes('к')&&count(pi,'э')<1) c.push([t,'up_э',1.25+th]);
       }
