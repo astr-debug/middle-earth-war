@@ -1830,7 +1830,7 @@ function render(){
       if(o>=0) img({href:'ui/crest_'+CK[P(o).f]+'.png',x:x-22*k,y:y-22*k,width:44*k,height:44*k,opacity:0.9,filter:'url(#sh)'});
       if(icons) el('text',{x,y:y-28*k,class:'tw','font-size':38*k},icons);
     }
-    const od=G.orders[t];
+    const bb=G.battle; const od=G.orders[t]||(bb&&bb.ok&&G.phase==='attack'&&t===bb.from&&ORD[bb.ok]?{p:bb.att,k:bb.ok}:null);
     if(od){ const hidden=G.phase==='plan'&&(od.p!==viewer()||(!NET.on&&G.gate)); const sz=62*k, oy=y+(us.length?40*k:26*k);
       img({href:hidden?'ui/ord_back.png':'ui/ord_'+od.k+'.png',x:x-sz/2,y:oy,width:sz,height:sz,filter:'url(#sh)'}); }
   }
