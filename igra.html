@@ -237,7 +237,15 @@ body.lowfx .tr.sp{animation:none}
 
 #mapw:before{content:"";position:absolute;inset:0;background:url(ui/map_blur.jpg) center/cover no-repeat;z-index:0;pointer-events:none}
 #map{position:relative;z-index:1}
-#trk,#top,#et,#pal,#rb{z-index:6}
+#trk,#top,#et,#pal,/* выбор отрядов: Карш, Гульматар */
+.uprow{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 8px}
+.utok{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:86px;padding:6px 8px;border-radius:10px;border:2px solid #7a5530;background:rgba(40,25,12,.7);color:#f1e3c8;cursor:pointer;font:inherit;font-size:13px}
+.utok img{height:46px}
+.utok small{color:#cdb88f;font-size:11px}
+.utok.on{border-color:#ff5a4a;background:rgba(120,25,20,.75);box-shadow:0 0 10px rgba(255,90,74,.6)}
+.utok:disabled{opacity:.4;cursor:default}
+.uph{margin:6px 0 2px;font-size:14px}.upr{font-size:16px;margin:6px 0}.upr s{opacity:.6}
+#rb{z-index:6}
 .fog{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:.22;mix-blend-mode:screen;
  background:radial-gradient(ellipse 40% 30% at 20% 30%,rgba(200,210,230,.55),transparent 70%),radial-gradient(ellipse 35% 25% at 75% 65%,rgba(200,210,230,.45),transparent 70%),radial-gradient(ellipse 30% 22% at 55% 20%,rgba(220,220,235,.35),transparent 70%);
  background-size:200% 200%;animation:fog 60s ease-in-out infinite alternate}
@@ -1031,7 +1039,8 @@ function runPre(){
     else if(nm==='Гольфимбул'&&sideUnits(s).length&&!b.golf[s]){ return ask(s,'golf','Гольфимбул: уничтожить 1 свой отряд и получить +2 к силе карты и знак меча?'); }
     else if((nm==='Дэнетор'||nm==='Перегрин Тук')&&!b.reqDone){ b.reqDone=true; const opts=[]; for(let t=0;t<N;t++){ const ow=G.owner[t]; if(!G.units[t].length||t===b.to||t===b.from||b.sup[t]||ow===en||ow<0) continue; if(nm==='Дэнетор'&&ADJ[b.to].has(t)) opts.push(t); if(nm==='Перегрин Тук'&&ow!==me) opts.push(t); } if(opts.length) return ask(s,'supreq',`${nm}: запросите поддержку из территории.`,{opts}); }
     else if(nm==='Салеме'){ const opts=sideUnits(o).map((u,i)=>[u,i]).filter(([u])=>u!=='о'&&UNIT[u].str<=P(me).coins); if(opts.length) return ask(s,'saleme','Салеме: заплатить монеты и забрать силу отряда противника?',{opts}); }
-    else if(nm==='Гульматар'&&!hasWalls(b.to)&&sideUnits(s).length&&sideUnits(o).length){ return ask(s,'gulmatar','Гульматар: сколько своих воинов пожертвовать? За каждого уничтожается вражеский отряд.'); }
+    else if(nm==='Гульматар'&&sideUnits(s).length&&sideUnits(o).length){ return ask(s,'gulmatar','Гульматар: выберите до трёх своих отрядов для жертвы и столько же отрядов противника — они будут уничтожены.'); }
+    else if(nm==='Карш'&&sideUnits(o).some(u=>u!=='о')){ return ask(s,'karsh','Карш: выберите воина противника, которого уничтожить (кроме осадных орудий).'); }
     else if(nm==='Алатар'&&sideUnits(s).length&&!b.alatarDone){ b.alatarDone=true; return ask(s,'alatar','Алатар: можно уничтожить свои войска на оспариваемой территории и получить монеты, равные их силе.'); }
     else applyAuto(s);
   }
@@ -1041,7 +1050,6 @@ function applyAuto(s){
   const b=G.battle, o=OTH(s), me=bp(s), en=bp(o), nm=cname(s);
   if(nm==='Трор'){ const c=P(me).coins; P(me).coins=c*2; b.notes.push(`Трор: монеты удвоены (+${c}).`); }
   else if(nm==='Сирен'){ const L=[...sideUnits(o)]; const i=L.indexOf('п'); if(i>=0){ L.splice(i,1); setSideUnits(o,L); b.notes.push('Сирен уничтожает пеший отряд противника.'); } }
-  else if(nm==='Карш'){ const L=[...sideUnits(o)]; for(const u of ['э','к','п']){ const i=L.indexOf(u); if(i>=0){ L.splice(i,1); setSideUnits(o,L); b.notes.push(`Карш уничтожает отряд: ${UNIT[u].name.toLowerCase()}.`); break; } } }
   else if(nm==='Саруман'){ const L=[...sideUnits(o)]; const mine=[...sideUnits(s)]; for(const u of ['э','к','п']){ const i=L.indexOf(u); if(i>=0&&mine.length<CAP&&count(me,u)<UNIT[u].lim){ L.splice(i,1); mine.push(u); setSideUnits(o,L); setSideUnits(s,mine); b.notes.push(`Саруман переманивает отряд: ${UNIT[u].name.toLowerCase()}.`); break; } } }
   else if(nm==='Моргамир'){ const mine=[...sideUnits(s)]; if(mine.length<CAP&&count(me,'п')<UNIT['п'].lim){ mine.push('п'); setSideUnits(s,mine); b.notes.push('Моргамир добавляет пеший отряд.'); } }
   else if(nm==='Эовин'){ const mine=[...sideUnits(s)]; let k=0; for(let j=0;j<mine.length&&k<2;j++){ if(mine[j]==='п'&&count(me,'к')+k<UNIT['к'].lim){ mine[j]='к'; k++; } } if(k){ setSideUnits(s,mine); b.notes.push(`Эовин: ${k} пеш${k>1?'их отряда становятся':'ий отряд становится'} всадниками.`); } }
@@ -1062,7 +1070,10 @@ function answer(v){
   else if(a.kind==='supreq'&&v!=null){ const ow=G.owner[v]; if(ow===me){ b.xsup[v]=s; b.notes.push(`${cname(s)}: поддержка из «${D.names[v]}».`); } else { b.ask={side:s,kind:'consent',t:v,who:ow,msg:`${P(me).f} (${cname(s)}) просит поддержку из «${D.names[v]}». Согласны?`}; b.stage='choice'; return gate(ow,b.ask.msg); } }
   else if(a.kind==='consent'){ if(v){ b.xsup[a.t]=s; b.notes.push(`${P(a.who).f} поддерживает из «${D.names[a.t]}».`); } else b.notes.push(`${P(a.who).f} отказывает в поддержке.`); }
   else if(a.kind==='saleme'&&v!=null){ const u=sideUnits(o)[v]; P(me).coins-=UNIT[u].str; b.salemeUnit={side:s,idx:v,str:UNIT[u].str}; b.notes.push(`Салеме забирает силу отряда: ${UNIT[u].name.toLowerCase()}.`); }
+  else if(a.kind==='gulmatar'&&v&&typeof v==='object'){ const A=sideUnits(s), B=sideUnits(o); const own=[...new Set(v.own)].filter(i=>i>=0&&i<A.length).slice(0,3), en=[...new Set(v.en)].filter(i=>i>=0&&i<B.length).slice(0,own.length); const n=Math.min(own.length,en.length);
+    if(n){ const ko=own.slice(0,n), ke=en.slice(0,n); const dO=ko.map(i=>UNIT[A[i]].name.toLowerCase()), dE=ke.map(i=>UNIT[B[i]].name.toLowerCase()); setSideUnits(s,A.filter((_,i)=>!ko.includes(i))); setSideUnits(o,B.filter((_,i)=>!ke.includes(i))); b.notes.push(`Гульматар жертвует: ${dO.join(', ')}; уничтожено у противника: ${dE.join(', ')}.`); } }
   else if(a.kind==='gulmatar'){ const n=Math.max(0,Math.min(3,v|0,sideUnits(s).length)); if(n){ setSideUnits(s,killN(sideUnits(s),n)); setSideUnits(o,killN(sideUnits(o),n)); b.notes.push(`Гульматар: пожертвовано ${n}, уничтожено ${n}.`); } }
+  else if(a.kind==='karsh'&&v!=null){ const L=[...sideUnits(o)]; if(L[v]&&L[v]!=='о'){ const u=L.splice(v,1)[0]; setSideUnits(o,L); b.notes.push(`Карш уничтожает отряд: ${UNIT[u].name.toLowerCase()}.`); } }
   else if(a.kind==='alatar'&&v&&v.length){ const set=new Set(v), L=sideUnits(s); const dead=L.filter((_,i)=>set.has(i)); setSideUnits(s,L.filter((_,i)=>!set.has(i))); const g=dead.reduce((x,u)=>x+UNIT[u].str,0); P(me).coins+=g; b.notes.push(`Алатар: уничтожено своих отрядов ${dead.length}, +${g} монет.`); }
   runPre();
 }
@@ -1502,6 +1513,7 @@ function botAnswer(pi){
     for(let n=0;n<=mx;n++){ setSideUnits(s,killN(A,n)); setSideUnits(o,killN(Bv,n)); const m=curMargin(s); const v=(m.win?10:0)+m.d*0.3-n*0.4; if(v>bv){ bv=v; pick=n; } }
     setSideUnits(s,A); setSideUnits(o,Bv); return answer(pick); }
   if(a.kind==='alatar'){ const m=curMargin(s); if(!m.win&&m.d<-4&&s==='d') return answer(sideUnits(s).map((_,i)=>i)); return answer([]); }
+  if(a.kind==='karsh'){ const L=sideUnits(o); let bi=-1; L.forEach((u,i)=>{ if(u!=='о'&&(bi<0||UNIT[u].str>UNIT[L[bi]].str)) bi=i; }); return answer(bi<0?null:bi); }
   if(a.kind==='bilbo') return answer(bilboPick(me));
   if(a.kind==='balin') return answer(null);
   return answer(null);
@@ -1919,6 +1931,25 @@ function askSurrender(){ const pi=NET.on?myIndex():(G.solo?G.solo.human:G.cur); 
 function lowFx(on){ document.body.classList.toggle('lowfx',on); try{ localStorage.setItem('ring_lowfx',on?'1':'0'); }catch(e){} }
 try{ if(localStorage.getItem('ring_lowfx')==='1') document.body.classList.add('lowfx'); }catch(e){}
 function byStr(f,L){ const H=HEROES[f]; return [...L].sort((a,b)=>(H[b][1]-H[a][1])||(a-b)); }
+// выбор отрядов на оспариваемой территории (Карш, Гульматар) с пересчётом силы
+let UP=null;
+function upToggle(side,i){ const L=UP[side], k=L.indexOf(i); if(k>=0) L.splice(k,1); else { const max=UP.kind==='karsh'?1:3; if(UP.kind==='karsh'){ L.length=0; L.push(i); } else if(L.length<max) L.push(i); } render(); }
+function unitPickHtml(a){ const b=G.battle, s=a.side, o=OTH(s); const key=a.kind+'|'+s+'|'+G.log.length+'|'+b.to; if(!UP||UP.key!==key) UP={key,kind:a.kind,own:[],en:[]};
+  const A=sideUnits(s), B=sideUnits(o), fa=P(bp(s)).f, fb=P(bp(o)).f;
+  if(a.kind==='gulmatar') UP.en=UP.en.slice(0,3);
+  const tok=(side,f,u,i,dis)=>{ const on=UP[side].includes(i); return `<button class="utok${on?' on':''}" ${dis?'disabled title="Осадные орудия Карш не уничтожает"':''} onclick="upToggle('${side}',${i})"><img src="ui/mp/${CK[f]}_${MP[u]}.png" alt=""><span>${esc(UNIT[u].name)}</span><small>сила ${UNIT[u].str}${u==='о'?' (только против стен)':''}</small></button>`; };
+  // пересчёт силы
+  const r0=calcCore(); const sA=A.slice(), sB=B.slice(); setSideUnits(s,A.filter((_,i)=>!UP.own.includes(i))); setSideUnits(o,B.filter((_,i)=>!UP.en.includes(i))); const r1=calcCore(); setSideUnits(s,sA); setSideUnits(o,sB);
+  const chg=(x,y)=>x===y?`<b>${x}</b>`:`<s>${x}</s> → <b>${y}</b>`;
+  let h='';
+  if(a.kind==='gulmatar') h+=`<p class="uph">Ваши отряды (${esc(fa)}) — выбрано ${UP.own.length} из ${Math.min(3,A.length)}:</p><div class="uprow">${A.map((u,i)=>tok('own',fa,u,i,false)).join('')}</div>`;
+  h+=`<p class="uph">Отряды противника (${esc(fb)})${a.kind==='gulmatar'?` — выберите ${UP.own.length}`:''}:</p><div class="uprow">${B.map((u,i)=>tok('en',fb,u,i,a.kind==='karsh'&&u==='о')).join('')}</div>`;
+  h+=`<p class="upr">Сила: вы ${chg(r0[s].total,r1[s].total)} · противник ${chg(r0[o].total,r1[o].total)}</p>`;
+  const ok=a.kind==='karsh'?UP.en.length===1:UP.own.length===UP.en.length&&UP.own.length>0;
+  const go=a.kind==='karsh'?`answer(UP.en[0]);UP=null;render()`:`answer({own:UP.own.slice(),en:UP.en.slice()});UP=null;render()`;
+  h+=`<div class="ob">${btn(a.kind==='karsh'?'Уничтожить':'Пожертвовать и уничтожить',go,!ok,'main')}${btn('Не использовать','answer(null);UP=null;render()')}</div>`;
+  if(a.kind==='gulmatar'&&UP.own.length!==UP.en.length) h+=`<p class="dim"><small>Число своих и вражеских отрядов должно совпадать.</small></p>`;
+  return h; }
 function myHandHtml(){ const pi=viewer(); if(pi==null||!P(pi)||(G.gate&&!NET.on)) return ''; const p=P(pi), H=HEROES[p.f];
   return `<h4 class="hh">Ваши герои · ${esc(p.f)}</h4><p class="hs">На руке (${p.hand.length})</p><div class="cards mini">${byStr(p.f,p.hand).map(i=>cardHtml(H[i],null,p.f)).join('')||'<small>—</small>'}</div>`+
     `<p class="hs">В сбросе (${p.discard.length})</p><div class="cards mini dis">${byStr(p.f,p.discard).map(i=>cardHtml(H[i],null,p.f)).join('')||'<small>пусто</small>'}</div><p><small>Когда рука пустеет, весь сброс возвращается в руку. Другие игроки ваших карт не видят.</small></p>`; }
@@ -2078,7 +2109,8 @@ function battlePanel(ro,noHead){
     if(a.kind==='bilbo') h+=`<div class="ob">`+btn('Аркенстон',"answer('arken');render()")+btn('Палантир',"answer('palantir');render()")+btn('Кольцо',"answer('ring');render()")+`</div>`;
     if(a.kind==='supreq') h+=`<div class="ob">`+a.opts.map(t=>btn(esc(D.names[t])+' ('+esc(P(G.owner[t]).f)+')',`answer(${t});render()`)).join('')+skip+`</div>`;
     if(a.kind==='consent') h+=`<div class="ob">`+btn('Да, поддержать',"answer(true);render()",false,'main')+btn('Нет','answer(false);render()')+`</div>`;
-    if(a.kind==='coins'||a.kind==='gulmatar') h+=`<input id="numv" type="number" min="0" value="0">`+btn('Готово',"answer(+document.getElementById('numv').value);render()",false,'main');
+    if(a.kind==='karsh'||a.kind==='gulmatar') h+=unitPickHtml(a);
+    if(a.kind==='coins') h+=`<input id="numv" type="number" min="0" value="0">`+btn('Готово',"answer(+document.getElementById('numv').value);render()",false,'main');
     if(a.kind==='saleme') h+=`<div class="ob">`+a.opts.map(([u,i])=>btn(UNIT[u].name+' — '+UNIT[u].str+'<img class="cnic" src="ui/coin.png" alt="монет">',`answer(${i});render()`)).join('')+skip+`</div>`;
     return h; }
   if(b.stage==='kill'){ const L=b.res.L, list=sideUnits(L); return head+`<h4>Выберите ${b.ask.n} своих отряд(а), которые погибнут</h4>`+list.map((u,i)=>`<label class="ck"><input type="checkbox" class="kv" value="${i}">${UNIT[u].name}</label>`).join('')+btn('Уничтожить',`const v=[...document.querySelectorAll('.kv:checked')].map(x=>+x.value); if(v.length!==${b.ask.n}){alert('Выберите ровно ${b.ask.n}');} else {killAnswer(v);render();}`,false,'main'); }
