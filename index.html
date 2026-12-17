@@ -243,6 +243,7 @@ body.lowfx .tr.sp{animation:none}
 .utok img{height:46px}
 .utok small{color:#cdb88f;font-size:11px}
 .utok.on{border-color:#ff5a4a;background:rgba(120,25,20,.75);box-shadow:0 0 10px rgba(255,90,74,.6)}
+.utok.on,.utok.on small{color:#fff!important}.utok.on span,.utok.on small{opacity:1!important}.utok.on img{opacity:1!important}
 .utok:disabled{opacity:.4;cursor:default}
 .uph{margin:6px 0 2px;font-size:14px}.upr{font-size:16px;margin:6px 0}.upr s{opacity:.6}
 #rb{z-index:6}
@@ -826,6 +827,8 @@ function canRecruitAt(t){ return hasWalls(t) || !!G.bld[t].barracks; }
 function count(pi,u){ let c=0; for(let t=0;t<N;t++) if(G.owner[t]===pi) for(const x of G.units[t]) if(x===u) c++; return c; }
 function terrCount(pi){ return G.owner.filter(o=>o===pi).length; }
 function hasFort(pi){ for(let t=0;t<N;t++) if(G.owner[t]===pi&&G.bld[t].fort) return true; return false; }
+const BLD_LIM={mine:3,barracks:3};
+function bldCount(pi,k){ let n=0; for(let t=0;t<N;t++) if(G.owner[t]===pi&&G.bld[t]&&G.bld[t][k]) n++; return n; }
 function hasBuildings(t){ const b=G.bld[t]; return !!(b.mine||b.barracks||b.fort); }
 function income(pi){ let c=0; for(let t=0;t<N;t++) if(G.owner[t]===pi){ if(G.bld[t].mine) c++; if(CASTLE.has(t)) c++; if(G.bld[t].fort) c++; } if(G.arken[0]===pi) c++; return c; }
 function gate(pi,msg){ G.gate={pi,msg}; G.cur=pi; save(); }
@@ -860,10 +863,11 @@ function buyAt(t,what,pi){
     if(decUsed(pi)>=decreeLimit(pi)) throw 'Указы на этот ход закончились';
     if(what==='п'||what==='о'){ if(!canRecruitAt(t)) throw 'Нанимать можно только в замке, крепости или где есть казарма'; if(u.length>=CAP) throw 'На территории уже '+CAP+' отряда'; if(count(pi,what)>=UNIT[what].lim) throw 'Лимит: '+UNIT[what].name+' — не больше '+UNIT[what].lim; pay(COST[what]); u.push(what); log(`${p.f}: ${UNIT[what].name.toLowerCase()} в «${D.names[t]}».`); }
     else if(what==='up_к'||what==='up_э'){ if(!canRecruitAt(t)) throw 'Улучшать можно только в замке, крепости или где есть казарма'; const from=what==='up_к'?'п':'к', to=what==='up_к'?'к':'э'; const i=u.indexOf(from); if(i<0) throw 'Нет отряда для улучшения'; if(count(pi,to)>=UNIT[to].lim) throw 'Лимит: '+UNIT[to].name+' — не больше '+UNIT[to].lim; pay(COST.up); u[i]=to; log(`${p.f}: ${UNIT[from].name.toLowerCase()} → ${UNIT[to].name.toLowerCase()} в «${D.names[t]}».`); }
-    else if(what==='mine'||what==='barracks'){ if(hasWalls(t)) throw 'В замке и крепости рудник и казарма уже есть'; if(b[what]) throw 'Уже построено'; pay(COST[what]); b[what]=true; log(`${p.f}: ${what==='mine'?'рудник':'казарма'} в «${D.names[t]}».`); }
+    else if(what==='mine'||what==='barracks'){ if(hasWalls(t)) throw 'В замке и крепости рудник и казарма уже есть'; if(b[what]) throw 'Уже построено'; if(bldCount(pi,what)>=BLD_LIM[what]) throw `Лимит: не больше ${BLD_LIM[what]} ${what==='mine'?'рудников':'казарм'} у фракции`; pay(COST[what]); b[what]=true; log(`${p.f}: ${what==='mine'?'рудник':'казарма'} в «${D.names[t]}».`); }
     else if(what==='fort'){ if(CASTLE.has(t)) throw 'Здесь уже замок'; if(b.fort) throw 'Уже есть крепость'; if(hasFort(pi)) throw 'Крепость у фракции может быть только одна'; pay(COST.fort); b.fort=true; delete b.mine; delete b.barracks; log(`${p.f}: крепость в «${D.names[t]}».`); }
     else if(what.startsWith('disband_')){ const u2=what.slice(8); const i=u.indexOf(u2); if(i<0) throw 'Нет такого отряда'; u.splice(i,1); log(`${p.f} распускает: ${UNIT[u2].name.toLowerCase()} в «${D.names[t]}».`); if(!u.length) leaveOrigin(t,pi); }
-    else if(what==='destroyFort'){ if(!b.fort) throw 'Нет крепости'; delete b.fort; log(`${p.f} разрушает свою крепость в «${D.names[t]}».`); }
+    else if(what==='destroyFort'){ if(!b.fort) throw 'Нет крепости'; delete b.fort; log(`${p.f} разрушает свою крепость в «${D.names[t]}».`); if(!u.length&&!hasBuildings(t)) leaveOrigin(t,pi); }
+    else if(what==='destroyMine'||what==='destroyBarracks'){ const k=what==='destroyMine'?'mine':'barracks'; if(!b[k]) throw k==='mine'?'Нет рудника':'Нет казармы'; delete b[k]; log(`${p.f} сносит ${k==='mine'?'рудник':'казарму'} в «${D.names[t]}».`); if(!u.length&&!hasBuildings(t)) leaveOrigin(t,pi); }
   }catch(e){ return String(e); }
   G.dec=G.dec||{}; G.dec[pi]=decUsed(pi)+1; snap.line=G.log[G.log.length-1];
   G.hist=G.hist||{}; (G.hist[pi]=G.hist[pi]||[]).push(snap);
@@ -1548,8 +1552,8 @@ function botBuild(pi){
         if(u.includes('п')) c.push([t,'up_к',1.2+th+(front?0.3:0)]);
         if(u.includes('к')&&count(pi,'э')<1) c.push([t,'up_э',1.25+th]);
       }
-      if(!w&&!G.bld[t].mine) c.push([t,'mine',(G.round<=8?1.6:0.9)-th*0.8]);
-      if(!w&&!G.bld[t].barracks&&u.length&&(front||lv.learn===0)) c.push([t,'barracks',0.8+(front?0.3:0)]);
+      if(!w&&!G.bld[t].mine&&bldCount(pi,'mine')<BLD_LIM.mine) c.push([t,'mine',(G.round<=8?1.6:0.9)-th*0.8]);
+      if(!w&&!G.bld[t].barracks&&bldCount(pi,'barracks')<BLD_LIM.barracks&&u.length&&(front||lv.learn===0)) c.push([t,'barracks',0.8+(front?0.3:0)]);
       if(!CASTLE.has(t)&&!hasFort(pi)&&p.coins>=3&&u.length&&(front||th>0.3)) c.push([t,'fort',1.5+th]);
     }
     const sc=c.map(([t,w,v])=>({t,w,v:v+botNoise(pi)*0.6})).sort((a,b)=>b.v-a.v);
@@ -1883,10 +1887,10 @@ function renderPanel(){
       h+=terrInfo(t)+`<div class="bgs">`+
       grp('Войска',btn('Пехота — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'п')`,!rec)+btn('Осадное орудие — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'о')`,!rec)+(G.units[t].length?[...new Set(G.units[t])].map(x=>btn('Распустить: '+UNIT[x].name.toLowerCase(),`act(${t},'disband_${x}')`)).join(''):''))+
       grp('Улучшения',btn('Пехота → кавалерия — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'up_к')`,!rec)+btn('Кавалерия → стражи — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'up_э')`,!rec))+
-      grp('Постройки',btn('Рудник — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'mine')`,w||b.mine)+btn('Казарма — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'barracks')`,w||b.barracks)+btn('Крепость — 3<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'fort')`,CASTLE.has(t)||b.fort||hasFort(pi))+(b.fort?btn('Разрушить крепость',`uiAsk('Разрушить крепость?',()=>act(${t},'destroyFort'))`):''))+`</div>`;
+      grp('Постройки',btn('Рудник — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'mine')`,w||b.mine||bldCount(pi,'mine')>=BLD_LIM.mine)+btn('Казарма — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'barracks')`,w||b.barracks||bldCount(pi,'barracks')>=BLD_LIM.barracks)+btn('Крепость — 3<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'fort')`,CASTLE.has(t)||b.fort||hasFort(pi))+(b.fort?btn('Разрушить крепость',`uiAsk('Разрушить крепость?',()=>act(${t},'destroyFort'))`):'')+(b.mine?btn('Снести рудник',`uiAsk('Снести рудник?',()=>act(${t},'destroyMine'))`):'')+(b.barracks?btn('Снести казарму',`uiAsk('Снести казарму?',()=>act(${t},'destroyBarracks'))`):''))+`</div>`;
       if(!rec) h+=`<p><small>Нанимать и улучшать войска можно в замке, крепости или там, где есть казарма.</small></p>`;
     } else if(focus!=null) h+=terrInfo(focus);
-    h+=`<p><small>Лимиты: пехота ${count(pi,'п')}/7, кавалерия ${count(pi,'к')}/5, стражи ${count(pi,'э')}/1, осадные ${count(pi,'о')}/3, крепость ${hasFort(pi)?1:0}/1. Доход в начале раунда: ${income(pi)}<img class="cnic" src="ui/coin.png" alt="монет">.</small></p>`; ET={label:'Готово',js:G.online?"msg=doAct('builddone',[])||'';focus=null;render()":'buildDone();focus=null;render()'};
+    h+=`<p><small>Лимиты: пехота ${count(pi,'п')}/7, кавалерия ${count(pi,'к')}/5, стражи ${count(pi,'э')}/1, осадные ${count(pi,'о')}/3, рудники ${bldCount(pi,'mine')}/3, казармы ${bldCount(pi,'barracks')}/3, крепость ${hasFort(pi)?1:0}/1. Доход в начале раунда: ${income(pi)}<img class="cnic" src="ui/coin.png" alt="монет">.</small></p>`; ET={label:'Готово',js:G.online?"msg=doAct('builddone',[])||'';focus=null;render()":'buildDone();focus=null;render()'};
   }
   else if(G.phase==='plan'||G.phase==='palantir'){
     const used=usedOrders(pi);
