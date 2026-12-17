@@ -92,7 +92,7 @@ label.ck{display:flex;gap:8px;align-items:center}
   <label>Как разместить картинку<select id="bgfit" onchange="setFit(this.value)"><option value="meet">Целиком, без искажений</option><option value="none">Растянуть на всю рамку карты</option></select></label>
   <h2>Файл</h2>
   <div class="row"><button onclick="download()">💾 Сохранить файл</button><button class="file">📂 Открыть файл<input type="file" accept=".json,application/json" onchange="if(this.files[0]) importFile(this.files[0]); this.value=''"></button></div>
-  <div class="row" style="margin-top:6px"><button onclick="blankMap()">✏️ Рисовать с нуля</button><button onclick="resetMap()">Начать с карты игры</button><button onclick="help(true)">❓ Как пользоваться</button></div>
+  <div class="row" style="margin-top:6px"><button onclick="blankMap()">✏️ Рисовать с нуля</button><button onclick="resetMap()">Начать с карты игры</button><button onclick="openOld()">Старая карта (88)</button><button onclick="help(true)">❓ Как пользоваться</button></div>
   <label>Яркость подложки<input type="range" min="0.2" max="1" step="0.05" value="0.85" oninput="document.querySelector('#map image').setAttribute('opacity',this.value)" style="width:100%"></label>
   <div id="checks"></div>
   <div id="stats"></div><div id="saved"></div>

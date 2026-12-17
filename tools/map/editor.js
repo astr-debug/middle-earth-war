@@ -340,6 +340,7 @@ function importFile(f){ const r=new FileReader(); r.onload=()=>{ try{ const d=JS
       const ids=S.terr.map(t=>t.id); S.adjAdd=(d.manual&&d.manual.add||[]).map(([a,b])=>[ids[a],ids[b]]); S.adjDel=(d.manual&&d.manual.del||[]).map(([a,b])=>[ids[a],ids[b]]);
       if(d.background&&d.background.data){ BG=d.background; idbSet('bg',BG); } applyBG(); selT=null; commit('Файл карты открыт'); }catch(e){ alert('Это не файл редактора карты.'); } }; r.readAsText(f); }
 function blankMap(){ if(!confirm('Убрать все территории и рисовать карту с нуля? Останется только картинка Средиземья. Вернуть можно кнопкой «Отменить» или «Начать с карты игры».')) return; begin(); S={v:1,nodes:[],terr:[],adjAdd:[],adjDel:[]}; selT=null; selN=null; mode='draw'; tmp=null; commit('Чистая карта — обводите территории инструментом «Нарисовать»'); fitView(); }
+async function openOld(){ if(!confirm('Открыть старую карту игры (88 территорий)? Текущий черновик заменится, вернуть можно кнопкой «Отменить».')) return; try{ const r=await fetch('tools/map/old/karta-staraya.json'); if(!r.ok) throw 0; const f=new File([await r.text()],'old.json'); importFile(f); }catch(e){ alert('Не получилось загрузить старую карту'); } }
 function resetMap(){ if(!confirm('Начать заново с карты, которая сейчас в игре? Текущий черновик пропадёт (отменить можно кнопкой «Отменить»).')) return; begin(); UID=1; S=fromInit(); selT=null; commit('Загружена карта из игры'); }
 
 // ---------- старт ----------
