@@ -2064,7 +2064,7 @@ function turnBanner(){ if(!G||G.phase==='over'||(G.cur==null&&!simPhase())) retu
   const c=document.createElement('canvas'); c.className='embers'; w.appendChild(c); const x=c.getContext('2d'); let P2=[];
   function rs(){ c.width=w.clientWidth; c.height=w.clientHeight; } rs(); addEventListener('resize',rs);
   const n=innerWidth<760?18:42; for(let i=0;i<n;i++) P2.push({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.8,v:.00015+Math.random()*.0005,d:Math.random()*6.28,a:.25+Math.random()*.6});
-  (function tick(){ if(document.body.classList.contains('lowfx')){ x.clearRect(0,0,c.width,c.height); setTimeout(()=>requestAnimationFrame(tick),500); return; } x.clearRect(0,0,c.width,c.height); for(const p of P2){ p.y-=p.v; p.d+=.01; p.x+=Math.sin(p.d)*.0003; if(p.y<-.02){ p.y=1.02; p.x=Math.random(); }
+  (function tick(){ if(document.body.classList.contains('lowfx')){ x.clearRect(0,0,c.width,c.height); setTimeout(()=>requestAnimationFrame(tick),500); return; } if(c.width!==w.clientWidth||c.height!==w.clientHeight) rs(); x.clearRect(0,0,c.width,c.height); for(const p of P2){ p.y-=p.v; p.d+=.01; p.x+=Math.sin(p.d)*.0003; if(p.y<-.02){ p.y=1.02; p.x=Math.random(); }
     const g=x.createRadialGradient(p.x*c.width,p.y*c.height,0,p.x*c.width,p.y*c.height,p.r*4); g.addColorStop(0,`rgba(255,210,120,${p.a})`); g.addColorStop(1,'rgba(255,150,40,0)'); x.fillStyle=g; x.beginPath(); x.arc(p.x*c.width,p.y*c.height,p.r*4,0,6.28); x.fill(); }
     requestAnimationFrame(tick); })(); })();
 function renderTut(){ let el=document.getElementById('tut'); if(!el){ el=document.createElement('div'); el.id='tut'; document.body.appendChild(el); }
