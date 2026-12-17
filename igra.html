@@ -308,7 +308,7 @@ button.main:after,#et button:after{content:"";position:absolute;top:0;bottom:0;l
 #pw .pwb,#bres .cr,#gover .gob,#tut .tb{animation:pop .25s ease-out}
 .vbig span{animation:vin 1s both cubic-bezier(.2,1.4,.4,1)}
 @keyframes vin{0%{transform:scale(2.4);opacity:0;letter-spacing:30px}100%{transform:none;opacity:1}}
-@media (prefers-reduced-motion: reduce){*{animation:none!important}}
+
 /* компактная нижняя панель */
 .steps{flex-direction:row;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:2px 0 6px}
 .steps li{font-size:14px}
@@ -1971,8 +1971,8 @@ addEventListener('resize',()=>{ if(G) fitTray(); });
 const rbtn=(k,t,js)=>`<span class="rbt" onclick="${js}"><img src="ui/b_${k}.png" alt="${t}"><img class="h" src="ui/b_${k}_h.png" alt=""><em>${t}</em></span>`;
 function askSurrender(){ const pi=NET.on?myIndex():(G.solo?G.solo.human:G.cur); if(pi==null||!P(pi).alive){ alert('Сейчас некому сдаваться'); return; }
   uiAsk(`${P(pi).f}: сдаться? Все ваши войска и постройки исчезнут, земли станут ничьими, вы выбываете из игры.`,()=>{ msg=surrender(pi)||''; focus=null; render(); }); }
-function lowFx(on){ document.body.classList.toggle('lowfx',on); try{ localStorage.setItem('ring_lowfx',on?'1':'0'); }catch(e){} }
-try{ if(localStorage.getItem('ring_lowfx')==='1') document.body.classList.add('lowfx'); }catch(e){}
+function lowFx(on){ document.body.classList.toggle('lowfx',on); try{ localStorage.setItem('ring_lowfx2',on?'1':'0'); }catch(e){} }
+try{ if(localStorage.getItem('ring_lowfx2')==='1') document.body.classList.add('lowfx'); }catch(e){}
 function byStr(f,L){ const H=HEROES[f]; return [...L].sort((a,b)=>(H[b][1]-H[a][1])||(a-b)); }
 // выбор отрядов фигурками (Карш, Гульматар, Гольфимбул, Алатар, Салеме, потери после боя) с пересчётом силы
 let UP=null;
@@ -2058,7 +2058,6 @@ function turnBanner(){ if(!G||G.phase==='over'||(G.cur==null&&!simPhase())) retu
   el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
 (function atmos(){ const w=document.getElementById('mapw'); if(!w) return;
   const f=document.createElement('div'); f.className='fog'; w.appendChild(f);
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const c=document.createElement('canvas'); c.className='embers'; w.appendChild(c); const x=c.getContext('2d'); let P2=[];
   function rs(){ c.width=w.clientWidth; c.height=w.clientHeight; } rs(); addEventListener('resize',rs);
   const n=innerWidth<760?18:42; for(let i=0;i<n;i++) P2.push({x:Math.random(),y:Math.random(),r:.6+Math.random()*1.8,v:.00015+Math.random()*.0005,d:Math.random()*6.28,a:.25+Math.random()*.6});
