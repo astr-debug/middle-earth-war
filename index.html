@@ -1935,24 +1935,30 @@ function askSurrender(){ const pi=NET.on?myIndex():(G.solo?G.solo.human:G.cur); 
 function lowFx(on){ document.body.classList.toggle('lowfx',on); try{ localStorage.setItem('ring_lowfx',on?'1':'0'); }catch(e){} }
 try{ if(localStorage.getItem('ring_lowfx')==='1') document.body.classList.add('lowfx'); }catch(e){}
 function byStr(f,L){ const H=HEROES[f]; return [...L].sort((a,b)=>(H[b][1]-H[a][1])||(a-b)); }
-// выбор отрядов на оспариваемой территории (Карш, Гульматар) с пересчётом силы
+// выбор отрядов фигурками (Карш, Гульматар, Гольфимбул, Алатар, Салеме, потери после боя) с пересчётом силы
 let UP=null;
-function upToggle(side,i){ const L=UP[side], k=L.indexOf(i); if(k>=0) L.splice(k,1); else { const max=UP.kind==='karsh'?1:3; if(UP.kind==='karsh'){ L.length=0; L.push(i); } else if(L.length<max) L.push(i); } render(); }
-function unitPickHtml(a){ const b=G.battle, s=a.side, o=OTH(s); const key=a.kind+'|'+s+'|'+G.log.length+'|'+b.to; if(!UP||UP.key!==key) UP={key,kind:a.kind,own:[],en:[]};
-  const A=sideUnits(s), B=sideUnits(o), fa=P(bp(s)).f, fb=P(bp(o)).f;
-  if(a.kind==='gulmatar') UP.en=UP.en.slice(0,3);
-  const tok=(side,f,u,i,dis)=>{ const on=UP[side].includes(i); return `<button class="utok${on?' on':''}" ${dis?'disabled title="Осадные орудия Карш не уничтожает"':''} onclick="upToggle('${side}',${i})"><img src="ui/mp/${CK[f]}_${MP[u]}.png" alt=""><span>${esc(UNIT[u].name)}</span><small>сила ${UNIT[u].str}${u==='о'?' (только против стен)':''}</small></button>`; };
-  // пересчёт силы
-  const r0=calcCore(); const sA=A.slice(), sB=B.slice(); setSideUnits(s,A.filter((_,i)=>!UP.own.includes(i))); setSideUnits(o,B.filter((_,i)=>!UP.en.includes(i))); const r1=calcCore(); setSideUnits(s,sA); setSideUnits(o,sB);
-  const chg=(x,y)=>x===y?`<b>${x}</b>`:`<s>${x}</s> → <b>${y}</b>`;
+function upCfg(kind){ const b=G.battle, a=b.ask||{}; const s=kind==='kill'?b.res.L:a.side, o=OTH(s), me=bp(s), coins=P(me).coins;
+  const C={s,o,rows:[],preview:true};
+  if(kind==='karsh'){ C.rows=[{k:'en',max:1,dis:u=>u==='о'?'Осадные орудия Карш не уничтожает':''}]; C.ok=()=>UP.en.length===1; C.go='answer(UP.en[0])'; C.lab='Уничтожить'; }
+  if(kind==='gulmatar'){ C.rows=[{k:'own',max:3,title:`Ваши отряды — выбрано ${UP.own.length} из ${Math.min(3,sideUnits(s).length)}`},{k:'en',max:3,title:`Отряды противника — выберите ${UP.own.length}`}]; C.ok=()=>UP.own.length>0&&UP.own.length===UP.en.length; C.go='answer({own:UP.own.slice(),en:UP.en.slice()})'; C.lab='Пожертвовать и уничтожить'; C.hint=UP.own.length!==UP.en.length?'Число своих и вражеских отрядов должно совпадать.':''; }
+  if(kind==='golf'){ C.rows=[{k:'own',max:1}]; C.ok=()=>UP.own.length===1; C.go='answer(UP.own[0])'; C.lab='Пожертвовать'; C.tmp=()=>{ const g=b.golf[s]; b.golf[s]=UP.own.length?true:g; return ()=>{ b.golf[s]=g; }; }; }
+  if(kind==='alatar'){ C.rows=[{k:'own',max:99}]; C.ok=()=>UP.own.length>0; C.go='answer(UP.own.slice())'; C.lab='Уничтожить выбранных'; const L=sideUnits(s); C.extra=`Получите монет: <b>+${UP.own.reduce((x,i)=>x+UNIT[L[i]].str,0)}</b> <img class="cnic" src="ui/coin.png" alt="">`; }
+  if(kind==='saleme'){ C.rows=[{k:'en',max:1,dis:u=>u==='о'?'Осадное орудие выбрать нельзя':UNIT[u].str>coins?`Не хватает монет (есть ${coins})`:''}]; C.ok=()=>UP.en.length===1; C.go='answer(UP.en[0])'; C.lab='Заплатить и забрать силу'; const L=sideUnits(o); C.extra=UP.en.length?`Стоимость: <b>${UNIT[L[UP.en[0]]].str}</b> <img class="cnic" src="ui/coin.png" alt=""> из ${coins}`:`Ваши монеты: ${coins}`;
+    C.tmp=()=>{ const v=b.salemeUnit; if(UP.en.length) b.salemeUnit={side:s,idx:UP.en[0],str:UNIT[L[UP.en[0]]].str}; return ()=>{ b.salemeUnit=v; }; }; C.keepEn=true; }
+  if(kind==='kill'){ const n=b.ask.n; C.rows=[{k:'own',max:n,title:`Ваши отряды — выбрано ${UP.own.length} из ${n}`}]; C.ok=()=>UP.own.length===n; C.go='killAnswer(UP.own.slice())'; C.lab='Уничтожить'; C.preview=false; C.noskip=true; }
+  return C; }
+function upToggle(k,i){ const C=upCfg(UP.kind), r=C.rows.find(x=>x.k===k), L=UP[k], j=L.indexOf(i); if(j>=0) L.splice(j,1); else if(r.max===1){ L.length=0; L.push(i); } else if(L.length<r.max) L.push(i); render(); }
+function unitPickHtml(kind){ const b=G.battle; const key=kind+'|'+G.log.length+'|'+b.to+'|'+b.stage; if(!UP||UP.key!==key) UP={key,kind,own:[],en:[]};
+  const C=upCfg(kind), s=C.s, o=C.o, A=sideUnits(s), B=sideUnits(o), fa=P(bp(s)).f, fb=P(bp(o)).f;
+  const tok=(k,f,u,i,why)=>{ const on=UP[k].includes(i); return `<button class="utok${on?' on':''}" ${why?`disabled title="${esc(why)}"`:''} onclick="upToggle('${k}',${i})"><img src="ui/mp/${CK[f]}_${MP[u]}.png" alt=""><span>${esc(UNIT[u].name)}</span><small>${why?esc(why):'сила '+UNIT[u].str}</small></button>`; };
   let h='';
-  if(a.kind==='gulmatar') h+=`<p class="uph">Ваши отряды (${esc(fa)}) — выбрано ${UP.own.length} из ${Math.min(3,A.length)}:</p><div class="uprow">${A.map((u,i)=>tok('own',fa,u,i,false)).join('')}</div>`;
-  h+=`<p class="uph">Отряды противника (${esc(fb)})${a.kind==='gulmatar'?` — выберите ${UP.own.length}`:''}:</p><div class="uprow">${B.map((u,i)=>tok('en',fb,u,i,a.kind==='karsh'&&u==='о')).join('')}</div>`;
-  h+=`<p class="upr">Сила: вы ${chg(r0[s].total,r1[s].total)} · противник ${chg(r0[o].total,r1[o].total)}</p>`;
-  const ok=a.kind==='karsh'?UP.en.length===1:UP.own.length===UP.en.length&&UP.own.length>0;
-  const go=a.kind==='karsh'?`answer(UP.en[0]);UP=null;render()`:`answer({own:UP.own.slice(),en:UP.en.slice()});UP=null;render()`;
-  h+=`<div class="ob">${btn(a.kind==='karsh'?'Уничтожить':'Пожертвовать и уничтожить',go,!ok,'main')}${btn('Не использовать','answer(null);UP=null;render()')}</div>`;
-  if(a.kind==='gulmatar'&&UP.own.length!==UP.en.length) h+=`<p class="dim"><small>Число своих и вражеских отрядов должно совпадать.</small></p>`;
+  for(const r of C.rows){ const own=r.k==='own', L=own?A:B, f=own?fa:fb; h+=`<p class="uph">${r.title||(own?'Ваши отряды':'Отряды противника')} (${esc(f)}):</p><div class="uprow">${L.map((u,i)=>tok(r.k,f,u,i,r.dis?r.dis(u):'')).join('')}</div>`; }
+  if(C.preview){ const r0=calcCore(); const sA=A.slice(), sB=B.slice(); const undo=C.tmp?C.tmp():null;
+    setSideUnits(s,A.filter((_,i)=>!UP.own.includes(i))); if(!C.keepEn) setSideUnits(o,B.filter((_,i)=>!UP.en.includes(i))); let r1; try{ r1=calcCore(); } finally { setSideUnits(s,sA); setSideUnits(o,sB); if(undo) undo(); }
+    const chg=(x,y)=>x===y?`<b>${x}</b>`:`<s>${x}</s> → <b>${y}</b>`; h+=`<p class="upr">Сила: вы ${chg(r0[s].total,r1[s].total)} · противник ${chg(r0[o].total,r1[o].total)}</p>`; }
+  if(C.extra) h+=`<p class="upr">${C.extra}</p>`;
+  h+=`<div class="ob">${btn(C.lab,C.go+';UP=null;render()',!C.ok(),'main')}${C.noskip?'':btn('Не использовать','answer(null);UP=null;render()')}</div>`;
+  if(C.hint) h+=`<p class="dim"><small>${C.hint}</small></p>`;
   return h; }
 function myHandHtml(){ const pi=viewer(); if(pi==null||!P(pi)||(G.gate&&!NET.on)) return ''; const p=P(pi), H=HEROES[p.f];
   return `<h4 class="hh">Ваши герои · ${esc(p.f)}</h4><p class="hs">На руке (${p.hand.length})</p><div class="cards mini">${byStr(p.f,p.hand).map(i=>cardHtml(H[i],null,p.f)).join('')||'<small>—</small>'}</div>`+
@@ -2108,16 +2114,13 @@ function battlePanel(ro,noHead){
     if(a.kind==='balin') h+=`<div class="cards">`+byStr(p.f,p.discard).map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+skip;
     if(a.kind==='thranduil'){ const used=usedOrders(pi); h+=`<div class="ob">`+Object.keys(ORD).filter(k=>!used.has(k)).map(k=>btn(ORD[k].label,`answer('${k}');render()`)).join('')+skip+`</div>`; }
     if(a.kind==='malbeth'||a.kind==='grobok') h+=`<div class="ob">`+a.opts.map(t=>btn(esc(D.names[t])+(a.kind==='malbeth'?' · '+ORD[G.orders[t].k].label:''),`answer(${t});render()`)).join('')+skip+`</div>`;
-    if(a.kind==='golf') h+=`<div class="ob">`+sideUnits(a.side).map((u,i)=>btn('Уничтожить: '+UNIT[u].name,`answer(${i});render()`)).join('')+skip+`</div>`;
-    if(a.kind==='alatar') h+=sideUnits(a.side).map((u,i)=>`<label class="ck"><input type="checkbox" class="av" value="${i}">${UNIT[u].name} (+${UNIT[u].str}<img class="cnic" src="ui/coin.png" alt="монет">)</label>`).join('')+btn('Уничтожить выбранных',"answer([...document.querySelectorAll('.av:checked')].map(x=>+x.value));render()",false,'main')+skip;
     if(a.kind==='bilbo') h+=`<div class="ob">`+btn('Аркенстон',"answer('arken');render()")+btn('Палантир',"answer('palantir');render()")+btn('Кольцо',"answer('ring');render()")+`</div>`;
     if(a.kind==='supreq') h+=`<div class="ob">`+a.opts.map(t=>btn(esc(D.names[t])+' ('+esc(P(G.owner[t]).f)+')',`answer(${t});render()`)).join('')+skip+`</div>`;
     if(a.kind==='consent') h+=`<div class="ob">`+btn('Да, поддержать',"answer(true);render()",false,'main')+btn('Нет','answer(false);render()')+`</div>`;
-    if(a.kind==='karsh'||a.kind==='gulmatar') h+=unitPickHtml(a);
+    if(['karsh','gulmatar','golf','alatar','saleme'].includes(a.kind)) h+=unitPickHtml(a.kind);
     if(a.kind==='coins') h+=`<input id="numv" type="number" min="0" value="0">`+btn('Готово',"answer(+document.getElementById('numv').value);render()",false,'main');
-    if(a.kind==='saleme') h+=`<div class="ob">`+a.opts.map(([u,i])=>btn(UNIT[u].name+' — '+UNIT[u].str+'<img class="cnic" src="ui/coin.png" alt="монет">',`answer(${i});render()`)).join('')+skip+`</div>`;
     return h; }
-  if(b.stage==='kill'){ const L=b.res.L, list=sideUnits(L); return head+`<h4>Выберите ${b.ask.n} своих отряд(а), которые погибнут</h4>`+list.map((u,i)=>`<label class="ck"><input type="checkbox" class="kv" value="${i}">${UNIT[u].name}</label>`).join('')+btn('Уничтожить',`const v=[...document.querySelectorAll('.kv:checked')].map(x=>+x.value); if(v.length!==${b.ask.n}){alert('Выберите ровно ${b.ask.n}');} else {killAnswer(v);render();}`,false,'main'); }
+  if(b.stage==='kill'){ return head+`<h4>Выберите ${b.ask.n} своих отряд(а), которые погибнут</h4>`+unitPickHtml('kill'); }
   if(b.stage==='retreat'){ const a=b.ask;
     if(a.scatter) return head+`<h4>Гришнак: каждый отряд может отступить отдельно</h4>`+b.surv.map((u,i)=>`<p>${UNIT[u].name}: <select class="rv">${a.opts.map(t=>`<option value="${t}">${esc(D.names[t])}</option>`).join('')}</select></p>`).join('')+btn('Отступить',"retreatAnswer(null,[...document.querySelectorAll('.rv')].map(x=>+x.value));render()",false,'main');
     return head+`<h4>Куда отступают выжившие?</h4><div class="ob">`+a.opts.map(t=>btn(esc(D.names[t])+(G.owner[t]===-1?' (свободная)':''),`retreatAnswer(${t});render()`)).join('')+`</div>`; }
