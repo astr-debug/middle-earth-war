@@ -2723,7 +2723,8 @@ function renderL2(){
 function l2Send(){ const i=document.getElementById('l2in'); const tx=(i.value||'').trim(); if(!tx||!G) return; i.value=''; const r=doAct('chat',[L2CHAT_TO,tx]); if(r){ msg=r; } render(); }
 (function(){ const _z=zoomCard; zoomCard=function(im,ev,force){ if(document.body.classList.contains('L2')&&im&&force){ L2Z=im; renderL2(); return; } return _z(im,ev,force); };
   const _r=render; render=function(){ _r.apply(this,arguments); try{ renderL2(); }catch(e){ console.error(e); } };
-  addEventListener('resize',()=>{ try{ renderL2(); }catch(e){} }); })();
+  addEventListener('resize',()=>{ try{ renderL2(); }catch(e){} });
+  try{ renderL2(); }catch(e){} setTimeout(()=>{ try{ renderL2(); }catch(e){} },300); })();
 
 function copyLog(b){ if(!G) return; const tx=G.log.join('\n'); const ok=()=>{ if(b){ b.textContent='Скопировано ✓'; setTimeout(()=>{ b.textContent='Скопировать'; },1500); } };
   try{ navigator.clipboard.writeText(tx).then(ok,()=>{ fb(); }); }catch(e){ fb(); }
