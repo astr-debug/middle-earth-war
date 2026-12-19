@@ -652,7 +652,8 @@ body.L2 #panel .steps{margin:0 0 3px!important}body.L2 #panel .steps li{font-siz
 body.L2 #panel p{margin:2px 0!important}
 body.L2 #panel button:not(.otok){padding:3px 10px!important;font-size:13px!important;margin:1px!important}
 body.L2 .otoks{gap:4px!important}body.L2 .otok{width:70px;font-size:12px}body.L2 .otok img{width:42px;height:42px}
-body.L2 #alrt,body.L2 #pickm{z-index:9!important;justify-content:flex-start!important;align-items:center!important}
+body.L2 #alrt{z-index:12!important}
+body.L2 #alrt,body.L2 #pickm{z-index:9;justify-content:flex-start!important;align-items:center!important}
 body.L2 #alrt .ab,body.L2 #pickm .ab{width:100%!important;border-image:none!important;padding:0!important;display:flex;align-items:center;gap:14px;text-align:left;animation:none}
 body.L2 #alrt .ai img,body.L2 #pickm .ai img{width:36px;height:36px}
 body.L2 #alrt .at,body.L2 #pickm .at{flex:1;min-height:0;margin:0;font-size:16px}
@@ -2332,7 +2333,7 @@ function seenB(id){ try{ return localStorage.getItem('ring_seenb')===id; }catch(
 function closeResult(){ const lb=G&&G.lastBattle; if(lb) try{ localStorage.setItem('ring_seenb',lb.id); }catch(e){} window._seenb=lb&&lb.id; render(); }
 window.alert=t=>{ msg=String(t); renderAlert(); };
 let askQ=null;
-function uiAsk(text,fn){ askQ={text,fn}; renderAlert(); }
+function uiAsk(text,fn){ askQ={text,fn}; if(psTab){ psTab=null; try{ renderHud(); }catch(e){} } renderAlert(); }
 function askAns(y){ const q=askQ; askQ=null; renderAlert(); if(y&&q) q.fn(); else if(!y&&q&&q.no) q.no(); }
 function supOfferAns(y){ const b=G&&G.battle, o=b&&b.supOffer; if(!o) return; b.supOffer=null; supportChoose(y?o.side:null); render(); }
 function supOfferAsk(){ const b=G&&G.battle, o=b&&b.supOffer; if(!o||askQ||!mineDec(bp(o.side))) return; const vsW=o.side==='a'&&hasWalls(b.to), od=G.orders[o.t]; const pw=strength(G.units[o.t],vsW)+(od?ORD[od.k].b:0);
