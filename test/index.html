@@ -644,10 +644,23 @@ body.nogame #tcard{display:none!important}
 
 /* ===== новый экран для компьютера ===== */
 body.L2 #tban{top:calc(var(--lt) + 70px)!important;left:calc(var(--ll) + (100vw - var(--ll) - var(--lr))/2)!important}
-body.L2{background:#14100b url(ui/parch_tex.jpg);--lt:clamp(118px,17vh,168px);--ll:150px;--lr:320px;--lb:clamp(120px,19vh,190px)}
+body.L2{background:#14100b url(ui/parch_tex.jpg);--lt:clamp(118px,17vh,168px);--ll:150px;--lr:320px;--lb:clamp(190px,27vh,260px)}
 body.L2 #pal,body.L2 #pal.tbar,body.L2 #trk,body.L2 #rb,body.L2 #et,body.L2 #tcard{display:none!important}
 body.L2 #mapw{position:fixed!important;left:var(--ll)!important;right:var(--lr)!important;top:var(--lt)!important;bottom:var(--lb)!important;border:1px solid #8a6d2d;border-radius:8px;overflow:hidden}
-body.L2 #panel{position:fixed!important;left:calc(var(--ll) + 10px)!important;right:calc(var(--lr) + 10px)!important;bottom:calc(var(--lb) + 8px)!important;width:auto!important;max-width:900px;margin:0 auto!important;max-height:calc(100vh - var(--lt) - var(--lb) - 70px)!important;overflow-y:auto!important;border-radius:14px!important;border-bottom:2px solid #c99a4a!important}
+body.L2 #panel,body.L2 #alrt,body.L2 #pickm{position:fixed!important;inset:auto!important;left:calc(var(--ll) + 4px)!important;right:calc(var(--lr) + 4px)!important;top:calc(100vh - var(--lb) + 42px)!important;bottom:4px!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;transform:none!important;box-sizing:border-box;overflow-y:auto!important;border:1px solid #8a6d2d!important;border-image:none!important;border-radius:8px!important;background:rgba(20,15,9,.95)!important;box-shadow:none!important;padding:6px 12px!important;text-align:left}
+body.L2 #panel .ml{display:none!important}
+body.L2 #panel{font-size:13.5px!important}
+body.L2 #panel h3{display:none!important}
+body.L2 #panel .steps{margin:0 0 3px!important}body.L2 #panel .steps li{font-size:14px!important}
+body.L2 #panel p{margin:2px 0!important}
+body.L2 #panel button:not(.otok){padding:3px 10px!important;font-size:13px!important;margin:1px!important}
+body.L2 .otoks{gap:4px!important}body.L2 .otok{width:70px;font-size:12px}body.L2 .otok img{width:42px;height:42px}
+body.L2 #alrt,body.L2 #pickm{z-index:9!important;justify-content:flex-start!important;align-items:center!important}
+body.L2 #alrt .ab,body.L2 #pickm .ab{width:100%!important;border-image:none!important;padding:0!important;display:flex;align-items:center;gap:14px;text-align:left;animation:none}
+body.L2 #alrt .ai img,body.L2 #pickm .ai img{width:36px;height:36px}
+body.L2 #alrt .at,body.L2 #pickm .at{flex:1;min-height:0;margin:0;font-size:16px}
+body.L2 #alrt .af,body.L2 #pickm .af{height:auto;padding:0;gap:6px}
+body.L2 #pickb{left:calc(var(--ll) + (100vw - var(--ll) - var(--lr))/2)!important;top:calc(var(--lt) + 56px)!important}
 .l2{position:fixed;z-index:6;box-sizing:border-box;color:#ecdcb6;font:13px/1.3 Georgia,"Cormorant Garamond",serif}
 .l2 *{box-sizing:border-box}
 .l2 h5{margin:0 0 4px;font:700 11px/1.2 Cinzel,Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#d9b800}
@@ -707,6 +720,7 @@ body.L2 #panel{position:fixed!important;left:calc(var(--ll) + 10px)!important;ri
 #l2chat .to{flex:0 0 92px;overflow:auto;background:rgba(20,14,8,.9);border:1px solid #8a6d2d;border-radius:8px}
 #l2chat .to div{font-size:11px;padding:2px 5px;border-bottom:1px solid #3a2c18;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #l2chat .to div.on{background:#d9b800;color:#1b140c}
+.setv{display:flex;flex-direction:column;gap:8px;width:min(340px,80vw);margin:6px auto}.setv button{width:100%;margin:0!important;padding:10px 0!important;font-size:16px!important}
 </style><link rel="preload" as="image" href="map_lo.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -1997,7 +2011,7 @@ function setSupSide(pi,v){ const b=G.battle; b.supSide=b.supSide||{}; b.supSide[
 function supportDone(){ const b=G.battle, mp=mapPick(); if(!mp||mp.kind!=='support') return; const side=supSideOf(mp.pi)||null; b.supPre=b.supPre||{}; for(const t of mp.opts) b.supPre[t]=side&&MPK.sel.includes(t)?side:null; applySupPre(); render(); }
 function applySupPre(){ const b=G&&G.battle; let g=0; while(b&&G.battle===b&&b.stage==='support'&&b.supQ.length&&b.supPre&&(b.supQ[0] in b.supPre)&&g++<20) supportChoose(b.supPre[b.supQ[0]]); }
 function mapPickHtml(mp){ const b=G.battle, a=b.ask||{};
-  if(mp.kind==='support'){ const ss=supSideOf(mp.pi), sd=mp.pi===b.att?'Вы нападаете':mp.pi===b.def?'Вы защищаетесь':`Вы поддерживаете ${P(ss==='a'?b.att:b.def).f}`; return `<h3>Поддержка</h3><p>Бой за «${esc(D.names[b.to])}». ${sd}. Нажимайте на зелёные территории, чтобы выбрать, какие помогут; повторное нажатие снимает выбор.</p><p>Выбрано: <b>${MPK.sel.length?MPK.sel.map(t=>esc(D.names[t])).join(', '):'ни одной'}</b> из ${mp.opts.length}.</p><p><small>Когда закончите, нажмите «Готово» справа вверху.</small></p>`; }
+  if(mp.kind==='support'){ const ss=supSideOf(mp.pi), sd=mp.pi===b.att?'Вы нападаете':mp.pi===b.def?'Вы защищаетесь':`Вы поддерживаете ${P(ss==='a'?b.att:b.def).f}`; return `<h3>Поддержка</h3><p>Бой за «${esc(D.names[b.to])}». ${sd}. Нажимайте на зелёные территории, чтобы выбрать, какие помогут; повторное нажатие снимает выбор.</p><p>Выбрано: <b>${MPK.sel.length?MPK.sel.map(t=>esc(D.names[t])).join(', '):'ни одной'}</b> из ${mp.opts.length}.</p><p><small>Когда закончите, нажмите кнопку «Готово».</small></p>`; }
   if(MPK.fresh){ MPK.fresh=false; const o=mp.opts; setTimeout(()=>{ try{ focusSet(t=>o.includes(t)||t===b.to); }catch(e){} },30); }
   const click='<p><b>Нажмите на подсвеченную территорию на карте.</b></p>';
   if(mp.kind==='retreat'){ const units=b.surv.map(u=>UNIT[u].name.toLowerCase()); let h=`<h3>Отступление</h3>`;
@@ -2031,7 +2045,7 @@ function renderPick(){ let el=document.getElementById('pickm'), bn=document.getE
   if(!el){ el=document.createElement('div'); el.id='pickm'; document.body.appendChild(el); bn=document.createElement('div'); bn.id='pickb'; document.body.appendChild(bn); }
   const mp=G&&mapPick(); if(!mp){ el.style.display='none'; bn.style.display='none'; return; }
   if(!MPK.ack){ el.innerHTML=`<div class="ab"><div class="ai"><img src="ui/t_ring.png" alt=""></div><div class="ah">${esc(PICKT[mp.kind])}</div><div class="at">${esc(pickText(mp))}</div><div class="ahint">${mp.kind==='support'?'Ваши территории с поддержкой подсвечены <b class="g">зелёным</b>.':'Подходящие территории подсвечены <b>голубым</b>.'}</div><div class="af">${mp.kind==='support'&&supSideOf(mp.pi)===undefined?btn('За '+esc(P(G.battle.att).f),`setSupSide(${mp.pi},'a')`,false,'main')+btn('За '+esc(P(G.battle.def).f),`setSupSide(${mp.pi},'d')`,false,'main')+btn('Никого',`setSupSide(${mp.pi},null)`):btn('Выбрать на карте','MPK.ack=true;MPK.t0=Date.now();render();pickFocus()',false,'main')}</div></div>`; el.style.display='flex'; bn.style.display='none'; return; }
-  el.style.display='none'; bn.innerHTML=`<b>${esc(PICKT[mp.kind])}</b> — ${mp.kind==='support'?'нажимайте на <span class="g">зелёные</span> территории, потом «Готово» справа вверху':'нажмите на <span>голубую</span> территорию на карте'}`; bn.style.display='block'; }
+  el.style.display='none'; bn.innerHTML=`<b>${esc(PICKT[mp.kind])}</b> — ${mp.kind==='support'?'нажимайте на <span class="g">зелёные</span> территории, потом кнопку «Готово»':'нажмите на <span>голубую</span> территорию на карте'}`; bn.style.display='block'; }
 function mapPickClick(mp,t){ const b=G.battle;
   if(mp.kind==='support'){ const i=MPK.sel.indexOf(t); if(i>=0) MPK.sel.splice(i,1); else MPK.sel.push(t); return; }
   if(mp.kind==='retreat'){ if(b.ask.scatter){ MPK.rsc.push(t); if(MPK.rsc.length>=b.surv.length){ const v=MPK.rsc; MPK.rsc=[]; retreatAnswer(null,v); } return; } return retreatAnswer(t); }
@@ -2163,7 +2177,7 @@ function renderPanel(){
   else if(G.phase==='build'){
     h+=`<h3>Владычество<span class="mob"> · ${P(pi).coins} <img class="cnic" src="ui/coin.png" alt=""> · ${decreeLimit(pi)-decUsed(pi)}/${decreeLimit(pi)} <img class="cnic dci" src="ui/decree.svg" alt=""></span></h3>`;
     { const out=(decreeLimit(pi)-decUsed(pi))<=0||P(pi).coins<=0; for(let t=0;t<N;t++) if(G.owner[t]===pi&&canRecruitAt(t)) CAN.add(t);
-      h+=steps(['Нажмите на свою территорию (мигают замки, крепости и казармы — там можно нанимать)','Покупайте войска, улучшения и постройки. Монеты, указы и лимиты видны в полосе вверху','Когда закончите, нажмите «Готово» справа вверху'],out?2:(focus!=null&&G.owner[focus]===pi?1:0)); ET_READY=out; }
+      h+=steps(['Нажмите на свою территорию (мигают замки, крепости и казармы — там можно нанимать)','Покупайте войска, улучшения и постройки. Монеты, указы и лимиты видны на панели','Когда закончите, нажмите кнопку «Готово»'],out?2:(focus!=null&&G.owner[focus]===pi?1:0)); ET_READY=out; }
     if(focus!=null&&G.owner[focus]===pi){ const t=focus, rec=canRecruitAt(t), w=hasWalls(t), b=G.bld[t];
       const grp=(name,inner)=>inner?`<div class="bg"><span class="bgl">${name}</span><div class="ob">${inner}</div></div>`:'';
       h+=terrInfo(t)+`<div class="bgs">`+
@@ -2172,7 +2186,7 @@ function renderPanel(){
       grp('Постройки',btn('Рудник — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'mine')`,w||b.mine||bldCount(pi,'mine')>=BLD_LIM.mine)+btn('Казарма — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'barracks')`,w||b.barracks||bldCount(pi,'barracks')>=BLD_LIM.barracks)+btn('Крепость — 3<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'fort')`,CASTLE.has(t)||b.fort||hasFort(pi))+(b.fort?btn('Разрушить крепость',`uiAsk('Разрушить крепость?',()=>act(${t},'destroyFort'))`):'')+(b.mine?btn('Снести рудник',`uiAsk('Снести рудник?',()=>act(${t},'destroyMine'))`):'')+(b.barracks?btn('Снести казарму',`uiAsk('Снести казарму?',()=>act(${t},'destroyBarracks'))`):''))+`</div>`;
       if(!rec) h+=`<p><small>Нанимать и улучшать войска можно в замке, крепости или там, где есть казарма.</small></p>`;
     } else if(focus!=null) h+=terrInfo(focus);
-    h+=`<p class="inc">Доход в начале раунда: <b>${income(pi)}</b> <img class="cnic" src="ui/coin.png" alt="монет"> · лимиты войск и построек — вверху</p>`; ET={label:'Готово',js:G.online?"msg=doAct('builddone',[])||'';focus=null;render()":'buildDone();focus=null;render()'};
+    h+=`<p class="inc">Доход в начале раунда: <b>${income(pi)}</b> <img class="cnic" src="ui/coin.png" alt="монет"> · лимиты войск и построек — на панели</p>`; ET={label:'Готово',js:G.online?"msg=doAct('builddone',[])||'';focus=null;render()":'buildDone();focus=null;render()'};
   }
   else if(G.phase==='plan'||G.phase==='palantir'){
     const used=usedOrders(pi);
@@ -2180,7 +2194,7 @@ function renderPanel(){
       const free=Object.keys(ORD).filter(k=>!used.has(k)).length, left=elig.filter(t=>!G.orders[t]);
       const fOwn=focus!=null&&G.owner[focus]===pi&&elig.includes(focus);
       if(G.phase==='plan'){ const done=!left.length||!free; const a=done?2:(fOwn&&!G.orders[focus]?1:0);
-        left.forEach(t=>CAN.add(t)); h+=`<h3>Замыслы</h3>`+steps(['Нажмите на свою мигающую территорию на карте или в списке ниже','Выберите для неё приказ. Каждый приказ можно поставить только один раз','Когда приказы расставлены, нажмите «Готово» справа вверху'],a); ET_READY=done; }
+        left.forEach(t=>CAN.add(t)); h+=`<h3>Замыслы</h3>`+steps(['Нажмите на свою мигающую территорию на карте или в списке ниже','Выберите для неё приказ. Каждый приказ можно поставить только один раз','Когда приказы расставлены, нажмите кнопку «Готово»'],a); ET_READY=done; }
       else { elig.filter(t=>G.orders[t]).forEach(t=>CAN.add(t)); h+=`<h3>Палантир</h3>`+steps(['Все приказы раскрыты. Если хотите, нажмите на свою территорию с приказом','Выберите новый приказ — замена сразу завершит ход','Или нажмите «Не менять» справа вверху'],fOwn?1:0); } }
     if(focus!=null&&G.owner[focus]===pi&&(G.units[focus].length||hasBuildings(focus))){ const cur=G.orders[focus];
       h+=`<div class="ti"><b>${esc(D.names[focus])}</b></div><div class="ob otoks">`+Object.keys(ORD).map(k=>otok(k,G.phase==='palantir'?`setOrder(${focus},'${k}');palantirDone();render()`:`msg=doAct('order',[${focus},'${k}'])||'';render()`,(used.has(k)&&!(cur&&cur.k===k))||(ORD[k].t!=='D'&&!G.units[focus].length)||(G.phase==='palantir'&&!cur),cur&&cur.k===k?'on':'')).join('')+(G.phase==='plan'?`<button class="otok rm" onclick="msg=doAct('order',[${focus},null])||'';render()"><b>✕</b><span>Убрать</span></button>`:'')+`</div>`;
@@ -2252,7 +2266,7 @@ function psBody(){
   if(psTab==='players') return myHandHtml()+'<h4 class="hh">Все игроки</h4>'+playersBox();
   if(psTab==='tracks'){ const cols=[['Аркенстон',G.arken],['Палантир',G.palantir],['Кольцо',G.ring]]; const rows=Math.max(...cols.map(c=>c[1].length));
     let h='<table class="tt"><tr><th></th>'+cols.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr>'; for(let r=0;r<rows;r++) h+=`<tr class="${r===0?'top':''}"><td class="n">${r+1}</td>`+cols.map(c=>{ const pi=c[1][r]; return pi==null?'<td></td>':`<td class="${P(pi).alive?'':'gone'}">${crest(pi)}${esc(P(pi).f)}</td>`; }).join('')+'</tr>'; return h+'</table>'; }
-  if(psTab==='set') return `<p style="text-align:center">${btn('Правила',"psTab='rules';renderHud()")} ${btn('Игроки',"psTab='players';renderHud()")} ${btn('Журнал',"psTab='log';renderHud()")} ${btn('Сдаться','askSurrender()')} ${btn('Новая игра',"uiAsk(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.',resetGame)")}</p>`;
+  if(psTab==='set') return `<div class="setv">${btn('Правила',"psTab='rules';renderHud()")}${btn('Игроки',"psTab='players';renderHud()")}${btn('Журнал',"psTab='log';renderHud()")}${btn('Сохранить партию в файл','saveFile()')}${btn('Сдаться','askSurrender()')}${btn('Новая игра',"uiAsk(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.',resetGame)")}</div>`;
   if(psTab==='log') return `<div class="log">${G.log.slice().reverse().map(esc).join('<br>')}</div>`;
   if(psTab==='rules') return `<p style="text-align:center">${btn('Как играть — коротко',"psTab=null;window._tut=true;renderHud();renderTut()",false,'main')} ${G?btn('Сохранить партию в файл','saveFile()'):''}</p><p style="text-align:center"><label class="ck"><input type="checkbox" ${document.body.classList.contains('lowfx')?'checked':''} onchange="lowFx(this.checked)">Без эффектов (туман, искры, анимации) — для слабых компьютеров</label><br><label class="ck"><input type="checkbox" ${(()=>{try{return localStorage.getItem('ring_tuton')==='1'}catch(e){return false}})()?'checked':''} onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){};if(this.checked){psTab=null;window._tut=true;renderHud();renderTut()}">Обучение для новичков (подсказки в начале игры)</label>${G&&G.solo?`<br><label class="ck"><input type="checkbox" ${skipBotBattles()?'':'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){};render()">Показывать бои между ботами</label>`:''}</p>`+RULES;
   return ''; }
@@ -2686,7 +2700,7 @@ function renderL2(){
   l2Box('l2right').innerHTML=h;
   // 12–13: фазы и ход игры
   const L=[['plan','Замыслы'],['palantir','Палантир'],['attack','Приказы'],['build','Владычество']];
-  l2Box('l2bot').innerHTML=`<div class="ph"><b>Фаза</b>${L.map(([k,n])=>`<span class="${G.phase===k?'on':''}">${n}</span>`).join('')}<span class="t">Ход № ${G.round}</span></div><div class="l2p log"><h5>Ход игры</h5><div class="lg">${G.log.slice(-80).reverse().map(esc).join('<br>')}</div></div>`;
+  l2Box('l2bot').innerHTML=`<div class="ph"><b>Фаза</b>${L.map(([k,n])=>`<span class="${G.phase===k?'on':''}">${n}</span>`).join('')}<span class="t">Ход № ${G.round}</span></div>`;
   // 14: чат (поле ввода не пересоздаём, чтобы не сбивать набор)
   const ch=l2Box('l2chat'); if(!ch.dataset.ok){ ch.dataset.ok=1; ch.innerHTML=`<div class="cm"><h5>Чат</h5><div class="msgs"></div><input id="l2in" maxlength="200" placeholder="Сообщение… (Enter — отправить)" onkeydown="if(event.key==='Enter')l2Send()"></div><div class="to"></div>`; }
   const vis=(G.chat||[]).filter(m=>m.to<0||m.to===me||m.p===me).slice(-60);
