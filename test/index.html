@@ -721,6 +721,18 @@ body.L2 #pickb{left:calc(var(--ll) + (100vw - var(--ll) - var(--lr))/2)!importan
 #l2chat .to div{font-size:11px;padding:2px 5px;border-bottom:1px solid #3a2c18;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #l2chat .to div.on{background:#d9b800;color:#1b140c}
 .setv{display:flex;flex-direction:column;gap:8px;width:min(340px,80vw);margin:6px auto}.setv button{width:100%;margin:0!important;padding:10px 0!important;font-size:16px!important}
+
+/* окна в стиле главного экрана */
+body.L2 .bx,body.L2 .pwb,body.L2 #tut .tb,body.L2 .gob,body.L2 #gate .gbox{border:1px solid #8a6d2d!important;border-image:none!important;border-radius:10px!important;background:linear-gradient(rgba(20,15,9,.94),rgba(20,15,9,.94)),url(ui/parch_tex.jpg) center/cover!important;box-shadow:0 10px 40px rgba(0,0,0,.85)!important}
+body.L2 .pwb,body.L2 #tut .tb,body.L2 .gob{padding:16px 22px 14px!important}
+body.L2 .bx *,body.L2 .pwb *,body.L2 #tut .tb *,body.L2 .gob *{font-family:Georgia,"Cormorant Garamond",serif}
+body.L2 .bx h3,body.L2 .bx h4,body.L2 .pwb h3,body.L2 #tut .tb h3,body.L2 .gob h2,body.L2 .gob h3{font:700 15px/1.3 Cinzel,Georgia,serif!important;letter-spacing:.06em;text-transform:uppercase;color:#d9b800!important;text-shadow:none!important;background:none!important}
+body.L2 .bx button,body.L2 .pwb button,body.L2 #tut .tb button,body.L2 .gob button,body.L2 #alrt button,body.L2 #pickm button,body.L2 #panel button:not(.otok){border:1px solid #8a6d2d!important;border-image:none!important;border-radius:7px!important;background:#3a2c18!important;color:#f1e4c4!important;box-shadow:none!important;text-shadow:none!important;font:700 14px Georgia,serif!important}
+body.L2 .bx button.main,body.L2 .pwb button.main,body.L2 #tut .tb button.main,body.L2 .gob button.main,body.L2 #alrt button.main,body.L2 #pickm button.main,body.L2 #panel button.main{background:#7a6512!important;color:#fff!important}
+body.L2 .bx button:hover:not(:disabled),body.L2 .pwb button:hover,body.L2 #alrt button:hover,body.L2 #panel button:not(.otok):hover:not(:disabled){filter:brightness(1.25)}
+body.L2 .bx button:after,body.L2 .pwb button:after,body.L2 #panel button:after,body.L2 #alrt button:after{display:none!important}
+body.L2 #battle{background:rgba(0,0,0,.6)}
+body.L2 #pw{background:rgba(0,0,0,.55)}
 </style><link rel="preload" as="image" href="map_lo.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
