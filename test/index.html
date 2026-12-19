@@ -986,11 +986,12 @@ const FACTIONS = {
 };
 // фракция доступна, только если её столица есть на текущей карте (Синие горы появятся с новой картой)
 for(const f of Object.keys(FACTIONS)) if(T(FACTIONS[f].home)<0) delete FACTIONS[f];
-// Стартовый порядок треков — от владельца (таблица интерфейса, 19.12)
+// Стартовый порядок треков — баланс по свойствам карт (19.12, версия 2)
+const TRACK_VER=2;
 const TRACK_START_ALL = {
- arken:['Рохан','Гондор','Люди Востока','Хоббиты','Железные холмы','Эребор','Лотлориэн','Имладрис','Мглистые горы','Лихолесье','Изенгард','Ангмар','Арнор','Линдон','Мордор','Синие горы'],
- palantir:['Гондор','Люди Востока','Лотлориэн','Рохан','Хоббиты','Железные холмы','Эребор','Арнор','Имладрис','Синие горы','Линдон','Мордор','Мглистые горы','Лихолесье','Ангмар','Изенгард'],
- ring:['Хоббиты','Лотлориэн','Эребор','Железные холмы','Рохан','Люди Востока','Имладрис','Ангмар','Арнор','Лихолесье','Изенгард','Линдон','Синие горы','Гондор','Мглистые горы','Мордор']
+ arken:['Рохан','Мглистые горы','Гондор','Железные холмы','Эребор','Хоббиты','Имладрис','Люди Востока','Арнор','Лотлориэн','Линдон','Лихолесье','Ангмар','Изенгард','Мордор','Синие горы'],
+ palantir:['Гондор','Рохан','Железные холмы','Люди Востока','Синие горы','Арнор','Хоббиты','Эребор','Мглистые горы','Имладрис','Мордор','Линдон','Ангмар','Изенгард','Лихолесье','Лотлориэн'],
+ ring:['Имладрис','Синие горы','Люди Востока','Арнор','Эребор','Железные холмы','Рохан','Лихолесье','Хоббиты','Линдон','Лотлориэн','Ангмар','Изенгард','Гондор','Мглистые горы','Мордор']
 };
 const TRACK_START = Object.fromEntries(Object.entries(TRACK_START_ALL).map(([k,v])=>[k,v.filter(f=>FACTIONS[f])]));
 const HIST_ORDER = TRACK_START.arken;
@@ -1036,7 +1037,7 @@ function newGame(fnames,off){
   const units=Array(N).fill(null).map(()=>[]), owner=Array(N).fill(-1), bld=Array(N).fill(null).map(()=>({}));
   players.forEach((p,pi)=>{ units[p.home]=['п']; owner[p.home]=pi; });
   const ord=k=>[...players.keys()].sort((a,b)=>TRACK_START[k].indexOf(players[a].f)-TRACK_START[k].indexOf(players[b].f));
-  G={players,units,owner,bld,orders:Array(N).fill(null),round:1,phase:'build',arken:ord('arken'),palantir:ord('palantir'),ring:ord('ring'),
+  G={players,units,owner,bld,orders:Array(N).fill(null),round:1,phase:'build',arken:ord('arken'),palantir:ord('palantir'),ring:ord('ring'),trackVer:TRACK_VER,
      ringUsed:false,idx:0,log:['Игра началась. Раунд 1.'],battle:null,sel:null,winner:null,gate:null,cur:null};
   const homes=new Set(players.map(p=>p.home)); G.off=(off||[]).filter(t=>t>=0&&t<N&&!homes.has(t)); if(!G.off.length) delete G.off; applyOff();
   if(G.off) log(`Карта партии: ${N-G.off.length} из ${N} территорий.`);
@@ -1205,6 +1206,13 @@ function endRound(){
   G.orders=Array(N).fill(null); normalizeOwners(); checkElims(); if(G.phase==='over') return;
   G.round++; log(`Раунд ${G.round}.`); startBuild(true);
 }
+
+// перенос нового порядка треков в уже идущие партии (живые — по новому порядку, выбывшие остаются внизу)
+function migrateTracks(){ if(!G||!G.players||G.trackVer===TRACK_VER||G.phase==='over') return false;
+  for(const k of ['arken','palantir','ring']){ const L=TRACK_START_ALL[k], old=G[k]||[...G.players.keys()];
+    const alive=old.filter(i=>P(i).alive).sort((a,b)=>L.indexOf(P(a).f)-L.indexOf(P(b).f)); G[k]=alive.concat(old.filter(i=>!P(i).alive)); }
+  if(G.cur!=null&&['plan','build','attack'].includes(G.phase)){ const j=alivePlayers().indexOf(G.cur); if(j>=0) G.idx=j; }
+  G.trackVer=TRACK_VER; try{ log('Стартовый порядок треков обновлён (баланс).'); }catch(e){} return true; }
 
 // ===== Бой со свойствами героев (автоматически) =====
 const OTH = s => s==='a'?'d':'a';
@@ -2735,8 +2743,9 @@ function renderL2(){
 }
 function l2Send(){ const i=document.getElementById('l2in'); const tx=(i.value||'').trim(); if(!tx||!G) return; i.value=''; const r=doAct('chat',[L2CHAT_TO,tx]); if(r){ msg=r; } render(); }
 (function(){ const _z=zoomCard; zoomCard=function(im,ev,force){ if(document.body.classList.contains('L2')&&im&&force){ L2Z=im; renderL2(); return; } return _z(im,ev,force); };
-  const _r=render; render=function(){ _r.apply(this,arguments); try{ renderL2(); }catch(e){ console.error(e); } };
+  const _r=render; render=function(){ try{ if(G&&(!NET.on||NET.host)) migrateTracks(); }catch(e){ console.error(e); } _r.apply(this,arguments); try{ renderL2(); }catch(e){ console.error(e); } };
   addEventListener('resize',()=>{ try{ renderL2(); }catch(e){} });
+  try{ if(G&&(!NET.on||NET.host)&&migrateTracks()) render(); }catch(e){ console.error(e); }
   try{ renderL2(); }catch(e){} setTimeout(()=>{ try{ renderL2(); }catch(e){} },300); })();
 // нижняя панель: без прокрутки — если не помещается, чуть уменьшаем всё содержимое
 function fitL2Panel(){ const p=document.getElementById('panel'); if(!p) return; const kids=[...p.children];
