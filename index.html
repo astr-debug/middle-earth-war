@@ -2290,7 +2290,7 @@ function renderHud(){
   ps.style.display='none';
   let pw=document.getElementById('pw'); if(!pw){ pw=document.createElement('div'); pw.id='pw'; pw.onclick=e=>{ if(e.target===pw){ psTab=null; renderHud(); } }; document.body.appendChild(pw); }
   const ttl={players:'Игроки',log:'Журнал',rules:'Правила',set:'Настройки'}[psTab];
-  if(psTab&&ttl){ pw.style.display='flex'; pw.innerHTML=`<div class="pwb"><h3>${ttl}</h3><div class="pwc">${psBody()}</div><div class="pwf">${btn('Закрыть',"psTab=null;renderHud()")}</div></div>`; } else pw.style.display='none';
+  if(psTab&&ttl){ pw.style.display='flex'; pw.innerHTML=`<div class="pwb"><h3>${ttl}</h3><div class="pwc">${psBody()}</div><div class="pwf">${psTab==='log'?btn('Скопировать','copyLog(this)')+' ':''}${btn('Закрыть',"psTab=null;renderHud()")}</div></div>`; } else pw.style.display='none';
   renderTrackStrip(); renderTerrCard();
   const me=NET.on?myIndex():(G.solo?G.solo.human:G.cur), cur=G.cur;
   const simG=simPhase(); const rdy=simG?alivePlayers().filter(q=>G.ready[q]).length:0;
@@ -2722,5 +2722,9 @@ function l2Send(){ const i=document.getElementById('l2in'); const tx=(i.value||'
 (function(){ const _z=zoomCard; zoomCard=function(im,ev,force){ if(document.body.classList.contains('L2')&&im&&force){ L2Z=im; renderL2(); return; } return _z(im,ev,force); };
   const _r=render; render=function(){ _r.apply(this,arguments); try{ renderL2(); }catch(e){ console.error(e); } };
   addEventListener('resize',()=>{ try{ renderL2(); }catch(e){} }); })();
+
+function copyLog(b){ if(!G) return; const tx=G.log.join('\n'); const ok=()=>{ if(b){ b.textContent='Скопировано ✓'; setTimeout(()=>{ b.textContent='Скопировать'; },1500); } };
+  try{ navigator.clipboard.writeText(tx).then(ok,()=>{ fb(); }); }catch(e){ fb(); }
+  function fb(){ const t=document.createElement('textarea'); t.value=tx; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); ok(); }catch(e){} t.remove(); } }
 </script>
 </body></html>

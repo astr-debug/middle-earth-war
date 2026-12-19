@@ -2293,7 +2293,7 @@ function renderHud(){
   ps.style.display='none';
   let pw=document.getElementById('pw'); if(!pw){ pw=document.createElement('div'); pw.id='pw'; pw.onclick=e=>{ if(e.target===pw){ psTab=null; renderHud(); } }; document.body.appendChild(pw); }
   const ttl={players:'Игроки',log:'Журнал',rules:'Правила',set:'Настройки'}[psTab];
-  if(psTab&&ttl){ pw.style.display='flex'; pw.innerHTML=`<div class="pwb"><h3>${ttl}</h3><div class="pwc">${psBody()}</div><div class="pwf">${btn('Закрыть',"psTab=null;renderHud()")}</div></div>`; } else pw.style.display='none';
+  if(psTab&&ttl){ pw.style.display='flex'; pw.innerHTML=`<div class="pwb"><h3>${ttl}</h3><div class="pwc">${psBody()}</div><div class="pwf">${psTab==='log'?btn('Скопировать','copyLog(this)')+' ':''}${btn('Закрыть',"psTab=null;renderHud()")}</div></div>`; } else pw.style.display='none';
   renderTrackStrip(); renderTerrCard();
   const me=NET.on?myIndex():(G.solo?G.solo.human:G.cur), cur=G.cur;
   const simG=simPhase(); const rdy=simG?alivePlayers().filter(q=>G.ready[q]).length:0;
@@ -2725,6 +2725,10 @@ function l2Send(){ const i=document.getElementById('l2in'); const tx=(i.value||'
 (function(){ const _z=zoomCard; zoomCard=function(im,ev,force){ if(document.body.classList.contains('L2')&&im&&force){ L2Z=im; renderL2(); return; } return _z(im,ev,force); };
   const _r=render; render=function(){ _r.apply(this,arguments); try{ renderL2(); }catch(e){ console.error(e); } };
   addEventListener('resize',()=>{ try{ renderL2(); }catch(e){} }); })();
+
+function copyLog(b){ if(!G) return; const tx=G.log.join('\n'); const ok=()=>{ if(b){ b.textContent='Скопировано ✓'; setTimeout(()=>{ b.textContent='Скопировать'; },1500); } };
+  try{ navigator.clipboard.writeText(tx).then(ok,()=>{ fb(); }); }catch(e){ fb(); }
+  function fb(){ const t=document.createElement('textarea'); t.value=tx; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); ok(); }catch(e){} t.remove(); } }
 </script>
 <div id="testbadge" style="position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99999;background:#c0392b;color:#fff;font:bold 13px sans-serif;padding:3px 12px;border-radius:10px;pointer-events:none;opacity:.9">ТЕСТОВАЯ ВЕРСИЯ</div><div id="devgate" style="position:fixed;inset:0;z-index:100000;background:#0d0a07;display:flex;align-items:center;justify-content:center;font-family:serif;color:#f1e3c8"><div style="text-align:center"><h2 style="color:#e8c36a">Тестовая версия — только для разработчиков</h2><p>Введите пароль</p><input id="devpw" type="password" style="font-size:18px;padding:6px 10px;border-radius:8px;border:1px solid #7a5530;background:#1c140c;color:#fff"> <button id="devgo" style="font-size:16px;padding:6px 14px;border-radius:8px">Войти</button><p id="deverr" style="color:#ff6a5a;min-height:1em"></p></div></div>
 <script>(function(){var H='280dc6164a8f9d5d5f13f7b18510870b0cb842b9f409c0fdc22d050760584f4a',k='dev_ok';function ok(){var g=document.getElementById('devgate');if(g)g.remove();}
