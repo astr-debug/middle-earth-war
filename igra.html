@@ -638,6 +638,72 @@ body.nogame #tcard{display:none!important}
  #tcard{top:auto;bottom:auto;right:8px;top:calc(var(--tb) + 6px);width:190px;padding:8px 10px}#tcard h4{font-size:16px}#tcard .figs img{height:32px}#tcard .own{font-size:13px}
 }
 .tcell.gone{filter:grayscale(1) brightness(.6);opacity:.5}td.gone{filter:grayscale(1);opacity:.45}
+
+/* ===== новый экран для компьютера ===== */
+body.L2 #tban{top:calc(var(--lt) + 70px)!important;left:calc(var(--ll) + (100vw - var(--ll) - var(--lr))/2)!important}
+body.L2{background:#14100b url(ui/parch_tex.jpg);--lt:clamp(118px,17vh,168px);--ll:150px;--lr:320px;--lb:clamp(120px,19vh,190px)}
+body.L2 #pal,body.L2 #pal.tbar,body.L2 #trk,body.L2 #rb,body.L2 #et,body.L2 #tcard{display:none!important}
+body.L2 #mapw{position:fixed!important;left:var(--ll)!important;right:var(--lr)!important;top:var(--lt)!important;bottom:var(--lb)!important;border:1px solid #8a6d2d;border-radius:8px;overflow:hidden}
+body.L2 #panel{position:fixed!important;left:calc(var(--ll) + 10px)!important;right:calc(var(--lr) + 10px)!important;bottom:calc(var(--lb) + 8px)!important;width:auto!important;max-width:900px;margin:0 auto!important;max-height:calc(100vh - var(--lt) - var(--lb) - 70px)!important;overflow-y:auto!important;border-radius:14px!important;border-bottom:2px solid #c99a4a!important}
+.l2{position:fixed;z-index:6;box-sizing:border-box;color:#ecdcb6;font:13px/1.3 Georgia,"Cormorant Garamond",serif}
+.l2 *{box-sizing:border-box}
+.l2 h5{margin:0 0 4px;font:700 11px/1.2 Cinzel,Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#d9b800}
+.l2p{background:rgba(20,15,9,.82);border:1px solid #8a6d2d;border-radius:8px;padding:5px 7px;overflow:hidden}
+.l2n{color:#8f805f;font-size:12px}
+#l2top{left:4px;right:4px;top:4px;height:calc(var(--lt) - 8px);display:flex;gap:5px}
+#l2top .l2p{display:flex;flex-direction:column;min-width:0}
+#l2top .hand,#l2top .ev{flex:0 0 auto}#l2top .dis{flex:1 1 0}
+.l2row{flex:1;display:flex;gap:5px;min-height:0;align-items:stretch}
+.l2c{height:calc(var(--lt) - 40px);width:calc((var(--lt) - 40px)*.701);border-radius:5px;box-shadow:0 2px 6px #000;cursor:zoom-in;flex:0 0 auto;object-fit:cover}
+.l2c.gone{filter:grayscale(1) brightness(.5)}
+.l2slot,.l2e{border:1px dashed #8a6d2d;background:rgba(0,0,0,.25);box-shadow:none;cursor:default;display:flex;align-items:center;justify-content:center;color:#8f805f;font-size:11px;text-align:center}
+#l2left{left:4px;width:calc(var(--ll) - 8px);top:var(--lt);bottom:4px;display:flex;flex-direction:column;gap:5px}
+#l2left .trk{flex:1;overflow:auto}
+#l2left table{border-collapse:collapse;width:100%}
+#l2left th img{width:30px;height:30px}
+#l2left td{text-align:center;padding:1px 0}#l2left td.n{color:#d9b800;font-size:11px;width:14px}
+#l2left td img{width:26px;height:26px;vertical-align:middle;filter:drop-shadow(0 0 2px #000)}
+#l2left td.gone img{filter:grayscale(1) brightness(.6);opacity:.5}
+#l2left td.me img{filter:drop-shadow(0 0 5px #ffd56e)}
+.l2set{height:44px;border-radius:8px;border:1px solid #8a6d2d;background:rgba(20,14,8,.9);color:#ecdcb6;font:15px Georgia,serif;cursor:pointer}
+.l2set:hover,.l2b:hover:not([disabled]){filter:brightness(1.25)}
+#l2cur{left:50%;top:calc(var(--lt) + 8px);transform:translateX(calc(-50% + (var(--ll) - var(--lr))/2));display:flex;align-items:center;gap:8px;background:rgba(20,14,8,.92);border:1px solid #d9b800;border-radius:30px;padding:3px 14px 3px 4px;z-index:7}
+#l2cur:empty{display:none}
+#l2cur img{width:38px;height:38px}#l2cur b{font:700 17px Cinzel,Georgia,serif;color:#ffe7a3}#l2cur small{color:#cdb88f}
+#l2zoom{right:calc(var(--lr) + 10px);top:calc(var(--lt) + 8px);height:min(430px,calc(100vh - var(--lt) - var(--lb) - 20px));aspect-ratio:525/749;border:2px solid #d9b800;border-radius:10px;background:#1b140c;padding:6px;z-index:9;box-shadow:0 6px 24px #000}
+#l2zoom img{width:100%;height:100%;object-fit:contain}
+#l2zoom .x{position:absolute;right:-10px;top:-12px;width:26px;height:26px;border-radius:50%;background:#5a1c16;border:1px solid #d9b800;color:#fff;text-align:center;line-height:24px;cursor:pointer;font-size:18px}
+#l2right{right:4px;width:calc(var(--lr) - 8px);top:var(--lt);bottom:var(--lb);display:flex;flex-direction:column;gap:5px}
+#l2right .crs img{width:24px;height:24px;margin:1px}#l2right .crs img.gone{filter:grayscale(1);opacity:.45}#l2right .crs img.cur{filter:drop-shadow(0 0 5px #ffd56e)}
+#l2right .btns{display:flex;gap:5px;margin-top:4px}
+.l2b{flex:1;height:34px;border-radius:7px;border:1px solid #8a6d2d;font:700 14px Georgia,serif;color:#fff;cursor:pointer}
+.l2b.red{background:#5a1c16}.l2b.gold{background:#7a6512}.l2b[disabled]{opacity:.45;cursor:default}
+.l2b.ready{animation:rdy 1.2s ease-in-out infinite;box-shadow:0 0 10px #ffd56e}
+#l2right .ter .r{display:flex;justify-content:space-between;align-items:center;gap:6px;border-bottom:1px solid #3a2c18;padding:2px 0;min-height:24px}
+#l2right .ter img{height:22px;vertical-align:middle}#l2right .ter b{font-size:16px;color:#fff}
+#l2right .ter .figs img{height:24px;margin-left:1px}
+#l2right .res{flex:1;overflow:auto}
+#l2right .res table{border-collapse:collapse;width:100%}
+#l2right .res th{font-size:11px;color:#d9b800;font-weight:400}
+#l2right .res td{border-bottom:1px solid #3a2c18;padding:1px 2px;height:23px}
+#l2right .res td:nth-child(n+2){text-align:center;color:#fff;width:62px}
+#l2right .res td img{height:20px;vertical-align:middle;margin-right:4px}
+#l2right .res tr.gold td{text-align:left;width:auto;font-size:12px}#l2right .res tr.gold td+td{text-align:right}
+#l2bot{left:var(--ll);right:var(--lr);bottom:4px;height:calc(var(--lb) - 8px);display:flex;flex-direction:column;gap:5px;padding:0 4px}
+#l2bot .ph{display:flex;gap:4px;align-items:center}
+#l2bot .ph b{font:700 13px Cinzel,Georgia,serif;color:#d9b800;margin:0 4px}
+#l2bot .ph span{flex:1;text-align:center;padding:5px;border:1px solid #8a6d2d;border-radius:6px;background:rgba(20,14,8,.9)}
+#l2bot .ph span.on{background:#d9b800;color:#1b140c;font-weight:700}
+#l2bot .ph span.t{flex:0 0 90px}
+#l2bot .log{flex:1;display:flex;flex-direction:column;min-height:0}
+#l2bot .lg{flex:1;overflow:auto;font-size:12.5px;color:#d2c39d}
+#l2chat{right:4px;width:calc(var(--lr) - 8px);bottom:4px;height:calc(var(--lb) - 8px);display:flex;gap:5px}
+#l2chat .cm{flex:1;display:flex;flex-direction:column;min-width:0;background:rgba(20,14,8,.9);border:1px solid #8a6d2d;border-radius:8px;padding:5px 7px}
+#l2chat .msgs{flex:1;overflow:auto;font-size:12px}
+#l2chat input{margin-top:4px;background:#0d0905;border:1px solid #8a6d2d;border-radius:4px;color:#ecdcb6;padding:4px;font:12px Georgia,serif}
+#l2chat .to{flex:0 0 92px;overflow:auto;background:rgba(20,14,8,.9);border:1px solid #8a6d2d;border-radius:8px}
+#l2chat .to div{font-size:11px;padding:2px 5px;border-bottom:1px solid #3a2c18;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#l2chat .to div.on{background:#d9b800;color:#1b140c}
 </style><link rel="preload" as="image" href="map_lo.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -855,7 +921,7 @@ function applyOff(){ const off=new Set((G&&G.off)||[]); const k=[...off].sort((a
 const CAP = 3;
 
 // Замки (часть карты): +3 к обороне, доход 1, найм и улучшение
-const CASTLE = new Set(['Карн Дум','Дол Гулдур','Эдорас','Эребор','Линдон','Хельмова Падь','Железные холмы','Изенгард','Лотлориэн','Минас Моргул','Минас Тирит','Гундабад','Харад','Ривенделл','Горгород','Чертоги Трандуила','Шир','Форност','Форлиндон','Синие горы'].map(T).filter(t=>t>=0));
+const CASTLE = new Set(['Карн Дум','Дол Гулдур','Эдорас','Эребор','Линдон','Хельмова Падь','Железные холмы','Изенгард','Лотлориэн','Минас Моргул','Минас Тирит','Гундабад','Харад','Ривенделл','Горгород','Чертоги Трандуила','Шир','Форност','Синие горы'].map(T).filter(t=>t>=0));
 
 const UNIT = { 'п':{name:'Пехота',str:1,lim:7}, 'к':{name:'Кавалерия',str:2,lim:5}, 'э':{name:'Стражи',str:3,lim:1}, 'о':{name:'Осадное орудие',str:0,lim:3} };
 function unitStr(u, vsWalls){ return u==='о' ? (vsWalls?4:0) : UNIT[u].str; }
@@ -863,7 +929,7 @@ function unitStr(u, vsWalls){ return u==='о' ? (vsWalls?4:0) : UNIT[u].str; }
 const FACTIONS = {
  'Гондор':       {c:'#ffffff', home:'Минас Тирит'},
  'Рохан':        {c:'#2f6b3a', home:'Эдорас'},
- 'Линдон':       {c:'#2fa39a', home:'Форлиндон'},
+ 'Линдон':       {c:'#2fa39a', home:'Линдон'},
  'Хоббиты':      {c:'#9bbf4a', home:'Шир'},
  'Синие горы':   {c:'#2448a8', home:'Синие горы'},
  'Мглистые горы':{c:'#7a5a3a', home:'Гундабад'},
@@ -1026,6 +1092,7 @@ function applyAct(a,args,pi){
   if(a==='plandone') return planDone(pi)||null;
   if(a==='builddone') return buildDone(pi)||null;
   if(a==='undo') return undoAct(pi);
+  if(a==='chat'){ const to=args[0]|0, tx=String(args[1]||'').slice(0,200).trim(); if(!tx||pi==null) return null; G.chat=G.chat||[]; G.chat.push({p:pi,to:(to>=0&&G.players[to])?to:-1,tx}); if(G.chat.length>200) G.chat=G.chat.slice(-200); return null; }
   return null; }
 
 // ===== Фаза приказов (атаки) =====
@@ -2182,6 +2249,7 @@ function psBody(){
   if(psTab==='players') return myHandHtml()+'<h4 class="hh">Все игроки</h4>'+playersBox();
   if(psTab==='tracks'){ const cols=[['Аркенстон',G.arken],['Палантир',G.palantir],['Кольцо',G.ring]]; const rows=Math.max(...cols.map(c=>c[1].length));
     let h='<table class="tt"><tr><th></th>'+cols.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr>'; for(let r=0;r<rows;r++) h+=`<tr class="${r===0?'top':''}"><td class="n">${r+1}</td>`+cols.map(c=>{ const pi=c[1][r]; return pi==null?'<td></td>':`<td class="${P(pi).alive?'':'gone'}">${crest(pi)}${esc(P(pi).f)}</td>`; }).join('')+'</tr>'; return h+'</table>'; }
+  if(psTab==='set') return `<p style="text-align:center">${btn('Правила',"psTab='rules';renderHud()")} ${btn('Игроки',"psTab='players';renderHud()")} ${btn('Журнал',"psTab='log';renderHud()")} ${btn('Сдаться','askSurrender()')} ${btn('Новая игра',"uiAsk(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.',resetGame)")}</p>`;
   if(psTab==='log') return `<div class="log">${G.log.slice().reverse().map(esc).join('<br>')}</div>`;
   if(psTab==='rules') return `<p style="text-align:center">${btn('Как играть — коротко',"psTab=null;window._tut=true;renderHud();renderTut()",false,'main')} ${G?btn('Сохранить партию в файл','saveFile()'):''}</p><p style="text-align:center"><label class="ck"><input type="checkbox" ${document.body.classList.contains('lowfx')?'checked':''} onchange="lowFx(this.checked)">Без эффектов (туман, искры, анимации) — для слабых компьютеров</label><br><label class="ck"><input type="checkbox" ${(()=>{try{return localStorage.getItem('ring_tuton')==='1'}catch(e){return false}})()?'checked':''} onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){};if(this.checked){psTab=null;window._tut=true;renderHud();renderTut()}">Обучение для новичков (подсказки в начале игры)</label>${G&&G.solo?`<br><label class="ck"><input type="checkbox" ${skipBotBattles()?'':'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){};render()">Показывать бои между ботами</label>`:''}</p>`+RULES;
   return ''; }
@@ -2195,7 +2263,7 @@ function renderHud(){
   const tab=(k,l)=>`<span class="tab ${psTab===k?'on':''}" onclick="psTab=psTab==='${k}'?null:'${k}';renderHud()">${l}</span>`;
   ps.style.display='none';
   let pw=document.getElementById('pw'); if(!pw){ pw=document.createElement('div'); pw.id='pw'; pw.onclick=e=>{ if(e.target===pw){ psTab=null; renderHud(); } }; document.body.appendChild(pw); }
-  const ttl={players:'Игроки',log:'Журнал',rules:'Правила'}[psTab];
+  const ttl={players:'Игроки',log:'Журнал',rules:'Правила',set:'Настройки'}[psTab];
   if(psTab&&ttl){ pw.style.display='flex'; pw.innerHTML=`<div class="pwb"><h3>${ttl}</h3><div class="pwc">${psBody()}</div><div class="pwf">${btn('Закрыть',"psTab=null;renderHud()")}</div></div>`; } else pw.style.display='none';
   renderTrackStrip(); renderTerrCard();
   const me=NET.on?myIndex():(G.solo?G.solo.human:G.cur), cur=G.cur;
@@ -2555,5 +2623,78 @@ const _hostRoom=hostRoom; hostRoom=function(r){ _hostRoom(r); if(!location.hash.
   // подсказки на карте пропадают при перетаскивании и прокрутке у края
   const _ac=applyCam; applyCam=function(){ _ac(); if(cur&&cur.namespaceURI===NS) hide(); };
 })();
+
+// ===================== Новый экран для компьютера (схема владельца 19.12) =====================
+let L2Z=null, L2CHAT_TO=-1;
+function l2On(){ return innerWidth>=1100&&innerHeight>=640; }
+function l2Box(id){ let e=document.getElementById(id); if(!e){ e=document.createElement('div'); e.id=id; e.className='l2'; document.body.appendChild(e); } return e; }
+function l2Me(){ return NET.on?myIndex():(G&&G.solo?G.solo.human:G&&G.cur); }
+function l2Card(f,i,cls){ const c=HEROES[f][i], im=CARDIMG[f+'|'+c[0]]; return im?`<img class="l2c ${cls||''}" src="ui/cards/${im}.webp" alt="${esc(c[0])}" title="${esc(c[0])}" onclick="l2Zoom('${im}')">`:`<div class="l2c l2e">${esc(c[0])}</div>`; }
+function l2Zoom(im){ L2Z=L2Z===im?null:im; renderL2(); }
+function renderL2(){
+  const on=!!G&&l2On()&&G.phase!=='over';
+  document.body.classList.toggle('L2',on);
+  const ids=['l2top','l2left','l2right','l2bot','l2chat','l2cur','l2zoom'];
+  if(!on){ ids.forEach(i=>{ const e=document.getElementById(i); if(e) e.style.display='none'; }); return; }
+  ids.forEach(i=>l2Box(i).style.display='');
+  const me=l2Me(), pm=me!=null?P(me):null, showHand=pm&&!(G.gate&&!NET.on);
+  // 1–4: рука, события, сброс
+  const hand=showHand?byStr(pm.f,pm.hand).map(i=>l2Card(pm.f,i)).join(''):'';
+  const dis=showHand?byStr(pm.f,pm.discard).map(i=>l2Card(pm.f,i,'gone')).join(''):'';
+  const nd=showHand?Math.max(0,6-pm.discard.length):6;
+  l2Box('l2top').innerHTML=`<div class="l2p hand"><h5>Карты на руке${showHand?` (${pm.hand.length})`:''}</h5><div class="l2row">${hand||'<i class="l2n">—</i>'}</div></div>`+
+    `<div class="l2p ev"><h5>События</h5><div class="l2row"><img class="l2c" src="ui/ev_back.webp" alt="Колода событий" title="Колода событий"></div></div>`+
+    `<div class="l2p ev"><h5>Текущее</h5><div class="l2row"><div class="l2c l2slot">нет</div></div></div>`+
+    `<div class="l2p dis"><h5>Карты в сбросе</h5><div class="l2row">${dis}${'<div class="l2c l2slot"></div>'.repeat(nd)}</div></div>`;
+  // 5–6: треки и настройки
+  const cols=[['ui/t_pal.png','Палантир',G.palantir],['ui/t_ark.png','Аркенстон',G.arken],['ui/t_ring.png','Кольцо',G.ring]];
+  const rows=Math.max(...cols.map(c=>c[2].length));
+  let tr=`<tr><th></th>${cols.map(c=>`<th><img src="${c[0]}" alt="${c[1]}" title="${c[1]}"></th>`).join('')}</tr>`;
+  for(let r=0;r<rows;r++) tr+=`<tr><td class="n">${r+1}</td>`+cols.map(c=>{ const pi=c[2][r]; if(pi==null) return '<td></td>'; const a=P(pi).alive; return `<td class="${a?'':'gone'}${pi===me?' me':''}"><img src="${crestF(P(pi).f)}" alt="" title="${esc(P(pi).f)}${a?'':' — выбыла'}"></td>`; }).join('')+'</tr>';
+  l2Box('l2left').innerHTML=`<div class="l2p trk"><h5>Треки</h5><table>${tr}</table></div><button class="l2set" onclick="psTab=psTab==='set'?null:'set';renderHud()">⚙ Настройки</button>`;
+  // 7: кто ходит
+  const simG=simPhase(), cur=G.cur;
+  l2Box('l2cur').innerHTML=simG?`<img src="${me!=null?crestF(P(me).f):'ui/t_ring.png'}" alt=""><b>Ходят все</b><small>готовы ${alivePlayers().filter(q=>G.ready[q]).length} из ${alivePlayers().length}</small>`:(cur!=null?`<img src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>${me===cur?'ваш ход':'ходит'}</small>`:'');
+  // 8: поле увеличения
+  const z=l2Box('l2zoom'); z.style.display=L2Z?'':'none'; if(L2Z) z.innerHTML=`<span class="x" onclick="l2Zoom(null)">×</span><img src="ui/cards/${L2Z}.webp" alt="">`;
+  // 9–11: игроки, кнопки, территория, запас
+  const un=canUndo(actor());
+  const crs=G.players.map((p,i)=>`<img class="${p.alive?'':'gone'}${i===cur?' cur':''}" src="${crestF(p.f)}" title="${esc(p.f)}${p.alive?'':' — выбыла'}" alt="">`).join('');
+  let h=`<div class="l2p pl"><h5 onclick="psTab='players';renderHud()" style="cursor:pointer">Игроки</h5><div class="crs" onclick="psTab='players';renderHud()">${crs}</div>
+    <div class="btns"><button class="l2b red" ${un?'':'disabled'} onclick="doUndo()">Отмена</button><button class="l2b gold${ET_READY?' ready':''}" ${ET?'':'disabled'} onclick="${ET?ET.js:''}">${ET?esc(ET.label):'Готов'}</button></div></div>`;
+  const t=focus;
+  if(t!=null&&t>=0&&!isOff(t)){ const o=G.owner[t], f=o>=0?P(o).f:null, u=G.units[t], b=G.bld[t]||{}, od=G.orders[t];
+    const hid=od&&G.phase==='plan'&&(od.p!==viewer()||(!NET.on&&G.gate));
+    const bl=[CASTLE.has(t)?'♜ замок':'',b.fort?'🏰 крепость':'',b.mine?'⛏ рудник':'',b.barracks?'⛺ казармы':''].filter(Boolean).join(' · ')||'—';
+    const figs=u.length&&f?u.map(x=>`<img src="ui/mp/${CK[f]}_${MP[x]}.png" title="${UNIT[x].name}" alt="">`).join(''):'—';
+    const sil=u.length?strength(u,false)+(od&&!hid&&ORD[od.k].t!=='S'?ORD[od.k].b:0):0;
+    h+=`<div class="l2p ter"><h5>${esc(D.names[t])}</h5><div class="r"><span>Владелец</span><span>${f?`<img src="${crestF(f)}" alt="">${esc(f)}`:'ничья'}</span></div>
+      <div class="r"><span>Войска</span><span class="figs">${figs}</span></div><div class="r"><span>Постройки</span><span>${bl}</span></div>
+      <div class="r"><span>Приказ</span><span>${od?`<img src="ui/${hid?'ord_back':'ord_'+od.k}.png" alt="">`:'—'}</span></div><div class="r"><span>Итоговая сила</span><b>${sil}</b></div></div>`; }
+  else h+=`<div class="l2p ter"><h5>Территория</h5><i class="l2n">Нажмите на территорию на карте</i></div>`;
+  if(pm){ const f=pm.f, row=(ic,n,a,b)=>`<tr><td>${ic}${n}</td><td>${a}</td><td>${Math.max(0,b)}</td></tr>`, uic=x=>`<img src="ui/mp/${CK[f]}_${MP[x]}.png" alt="">`;
+    const fort=bldCount(me,'fort'), used=usedOrders(me).size, tot=Object.keys(ORD).length;
+    h+=`<div class="l2p res"><table><tr><th></th><th>На поле</th><th>В запасе</th></tr>`+
+      row(uic('п'),'Пехота',count(me,'п'),UNIT['п'].lim-count(me,'п'))+row(uic('к'),'Всадники',count(me,'к'),UNIT['к'].lim-count(me,'к'))+
+      row(uic('э'),'Страж',count(me,'э'),UNIT['э'].lim-count(me,'э'))+row(uic('о'),'Осадные орудия',count(me,'о'),UNIT['о'].lim-count(me,'о'))+
+      row('⛏ ','Рудник',bldCount(me,'mine'),BLD_LIM.mine-bldCount(me,'mine'))+row('⛺ ','Казармы',bldCount(me,'barracks'),BLD_LIM.barracks-bldCount(me,'barracks'))+row('🏰 ','Крепость',fort,Math.max(0,1-fort))+
+      `<tr class="gold"><td><img src="ui/coin.png" alt="">Золото <b>${pm.coins}</b></td><td colspan="2">Захвачено территорий: <b>${terrCount(me)}</b></td></tr>`+
+      row('<img src="ui/ord_A1.png" alt="">','Приказы',used,tot-used)+`</table></div>`; }
+  l2Box('l2right').innerHTML=h;
+  // 12–13: фазы и ход игры
+  const L=[['plan','Замыслы'],['palantir','Палантир'],['attack','Приказы'],['build','Владычество']];
+  l2Box('l2bot').innerHTML=`<div class="ph"><b>Фаза</b>${L.map(([k,n])=>`<span class="${G.phase===k?'on':''}">${n}</span>`).join('')}<span class="t">Ход № ${G.round}</span></div><div class="l2p log"><h5>Ход игры</h5><div class="lg">${G.log.slice(-80).reverse().map(esc).join('<br>')}</div></div>`;
+  // 14: чат (поле ввода не пересоздаём, чтобы не сбивать набор)
+  const ch=l2Box('l2chat'); if(!ch.dataset.ok){ ch.dataset.ok=1; ch.innerHTML=`<div class="cm"><h5>Чат</h5><div class="msgs"></div><input id="l2in" maxlength="200" placeholder="Сообщение… (Enter — отправить)" onkeydown="if(event.key==='Enter')l2Send()"></div><div class="to"></div>`; }
+  const vis=(G.chat||[]).filter(m=>m.to<0||m.to===me||m.p===me).slice(-60);
+  ch.querySelector('.msgs').innerHTML=vis.map(m=>`<div><b style="color:${fc(m.p)==='#ffffff'?'#ffe7a3':fc(m.p)}">${esc(P(m.p).f)}</b>${m.to>=0?` <small>→ ${esc(P(m.to).f)}</small>`:''}: ${esc(m.tx)}</div>`).join('')||'<i class="l2n">Сообщений нет</i>';
+  const mm=ch.querySelector('.msgs'); mm.scrollTop=mm.scrollHeight;
+  if(L2CHAT_TO>=0&&!(P(L2CHAT_TO)&&P(L2CHAT_TO).alive)) L2CHAT_TO=-1;
+  ch.querySelector('.to').innerHTML=[[-1,'Все'],...G.players.map((p,i)=>[i,p.f]).filter(([i])=>i!==me&&P(i).alive)].map(([i,n])=>`<div class="${L2CHAT_TO===i?'on':''}" onclick="L2CHAT_TO=${i};renderL2()">${esc(n)}</div>`).join('');
+}
+function l2Send(){ const i=document.getElementById('l2in'); const tx=(i.value||'').trim(); if(!tx||!G) return; i.value=''; const r=doAct('chat',[L2CHAT_TO,tx]); if(r){ msg=r; } render(); }
+(function(){ const _z=zoomCard; zoomCard=function(im,ev,force){ if(document.body.classList.contains('L2')&&im&&force){ L2Z=im; renderL2(); return; } return _z(im,ev,force); };
+  const _r=render; render=function(){ _r.apply(this,arguments); try{ renderL2(); }catch(e){ console.error(e); } };
+  addEventListener('resize',()=>{ try{ renderL2(); }catch(e){} }); })();
 </script>
 </body></html>
