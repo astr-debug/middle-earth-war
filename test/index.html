@@ -644,17 +644,19 @@ body.nogame #tcard{display:none!important}
 
 /* ===== новый экран для компьютера ===== */
 body.L2 #tban{top:calc(var(--lt) + 70px)!important;left:calc(var(--ll) + (100vw - var(--ll) - var(--lr))/2)!important}
-body.L2{background:#14100b url(ui/parch_tex.jpg);--lt:clamp(84px,17vh,168px);--ll:clamp(112px,9.5vw,150px);--lr:clamp(230px,21vw,320px);--lb:clamp(150px,27vh,260px)}
+body.L2{background:#14100b url(ui/parch_tex.jpg);--lt:clamp(84px,17vh,168px);--ll:clamp(112px,9.5vw,150px);--lr:clamp(230px,21vw,320px);--lb:clamp(160px,30vh,270px)}
 body.L2 #pal,body.L2 #pal.tbar,body.L2 #trk,body.L2 #rb,body.L2 #et,body.L2 #tcard{display:none!important}
 body.L2 #mapw{position:fixed!important;left:var(--ll)!important;right:var(--lr)!important;top:var(--lt)!important;bottom:var(--lb)!important;border:1px solid #8a6d2d;border-radius:8px;overflow:hidden}
 body.L2 #panel,body.L2 #alrt,body.L2 #pickm{position:fixed!important;inset:auto!important;left:calc(var(--ll) + 4px)!important;right:calc(var(--lr) + 4px)!important;top:calc(100vh - var(--lb) + 42px)!important;bottom:4px!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;transform:none!important;box-sizing:border-box;overflow-y:auto!important;border:1px solid #8a6d2d!important;border-image:none!important;border-radius:8px!important;background:rgba(20,15,9,.95)!important;box-shadow:none!important;padding:6px 12px!important;text-align:left}
 body.L2 #panel .ml{display:none!important}
-body.L2 #panel{font-size:13.5px!important}
+body.L2 #panel{font-size:var(--pf,14px)!important;overflow:hidden!important;z-index:8!important;line-height:1.2}
+body.L2 #panel *{line-height:1.2}
 body.L2 #panel h3{display:none!important}
-body.L2 #panel .steps{margin:0 0 3px!important}body.L2 #panel .steps li{font-size:14px!important}
-body.L2 #panel p{margin:2px 0!important}
-body.L2 #panel button:not(.otok){padding:3px 10px!important;font-size:13px!important;margin:1px!important}
-body.L2 .otoks{gap:4px!important}body.L2 .otok{width:70px;font-size:12px}body.L2 .otok img{width:42px;height:42px}
+body.L2 #panel .steps{margin:0 0 .25em!important}body.L2 #panel .steps li{font-size:1em!important}
+body.L2 #panel p,body.L2 #panel p small,body.L2 #panel small{margin:.15em 0!important;font-size:.95em!important}
+body.L2 #panel .inc{font-size:.9em!important;margin:.2em 0 0!important}
+body.L2 #panel button:not(.otok){padding:.2em .7em!important;font-size:.95em!important;margin:.1em!important}
+body.L2 .otoks{gap:.4em!important}body.L2 #panel .otok{width:auto;min-width:4.6em;font-size:.85em!important;white-space:nowrap;padding:0!important}body.L2 #panel .otok img{width:3.2em;height:3.2em}
 body.L2 #alrt{z-index:12!important}
 body.L2 #alrt,body.L2 #pickm{z-index:9;justify-content:flex-start!important;align-items:center!important}
 body.L2 #alrt .ab,body.L2 #pickm .ab{width:100%!important;border-image:none!important;padding:0!important;display:flex;align-items:center;gap:14px;text-align:left;animation:none}
@@ -706,7 +708,7 @@ body.L2 #pickb{left:calc(var(--ll) + (100vw - var(--ll) - var(--lr))/2)!importan
 #l2right .res td:nth-child(n+2){text-align:center;color:#fff;width:62px}
 #l2right .res td img{height:20px;vertical-align:middle;margin-right:4px}
 #l2right .res tr.gold td{text-align:left;width:auto;font-size:12px}#l2right .res tr.gold td+td{text-align:right}
-#l2bot{left:var(--ll);right:var(--lr);bottom:4px;height:calc(var(--lb) - 8px);display:flex;flex-direction:column;gap:5px;padding:0 4px}
+#l2bot{left:var(--ll);right:var(--lr);top:calc(100vh - var(--lb) + 4px);height:34px;display:flex;flex-direction:column;gap:5px;padding:0 4px}
 #l2bot .ph{display:flex;gap:4px;align-items:center}
 #l2bot .ph b{font:700 13px Cinzel,Georgia,serif;color:#d9b800;margin:0 4px}
 #l2bot .ph span{flex:1;text-align:center;padding:5px;border:1px solid #8a6d2d;border-radius:6px;background:rgba(20,14,8,.9)}
@@ -739,6 +741,9 @@ body.L2 #pw{background:rgba(0,0,0,.55)}
 body.L2 #alrt.ovr{inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;border:0!important;border-radius:0!important;background:rgba(0,0,0,.55)!important;justify-content:center!important;align-items:center!important;padding:0!important}
 body.L2 #alrt.ovr .ab{width:min(460px,90vw)!important;flex-direction:column;text-align:center;padding:18px 22px!important;gap:10px;border:1px solid #8a6d2d!important;border-radius:10px;background:linear-gradient(rgba(20,15,9,.97),rgba(20,15,9,.97)),url(ui/parch_tex.jpg) center/cover;box-shadow:0 10px 40px #000}
 body.L2 #alrt.ovr .af{justify-content:center}
+body.L2 #panel .otok.rm b{width:3.2em!important;height:3.2em!important;font-size:1.3em!important}
+body.L2 #panel .sn{width:1.45em!important;height:1.45em!important;line-height:1.45em!important;font-size:.8em!important}
+body.L2 #panel .otok{flex-direction:column}
 </style><link rel="preload" as="image" href="map_lo.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -2733,6 +2738,12 @@ function l2Send(){ const i=document.getElementById('l2in'); const tx=(i.value||'
   const _r=render; render=function(){ _r.apply(this,arguments); try{ renderL2(); }catch(e){ console.error(e); } };
   addEventListener('resize',()=>{ try{ renderL2(); }catch(e){} });
   try{ renderL2(); }catch(e){} setTimeout(()=>{ try{ renderL2(); }catch(e){} },300); })();
+// нижняя панель: без прокрутки — если не помещается, чуть уменьшаем всё содержимое
+function fitL2Panel(){ const p=document.getElementById('panel'); if(!p) return; const kids=[...p.children];
+  if(!document.body.classList.contains('L2')){ p.style.removeProperty('--pf'); kids.forEach(c=>c.style.zoom=''); return; }
+  p.style.setProperty('--pf','14px'); kids.forEach(c=>c.style.zoom='');
+  let k=1; while(p.scrollHeight>p.clientHeight+1&&k>0.45){ k-=0.04; kids.forEach(c=>c.style.zoom=k.toFixed(2)); } }
+(function(){ const _r2=renderL2; renderL2=function(){ _r2.apply(this,arguments); try{ fitL2Panel(); }catch(e){} }; })();
 
 function copyLog(b){ if(!G) return; const tx=G.log.join('\n'); const ok=()=>{ if(b){ b.textContent='Скопировано ✓'; setTimeout(()=>{ b.textContent='Скопировать'; },1500); } };
   try{ navigator.clipboard.writeText(tx).then(ok,()=>{ fb(); }); }catch(e){ fb(); }
