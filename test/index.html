@@ -579,8 +579,8 @@ body:not(.nogame) #trk.strip{top:calc(var(--tb) + 4px)!important;left:12px!impor
 #trk .th{margin:0 4px 0 0!important}
 /* круглые кнопки — столбиком слева внизу */
 body:not(.nogame) #rb{left:12px!important;right:auto!important;top:auto!important;bottom:14px!important;width:auto!important;height:auto!important;display:flex!important;flex-direction:column;gap:8px;pointer-events:auto}
-body:not(.nogame) #rb .rbt{position:relative!important;left:auto!important;top:auto!important;margin:0!important;width:46px!important;height:46px!important;border-radius:50%;background:rgba(18,11,6,.88);box-shadow:0 0 0 1px rgba(201,154,74,.7),0 4px 10px rgba(0,0,0,.6)}
-body:not(.nogame) #rb .rbt img{width:34px!important;height:34px!important;left:6px!important;top:6px!important;inset:auto!important}
+body:not(.nogame) #rb .rbt{position:relative!important;left:auto!important;top:auto!important;margin:0!important;width:48px!important;height:48px!important;border-radius:50%;background:none;box-shadow:0 4px 10px rgba(0,0,0,.55)}
+body:not(.nogame) #rb .rbt img{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important}
 body:not(.nogame) #rb .rbt em{left:56px!important;top:50%!important;transform:translateY(-50%)!important;font-size:13px!important}
 /* нижняя панель — узкая, по центру */
 body:not(.nogame) #panel{left:0!important;right:0!important;margin:0 auto;bottom:12px!important;top:auto!important;width:min(900px,calc(100% - 150px))!important;height:auto!important;max-height:none!important;overflow:visible!important;
@@ -635,7 +635,7 @@ body.nogame #tcard{display:none!important}
  body:not(.nogame) #trk.strip{display:none!important}
  body.trkopen:not(.nogame) #trk.strip{display:block!important;top:calc(var(--tb) + 4px)!important;left:62px!important}
  body:not(.nogame) #rb{top:calc(var(--tb) + 6px)!important;bottom:auto!important;left:8px!important}
- body:not(.nogame) #rb .rbt{width:42px!important;height:42px!important}body:not(.nogame) #rb .rbt img{width:30px!important;height:30px!important}
+ body:not(.nogame) #rb .rbt{width:44px!important;height:44px!important}
  body:not(.nogame) #panel{width:100%!important;bottom:0!important;border-radius:18px 18px 0 0;border-bottom:0!important;padding:10px 12px 14px!important;font-size:15.5px!important;max-height:58vh!important}
  button.otok{width:66px;font-size:13px}button.otok img{width:50px;height:50px}
  #tcard{top:auto;bottom:auto;right:8px;top:calc(var(--tb) + 6px);width:190px;padding:8px 10px}#tcard h4{font-size:16px}#tcard .figs img{height:32px}#tcard .own{font-size:13px}
