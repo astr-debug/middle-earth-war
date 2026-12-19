@@ -733,6 +733,9 @@ body.L2 #battle{background:rgba(0,0,0,.6)}
 body.L2 #pw{background:rgba(0,0,0,.55)}
 .side2{border:2px solid #f2c75e!important;border-image:none!important;border-radius:14px!important;box-shadow:inset 0 0 0 999px rgba(10,6,3,.72),0 0 10px rgba(255,200,80,.45),inset 0 0 8px rgba(255,210,110,.35)!important}
 .side2.win{box-shadow:inset 0 0 0 999px rgba(60,40,10,.55),0 0 22px rgba(255,200,80,.6),inset 0 0 8px rgba(255,210,110,.4)!important}
+body.L2 #alrt.ovr{inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;border:0!important;border-radius:0!important;background:rgba(0,0,0,.55)!important;justify-content:center!important;align-items:center!important;padding:0!important}
+body.L2 #alrt.ovr .ab{width:min(460px,90vw)!important;flex-direction:column;text-align:center;padding:18px 22px!important;gap:10px;border:1px solid #8a6d2d!important;border-radius:10px;background:linear-gradient(rgba(20,15,9,.97),rgba(20,15,9,.97)),url(ui/parch_tex.jpg) center/cover;box-shadow:0 10px 40px #000}
+body.L2 #alrt.ovr .af{justify-content:center}
 </style><link rel="preload" as="image" href="map_lo.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -2333,7 +2336,7 @@ function seenB(id){ try{ return localStorage.getItem('ring_seenb')===id; }catch(
 function closeResult(){ const lb=G&&G.lastBattle; if(lb) try{ localStorage.setItem('ring_seenb',lb.id); }catch(e){} window._seenb=lb&&lb.id; render(); }
 window.alert=t=>{ msg=String(t); renderAlert(); };
 let askQ=null;
-function uiAsk(text,fn){ askQ={text,fn}; if(psTab){ psTab=null; try{ renderHud(); }catch(e){} } renderAlert(); }
+function uiAsk(text,fn){ askQ={text,fn}; renderAlert(); }
 function askAns(y){ const q=askQ; askQ=null; renderAlert(); if(y&&q) q.fn(); else if(!y&&q&&q.no) q.no(); }
 function supOfferAns(y){ const b=G&&G.battle, o=b&&b.supOffer; if(!o) return; b.supOffer=null; supportChoose(y?o.side:null); render(); }
 function supOfferAsk(){ const b=G&&G.battle, o=b&&b.supOffer; if(!o||askQ||!mineDec(bp(o.side))) return; const vsW=o.side==='a'&&hasWalls(b.to), od=G.orders[o.t]; const pw=strength(G.units[o.t],vsW)+(od?ORD[od.k].b:0);
@@ -2367,6 +2370,7 @@ function renderTut(){ let el=document.getElementById('tut'); if(!el){ el=documen
   </div><div class="tf">${btn('Понятно, играем!',"try{localStorage.setItem('ring_tut','1')}catch(e){};window._tut=false;renderTut()",false,'main')}</div></div>`;
   el.style.display='flex'; }
 function renderAlert(){ let el=document.getElementById('alrt'); if(!el){ el=document.createElement('div'); el.id='alrt'; el.onclick=e=>{ if(e.target===el){ msg=''; renderAlert(); } }; document.body.appendChild(el); }
+  { const pw=document.getElementById('pw'); el.classList.toggle('ovr',!!(pw&&pw.style.display==='flex')); }
   if(askQ){ el.innerHTML=`<div class="ab"><div class="ai"><img src="ui/t_ring.png" alt=""></div><div class="at">${esc(askQ.text)}</div><div class="af">${btn(askQ.yes||'Да','askAns(true)',false,'main')}${btn(askQ.noL||'Отмена','askAns(false)')}</div></div>`; el.style.display='flex'; return; }
   if(!msg){ el.style.display='none'; return; }
   el.innerHTML=`<div class="ab"><div class="ai"><img src="ui/t_ring.png" alt=""></div><div class="at">${esc(msg)}</div><div class="af">${btn('Понятно',"msg='';renderAlert()",false,'main')}</div></div>`; el.style.display='flex'; }
