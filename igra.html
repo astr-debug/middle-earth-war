@@ -596,6 +596,15 @@ button.otok:hover:not(:disabled) img{transform:scale(1.07)}
 button.otok.on img{box-shadow:0 0 0 3px #e8c36a,0 0 16px rgba(232,195,106,.9)}
 button.otok:disabled{opacity:.33;cursor:default}
 button.otok:after{display:none!important}
+.cprow{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0;justify-content:center}
+button.ctok{width:46px;height:46px;padding:0!important;border:0!important;border-image:none!important;background:none!important;box-shadow:none!important;cursor:pointer;opacity:.45;transition:opacity .1s,transform .1s}
+button.ctok img{width:42px;height:42px;filter:drop-shadow(0 2px 3px rgba(0,0,0,.8))}
+button.ctok.on{opacity:1;transform:translateY(-3px)}button.ctok.on img{filter:drop-shadow(0 0 8px rgba(255,200,90,.95))}
+button.ctok:after,button.ttok:after{display:none!important}
+.trow{display:flex;flex-wrap:wrap;gap:10px;margin:6px 0;justify-content:center}
+button.ttok{display:flex;flex-direction:column;align-items:center;gap:3px;width:130px;padding:10px 8px!important;border-radius:14px;border:2px solid #7a5530!important;border-image:none!important;background:rgba(40,25,12,.7)!important;color:#f1e3c8;cursor:pointer}
+button.ttok:hover{border-color:#e8c36a!important;box-shadow:0 0 12px rgba(232,195,106,.5)}
+button.ttok img{width:52px;height:52px;border-radius:50%}button.ttok b{font-family:Cinzel,serif;color:#ffe7a3;font-size:15px}button.ttok small{font-size:12.5px;color:#cdb88f;text-align:center}
 button.otok.rm b{display:flex;width:54px;height:54px;border-radius:50%;border:2px dashed rgba(201,154,74,.75);align-items:center;justify-content:center;font-size:22px;color:#d2bf95;background:rgba(0,0,0,.3)}
 /* карточка территории */
 #tcard{position:absolute;right:12px;top:calc(var(--tb) + 4px);z-index:6;width:260px;padding:11px 14px;border-radius:14px;background:rgba(18,11,6,.88);border:1px solid rgba(201,154,74,.55);color:#f1e4c4;box-shadow:0 6px 18px rgba(0,0,0,.5)}
@@ -1867,7 +1876,8 @@ function mapPickHtml(mp){ const b=G.battle, a=b.ask||{};
   if(mp.kind==='ghan'){ let h=`<h3>Ган-Бури-Ган</h3>`;
     if(MPK.gh==null) h+=`<p>Можно один раз передвинуть свои отряды на соседнюю свободную или свою территорию.</p><p><b>Шаг 1: нажмите на свою территорию, откуда идут отряды.</b></p>`;
     else if(MPK.ght==null) h+=`<p>Откуда: <b>${esc(D.names[MPK.gh])}</b>.</p><p><b>Шаг 2: нажмите, куда они идут.</b></p>`+btn('Назад','MPK.gh=null;render()');
-    else { const mx=Math.min(CAP-G.units[MPK.ght].length,G.units[MPK.gh].length); h+=`<p>${esc(D.names[MPK.gh])} → ${esc(D.names[MPK.ght])}. Сколько отрядов?</p><div class="ob">`+[...Array(mx).keys()].map(i=>btn(i+1===mx&&mx>1?`Все (${mx})`:`${i+1}`,`postAnswer([${MPK.gh},${MPK.ght},${i+1}]);render()`)).join('')+`</div>`+btn('Назад','MPK.ght=null;render()'); }
+    else { const mx=Math.min(CAP-G.units[MPK.ght].length,G.units[MPK.gh].length), L=G.units[MPK.gh], f=P(G.owner[MPK.gh]).f; if(MPK.ghn==null||MPK.ghn>mx) MPK.ghn=mx;
+      h+=`<p>${esc(D.names[MPK.gh])} → ${esc(D.names[MPK.ght])}. Нажмите на фигурки — сколько отрядов идёт (поместится ${mx}):</p><div class="uprow">`+L.map((u,i)=>`<button class="utok${i<MPK.ghn?' on':''}" ${i>=mx?'disabled title="Не поместится"':''} onclick="MPK.ghn=${i+1};render()"><img src="ui/mp/${CK[f]}_${MP[u]}.png" alt=""><span>${esc(UNIT[u].name)}</span></button>`).join('')+`</div><div class="ob">`+btn(`Передвинуть: ${MPK.ghn}`,`postAnswer([${MPK.gh},${MPK.ght},MPK.ghn]);MPK.ghn=null;render()`,false,'main')+btn('Назад','MPK.ght=null;MPK.ghn=null;render()')+`</div>`; }
     return h+skip('Пропустить','postAnswer(null);render()'); }
   return ''; }
 const PICKT={support:'Поддержка',retreat:'Отступление',malbeth:'Мальбет',grobok:'Гробок',supreq:'Запрос поддержки',gwaihir:'Гвайхир',ghan:'Ган-Бури-Ган'};
@@ -2268,11 +2278,11 @@ function battlePanel(ro,noHead){
     if(a.kind==='balin') h+=`<div class="cards">`+byStr(p.f,p.discard).map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+skip;
     if(a.kind==='thranduil'){ const used=usedOrders(pi); h+=`<div class="ob otoks">`+Object.keys(ORD).filter(k=>!used.has(k)).map(k=>otok(k,`answer('${k}');render()`)).join('')+skip+`</div>`; }
     if(a.kind==='malbeth'||a.kind==='grobok') h+=`<div class="ob">`+a.opts.map(t=>btn(esc(D.names[t])+(a.kind==='malbeth'?' · '+ORD[G.orders[t].k].label:''),`answer(${t});render()`)).join('')+skip+`</div>`;
-    if(a.kind==='bilbo') h+=`<div class="ob">`+btn('Аркенстон',"answer('arken');render()")+btn('Палантир',"answer('palantir');render()")+btn('Кольцо',"answer('ring');render()")+`</div>`;
+    if(a.kind==='bilbo') h+=trackPickHtml(bp(a.side),'answer');
     if(a.kind==='supreq') h+=`<div class="ob">`+a.opts.map(t=>btn(esc(D.names[t])+' ('+esc(P(G.owner[t]).f)+')',`answer(${t});render()`)).join('')+skip+`</div>`;
     if(a.kind==='consent') h+=`<div class="ob">`+btn('Да, поддержать',"answer(true);render()",false,'main')+btn('Нет','answer(false);render()')+`</div>`;
     if(['karsh','gulmatar','golf','alatar','saleme','saruman'].includes(a.kind)) h+=unitPickHtml(a.kind);
-    if(a.kind==='coins') h+=`<input id="numv" type="number" min="0" value="0">`+btn('Готово',"answer(+document.getElementById('numv').value);render()",false,'main');
+    if(a.kind==='coins') h+=coinPickHtml(a);
     return h; }
   if(b.stage==='kill'){ return head+`<h4>Выберите ${b.ask.n} своих отряд(а), которые погибнут</h4>`+unitPickHtml('kill'); }
   if(b.stage==='retreat'){ const a=b.ask;
@@ -2281,7 +2291,7 @@ function battlePanel(ro,noHead){
   if(b.stage==='post'){ const a=b.ask, pi=bp(a.side); let h=head;
     if(a.kind==='gwaihir'){ const opts=[]; for(let t=0;t<N;t++) if(t!==b.to&&G.owner[t]===pi&&G.units[t].length+G.units[b.to].length<=CAP) opts.push(t); h+=`<h4>Гвайхир: перенести войска на свою территорию?</h4><div class="ob">`+opts.map(t=>btn(esc(D.names[t]),`postAnswer(${t});render()`)).join('')+btn('Остаться','postAnswer(null);render()')+`</div>`; }
     if(a.kind==='ghan'){ const opts=[]; for(let f=0;f<N;f++) if(G.owner[f]===pi&&G.units[f].length) for(const t of ADJ[f]) if(G.units[t].length<CAP&&(G.owner[t]===pi||(G.owner[t]===-1&&!G.units[t].length))) opts.push([f,t]); h+=`<h4>Ган-Бури-Ган: передвинуть свои отряды на соседнюю территорию?</h4><select id="ghv">${opts.map(([f,t],i)=>`<option value="${i}">${esc(D.names[f])} (${G.units[f].length}) → ${esc(D.names[t])}</option>`).join('')}</select> <select id="ghn">${[1,2,4].map(n=>`<option value="${n}"${n===4?' selected':''}>${n===4?'все, сколько поместится':n+' отр.'}</option>`).join('')}</select>`+btn('Передвинуть',`const o=${JSON.stringify(opts)}[+document.getElementById('ghv').value]; const n=+document.getElementById('ghn').value; postAnswer([o[0],o[1],n===4?0:n]);render()`,false,'main')+btn('Пропустить','postAnswer(null);render()'); }
-    if(a.kind==='bilbo'){ h+=`<h4>Бильбо: займите первое место на любом треке</h4><div class="ob">`+btn('Аркенстон',"postAnswer('arken');render()")+btn('Палантир',"postAnswer('palantir');render()")+btn('Кольцо',"postAnswer('ring');render()")+`</div>`; }
+    if(a.kind==='bilbo'){ h+=`<h4>Бильбо: займите первое место на любом треке</h4>`+trackPickHtml(bp(a.side),'postAnswer'); }
     return h; }
   // reveal
   const r=battleCalc(), fA=P(b.att).f, fD=P(b.def).f;
@@ -2347,6 +2357,20 @@ function loadFile(){ const i=document.createElement('input'); i.type='file'; i.a
       const g=o&&(o.G||o); if(!g||!g.units||g.units.length!==N||!g.players){ msg='Этот файл не подходит: это не сохранённая партия или она сделана на другой карте.'; renderAlert(); return; }
       g.gate=null; G=g; focus=null; save(); render(); msg=`Партия загружена: раунд ${G.round}.`; renderAlert(); }; r.readAsText(f); };
   i.click(); }
+// ===== монеты (Мухад, Гунбатар, Поландо) — жетонами с пересчётом =====
+let CSEL=null;
+function coinPickHtml(a){ const b=G.battle, s=a.side, o=OTH(s), me=bp(s), nm=cname(s), have=P(me).coins; const key=s+'|'+G.log.length+'|'+b.to; if(!CSEL||CSEL.key!==key) CSEL={key,n:0};
+  const n=Math.min(CSEL.n,have); const what={'Мухад':'знак меча','Гунбатар':'знак щита','Поландо':'−1 к силе войск противника'}[nm]||'';
+  const r0=calcCore(); const old=b.coinsUsed[s]; b.coinsUsed[s]=n; let r1; try{ r1=calcCore(); } finally { b.coinsUsed[s]=old; }
+  const chg=(x,y)=>x===y?`<b>${x}</b>`:`<s>${x}</s> → <b>${y}</b>`;
+  const eff=nm==='Мухад'?`Мечей: ${chg(r0[s].sw,r1[s].sw)}`:nm==='Гунбатар'?`Щитов: ${chg(r0[s].sh,r1[s].sh)}`:`Сила противника: ${chg(r0[o].total,r1[o].total)}`;
+  let h=`<p class="uph">Нажмите на монеты, сколько сбросить (у вас ${have}):</p><div class="cprow">`;
+  for(let i=0;i<have;i++) h+=`<button class="ctok${i<n?' on':''}" onclick="CSEL.n=${i+1===n?i:i+1};render()"><img src="ui/coin.png" alt=""></button>`;
+  h+=`</div><p class="upr">${eff}</p><div class="ob">${btn(n?`Сбросить ${n}`:'Не сбрасывать',`answer(${n});CSEL=null;render()`,false,'main')}</div>`;
+  return h; }
+// ===== выбор трека (Бильбо) — значками =====
+function trackPickHtml(pi,fn){ const T3=[['arken','Аркенстон','t_ark',G.arken],['palantir','Палантир','t_pal',G.palantir],['ring','Кольцо','t_ring',G.ring]];
+  return `<div class="trow">`+T3.map(([k,n,ic,list])=>{ const r=list.filter(i=>P(i).alive).indexOf(pi)+1; return `<button class="ttok" onclick="${fn}('${k}');render()"><img src="ui/${ic}.png" alt=""><b>${n}</b><small>${r===1?'вы уже первые':'сейчас '+r+'-е место → 1-е'}</small></button>`; }).join('')+`</div>`; }
 function renderSetup(){
   const saved=lsGet('ring_room'), role=lsGet('ring_role');
   panel.innerHTML=`<div class="mtitle"><img src="ui/t_ring.png" alt=""><span>Битва за Средиземье</span><img src="ui/t_ring.png" alt=""></div><h3>Онлайн-игра</h3><p>Каждый играет со своего телефона или компьютера. Создайте комнату и отправьте ссылку друзьям.</p>
