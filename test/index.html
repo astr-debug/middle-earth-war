@@ -581,7 +581,7 @@ body:not(.nogame) #trk.strip{top:calc(var(--tb) + 4px)!important;left:12px!impor
 body:not(.nogame) #rb{left:12px!important;right:auto!important;top:auto!important;bottom:14px!important;width:auto!important;height:auto!important;display:flex!important;flex-direction:column;gap:8px;pointer-events:auto}
 body:not(.nogame) #rb .rbt{position:relative!important;left:auto!important;top:auto!important;margin:0!important;width:48px!important;height:48px!important;border-radius:50%;background:none;box-shadow:0 4px 10px rgba(0,0,0,.55)}
 body:not(.nogame) #rb .rbt img{position:absolute!important;inset:0!important;left:0!important;top:0!important;width:100%!important;height:100%!important}
-body:not(.nogame) #rb .rbt em{left:56px!important;top:50%!important;transform:translateY(-50%)!important;font-size:13px!important}
+body:not(.nogame) #rb .rbt em{display:none!important}
 /* нижняя панель — узкая, по центру */
 body:not(.nogame) #panel{left:0!important;right:0!important;margin:0 auto;bottom:12px!important;top:auto!important;width:min(900px,calc(100% - 150px))!important;height:auto!important;max-height:none!important;overflow:visible!important;
  border:2px solid #c99a4a!important;border-image:none!important;border-radius:18px;background:linear-gradient(180deg,rgba(42,14,10,.95),rgba(22,8,6,.95))!important;
@@ -2087,7 +2087,7 @@ function fitTray(){ const R=document.documentElement; R.style.removeProperty('--
     if(need<=have && panel.scrollWidth<=panel.clientWidth+2) return;
     const mob=innerWidth<=760, max=mob?Math.max(innerHeight*0.55,innerHeight-200):Math.max(innerHeight*0.38,280); R.style.setProperty('--th',Math.min(need,max)+'px'); }); }
 addEventListener('resize',()=>{ if(G) fitTray(); });
-const rbtn=(k,t,js)=>`<span class="rbt" onclick="${js}"><img src="ui/b_${k}.png" alt="${t}"><img class="h" src="ui/b_${k}_h.png" alt=""><em>${t}</em></span>`;
+const rbtn=(k,t,js)=>`<span class="rbt" data-tip="${t}" onclick="${js}"><img src="ui/b_${k}.png" alt="${t}"><img class="h" src="ui/b_${k}_h.png" alt=""><em>${t}</em></span>`;
 function askSurrender(){ const pi=NET.on?myIndex():(G.solo?G.solo.human:G.cur); if(pi==null||!P(pi).alive){ alert('Сейчас некому сдаваться'); return; }
   uiAsk(`${P(pi).f}: сдаться? Все ваши войска и постройки исчезнут, земли станут ничьими, вы выбываете из игры.`,()=>{ msg=surrender(pi)||''; focus=null; render(); }); }
 function lowFx(on){ document.body.classList.toggle('lowfx',on); try{ localStorage.setItem('ring_lowfx2',on?'1':'0'); }catch(e){} }
