@@ -644,7 +644,7 @@ body.nogame #tcard{display:none!important}
 
 /* ===== новый экран для компьютера ===== */
 body.L2 #tban{top:calc(var(--lt) + 70px)!important;left:calc(var(--ll) + (100vw - var(--ll) - var(--lr))/2)!important}
-body.L2{background:#14100b url(ui/parch_tex.jpg);--lt:clamp(118px,17vh,168px);--ll:150px;--lr:320px;--lb:clamp(190px,27vh,260px)}
+body.L2{background:#14100b url(ui/parch_tex.jpg);--lt:clamp(84px,17vh,168px);--ll:clamp(112px,9.5vw,150px);--lr:clamp(230px,21vw,320px);--lb:clamp(150px,27vh,260px)}
 body.L2 #pal,body.L2 #pal.tbar,body.L2 #trk,body.L2 #rb,body.L2 #et,body.L2 #tcard{display:none!important}
 body.L2 #mapw{position:fixed!important;left:var(--ll)!important;right:var(--lr)!important;top:var(--lt)!important;bottom:var(--lb)!important;border:1px solid #8a6d2d;border-radius:8px;overflow:hidden}
 body.L2 #panel,body.L2 #alrt,body.L2 #pickm{position:fixed!important;inset:auto!important;left:calc(var(--ll) + 4px)!important;right:calc(var(--lr) + 4px)!important;top:calc(100vh - var(--lb) + 42px)!important;bottom:4px!important;width:auto!important;max-width:none!important;height:auto!important;max-height:none!important;margin:0!important;transform:none!important;box-sizing:border-box;overflow-y:auto!important;border:1px solid #8a6d2d!important;border-image:none!important;border-radius:8px!important;background:rgba(20,15,9,.95)!important;box-shadow:none!important;padding:6px 12px!important;text-align:left}
@@ -676,9 +676,9 @@ body.L2 #pickb{left:calc(var(--ll) + (100vw - var(--ll) - var(--lr))/2)!importan
 #l2left{left:4px;width:calc(var(--ll) - 8px);top:var(--lt);bottom:4px;display:flex;flex-direction:column;gap:5px}
 #l2left .trk{flex:1;overflow:auto}
 #l2left table{border-collapse:collapse;width:100%}
-#l2left th img{width:30px;height:30px}
+#l2left th img{width:clamp(20px,3.6vh,30px);height:clamp(20px,3.6vh,30px)}
 #l2left td{text-align:center;padding:1px 0}#l2left td.n{color:#d9b800;font-size:11px;width:14px}
-#l2left td img{width:26px;height:26px;vertical-align:middle;filter:drop-shadow(0 0 2px #000)}
+#l2left td img{width:clamp(16px,3.1vh,26px);height:clamp(16px,3.1vh,26px);vertical-align:middle;filter:drop-shadow(0 0 2px #000)}
 #l2left td.gone img{filter:grayscale(1) brightness(.6);opacity:.5}
 #l2left td.me img{filter:drop-shadow(0 0 5px #ffd56e)}
 .l2set{height:44px;border-radius:8px;border:1px solid #8a6d2d;background:rgba(20,14,8,.9);color:#ecdcb6;font:15px Georgia,serif;cursor:pointer}
@@ -2657,7 +2657,7 @@ const _hostRoom=hostRoom; hostRoom=function(r){ _hostRoom(r); if(!location.hash.
 
 // ===================== Новый экран для компьютера (схема владельца 19.12) =====================
 let L2Z=null, L2CHAT_TO=-1;
-function l2On(){ return innerWidth>=1100&&innerHeight>=640; }
+function l2On(){ return innerWidth>=900||(innerWidth>=700&&innerWidth>innerHeight); }
 function l2Box(id){ let e=document.getElementById(id); if(!e){ e=document.createElement('div'); e.id=id; e.className='l2'; document.body.appendChild(e); } return e; }
 function l2Me(){ return NET.on?myIndex():(G&&G.solo?G.solo.human:G&&G.cur); }
 function l2Card(f,i,cls){ const c=HEROES[f][i], im=CARDIMG[f+'|'+c[0]]; return im?`<img class="l2c ${cls||''}" src="ui/cards/${im}.webp" alt="${esc(c[0])}" title="${esc(c[0])}" onclick="l2Zoom('${im}')">`:`<div class="l2c l2e">${esc(c[0])}</div>`; }
