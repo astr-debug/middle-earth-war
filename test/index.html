@@ -547,6 +547,90 @@ body.lowfx .fog,body.lowfx .embers{display:none!important}
 .verdict{text-align:center;padding:8px 10px;margin:4px 0 8px;border-top:1px solid rgba(232,196,106,.3);border-bottom:1px solid rgba(232,196,106,.3)}
 .verdict b{display:block;font-size:20px;color:#ffe7a3;margin-bottom:3px}.verdict span{font-size:14px;color:#e9dcbc}
 .bnotes{font-size:12px;color:#bfae86;margin:4px 0}
+
+/* ================= НОВЫЙ ИНТЕРФЕЙС (декабрь 2026) ================= */
+:root{--tb:64px}
+body:not(.nogame) #mapw{bottom:0!important}
+/* верхняя полоса */
+body:not(.nogame) #pal.tbar{position:absolute!important;left:0!important;right:0!important;top:0!important;bottom:auto!important;width:auto!important;height:var(--tb)!important;
+ background:linear-gradient(180deg,rgba(10,6,3,.94) 0,rgba(10,6,3,.78) 72%,rgba(10,6,3,0) 100%)!important;z-index:7;display:flex!important;align-items:center;gap:14px;padding:0 190px 0 14px;box-sizing:border-box;pointer-events:none}
+#pal.tbar>*{pointer-events:auto}
+#pal .tbw{display:flex;align-items:center;gap:10px;min-width:0;flex:0 1 auto}
+#pal .tbw img{width:46px;height:46px;border-radius:50%;box-shadow:0 0 0 2px #c99a4a,0 0 14px rgba(232,195,106,.55);flex:none}
+#pal .tbw b{display:block;font-family:Cinzel,serif;font-size:19px;color:#ffe7a3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+#pal .tbw small{display:block;font-size:15px;color:#d2bf95;white-space:nowrap}
+#pal .tbs{flex:1;display:flex;justify-content:center;align-items:center;gap:4px;min-width:0}
+#pal .tst{display:flex;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;font-size:16px;color:#cdb88f;border:1px solid transparent;white-space:nowrap}
+#pal .tst i{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:13px;border:1px solid #c99a4a;color:#c99a4a;flex:none}
+#pal .tst em{font-style:normal}
+#pal .tst.done{opacity:.6}#pal .tst.done i{background:#c99a4a;color:#1a1008}
+#pal .tst.on{color:#fff;background:rgba(232,195,106,.16);border-color:#e8c36a;box-shadow:0 0 12px rgba(232,195,106,.35)}#pal .tst.on i{background:#e8c36a;color:#1a1008;border-color:#e8c36a}
+#pal .tsa{color:#c99a4a;opacity:.6}
+#pal .tbr{display:flex;gap:7px;align-items:center;flex:none}
+#pal .tch{display:flex;align-items:center;gap:5px;padding:4px 9px;border-radius:10px;background:rgba(40,25,12,.85);border:1px solid rgba(201,154,74,.6);font-size:16px;color:#f1e4c4;white-space:nowrap}
+#pal .tch img{width:20px;height:20px}#pal .tch small{color:#cdb88f;font-size:13px}#pal .tch b{color:#ffe7a3}
+#pal .tch.full{border-color:#ff9a5a}
+/* кнопка «Готово» — в полосе справа */
+body:not(.nogame) #et{top:4px!important;right:8px!important;transform:scale(.86);transform-origin:top right;z-index:8}
+/* треки — компактная карточка слева */
+body:not(.nogame) #trk.strip{top:calc(var(--tb) + 4px)!important;left:12px!important;bottom:auto!important}
+#trk .ts{flex-direction:column;gap:5px!important;padding:8px 10px!important;border-radius:12px!important;background:rgba(18,11,6,.86)!important;border:1px solid rgba(201,154,74,.55)!important}
+#trk .tc{flex-direction:row!important;gap:4px!important}
+#trk .th{margin:0 4px 0 0!important}
+/* круглые кнопки — столбиком слева внизу */
+body:not(.nogame) #rb{left:12px!important;right:auto!important;top:auto!important;bottom:14px!important;width:auto!important;height:auto!important;display:flex!important;flex-direction:column;gap:8px;pointer-events:auto}
+body:not(.nogame) #rb .rbt{position:relative!important;left:auto!important;top:auto!important;margin:0!important;width:46px!important;height:46px!important;border-radius:50%;background:rgba(18,11,6,.88);box-shadow:0 0 0 1px rgba(201,154,74,.7),0 4px 10px rgba(0,0,0,.6)}
+body:not(.nogame) #rb .rbt img{width:34px!important;height:34px!important;left:6px!important;top:6px!important;inset:auto!important}
+body:not(.nogame) #rb .rbt em{left:56px!important;top:50%!important;transform:translateY(-50%)!important;font-size:13px!important}
+/* нижняя панель — узкая, по центру */
+body:not(.nogame) #panel{left:0!important;right:0!important;margin:0 auto;bottom:12px!important;top:auto!important;width:min(900px,calc(100% - 150px))!important;height:auto!important;max-height:none!important;overflow:visible!important;
+ border:2px solid #c99a4a!important;border-image:none!important;border-radius:18px;background:linear-gradient(180deg,rgba(42,14,10,.95),rgba(22,8,6,.95))!important;
+ box-shadow:0 0 0 1px rgba(0,0,0,.6),0 10px 30px rgba(0,0,0,.6),0 0 18px rgba(232,195,106,.22)!important;padding:12px 20px 14px!important;font-size:16.5px!important}
+body:not(.nogame) #panel h3{font-size:17px;color:#e8c36a;margin:0 0 6px!important}
+body:not(.nogame) #panel .steps li{font-size:17px}
+body:not(.nogame) #panel p small,body:not(.nogame) #panel small{font-size:14.5px}
+#panel .inc{font-size:15px;color:#d2bf95;margin:8px 0 0}
+body:not(.nogame) #panel .bg button,body:not(.nogame) #panel .ob>button:not(.otok),body:not(.nogame) #panel .ml span{font-size:15px!important}
+/* жетоны приказов */
+.otoks{display:flex;flex-wrap:wrap;gap:10px!important}
+button.otok{display:flex;flex-direction:column;align-items:center;gap:3px;width:82px;padding:0!important;border:0!important;border-image:none!important;background:none!important;box-shadow:none!important;color:#f1e4c4;font-size:14px;cursor:pointer}
+button.otok img{width:58px;height:58px;border-radius:50%;filter:drop-shadow(0 2px 4px rgba(0,0,0,.8));transition:transform .12s}
+button.otok:hover:not(:disabled) img{transform:scale(1.07)}
+button.otok.on img{box-shadow:0 0 0 3px #e8c36a,0 0 16px rgba(232,195,106,.9)}
+button.otok:disabled{opacity:.33;cursor:default}
+button.otok:after{display:none!important}
+button.otok.rm b{display:flex;width:54px;height:54px;border-radius:50%;border:2px dashed rgba(201,154,74,.75);align-items:center;justify-content:center;font-size:22px;color:#d2bf95;background:rgba(0,0,0,.3)}
+/* карточка территории */
+#tcard{position:absolute;right:12px;top:calc(var(--tb) + 4px);z-index:6;width:260px;padding:11px 14px;border-radius:14px;background:rgba(18,11,6,.88);border:1px solid rgba(201,154,74,.55);color:#f1e4c4;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+#tcard h4{margin:0;font-family:Cinzel,serif;font-size:20px;color:#ffe7a3}
+#tcard .own{display:flex;align-items:center;gap:7px;font-size:15px;color:#d2bf95;margin:3px 0 7px;flex-wrap:wrap}
+#tcard .own img{width:22px;height:22px}
+#tcard .figs{display:flex;gap:6px;flex-wrap:wrap}#tcard .figs div{text-align:center}#tcard .figs img{height:42px;display:block;margin:0 auto}#tcard .figs small{font-size:12px;color:#cdb88f}
+#tcard .kv{display:flex;justify-content:space-between;font-size:15px;margin-top:7px;padding-top:7px;border-top:1px solid rgba(201,154,74,.3)}
+body.nogame #tcard{display:none!important}
+/* баннер хода — меньше и выше, не закрывает карту надолго */
+#tban{top:calc(var(--tb) + 10px)!important;transform:translateX(-50%) scale(.62)!important;transform-origin:top center}
+/* телефон */
+@media (max-width:760px){
+ :root{--tb:54px}
+ body:not(.nogame) #pal.tbar{display:flex!important;padding:0 128px 0 8px;gap:6px}
+ #tban{top:38%!important}
+ #pal .tst.done{display:none}#pal .tch:not(:first-child){display:none}
+ body:not(.nogame) #panel .bg button,body:not(.nogame) #panel .ob>button:not(.otok){font-size:14px!important}
+ #tcard .figs small{display:none}
+ button.otok.rm b{width:46px;height:46px}
+ #pal .tbw>div{display:none}#pal .tbw img{width:38px;height:38px}
+ #pal .tst em{display:none}#pal .tst.on em{display:inline;font-size:14px}#pal .tst{padding:3px 5px}#pal .tsa{display:none}
+ #pal .tch.wide{display:none}#pal .tch{font-size:14px;padding:3px 7px}
+ body:not(.nogame) #et{top:2px!important;transform:scale(.7)}
+ body:not(.nogame) #trk.strip{display:none!important}
+ body.trkopen:not(.nogame) #trk.strip{display:block!important;top:calc(var(--tb) + 4px)!important;left:62px!important}
+ body:not(.nogame) #rb{top:calc(var(--tb) + 6px)!important;bottom:auto!important;left:8px!important}
+ body:not(.nogame) #rb .rbt{width:42px!important;height:42px!important}body:not(.nogame) #rb .rbt img{width:30px!important;height:30px!important}
+ body:not(.nogame) #panel{width:100%!important;bottom:0!important;border-radius:18px 18px 0 0;border-bottom:0!important;padding:10px 12px 14px!important;font-size:15.5px!important;max-height:58vh!important}
+ button.otok{width:66px;font-size:13px}button.otok img{width:50px;height:50px}
+ #tcard{top:auto;bottom:auto;right:8px;top:calc(var(--tb) + 6px);width:190px;padding:8px 10px}#tcard h4{font-size:16px}#tcard .figs img{height:32px}#tcard .own{font-size:13px}
+}
 </style><link rel="preload" as="image" href="map_lo.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -1908,6 +1992,7 @@ function playersBox(){
 function terrInfo(t){ return ''; const o=G.owner[t], b=G.bld[t];
   const bl=[CASTLE.has(t)?'замок':'',b.fort?'крепость':'',b.mine?'рудник':'',b.barracks?'казарма':''].filter(Boolean).join(', ');
   return `<div class="ti"><b>${esc(D.names[t])}</b>${bl?' · '+bl:''}<br>${o>=0?esc(P(o).f):'ничья'} · ${G.units[t].length?G.units[t].map(u=>UNIT[u].name).join(', '):'нет войск'}<br><small>Соседи: ${[...ADJ[t]].map(n=>esc(D.names[n])).join(', ')}</small></div>`; }
+function otok(k,js,dis,cls){ return `<button ${dis?'disabled':''} class="otok ${cls||''}" onclick="${js}"><img src="ui/ord_${k}.png" alt=""><span>${ORD[k].label}</span></button>`; }
 function btn(label,js,dis,cls){ return `<button ${dis?'disabled':''} class="${cls||''}" onclick="${js}">${label}</button>`; }
 function act(t,w){ msg=doAct('buy',[t,w])||''; render(); }
 function actor(){ return G?(NET.on?myIndex():G.cur):null; }
@@ -1935,7 +2020,7 @@ function renderPanel(){
   else if(G.phase==='build'){
     h+=`<h3>Владычество<span class="mob"> · ${P(pi).coins} <img class="cnic" src="ui/coin.png" alt=""> · ${decreeLimit(pi)-decUsed(pi)}/${decreeLimit(pi)} <img class="cnic dci" src="ui/decree.svg" alt=""></span></h3>`;
     { const out=(decreeLimit(pi)-decUsed(pi))<=0||P(pi).coins<=0; for(let t=0;t<N;t++) if(G.owner[t]===pi&&canRecruitAt(t)) CAN.add(t);
-      h+=steps(['Нажмите на свою территорию (мигают замки, крепости и казармы — там можно нанимать)','Покупайте войска, улучшения и постройки. Монеты и указы видны в палантире слева','Когда закончите, нажмите «Готово» справа вверху'],out?2:(focus!=null&&G.owner[focus]===pi?1:0)); ET_READY=out; }
+      h+=steps(['Нажмите на свою территорию (мигают замки, крепости и казармы — там можно нанимать)','Покупайте войска, улучшения и постройки. Монеты, указы и лимиты видны в полосе вверху','Когда закончите, нажмите «Готово» справа вверху'],out?2:(focus!=null&&G.owner[focus]===pi?1:0)); ET_READY=out; }
     if(focus!=null&&G.owner[focus]===pi){ const t=focus, rec=canRecruitAt(t), w=hasWalls(t), b=G.bld[t];
       const grp=(name,inner)=>inner?`<div class="bg"><span class="bgl">${name}</span><div class="ob">${inner}</div></div>`:'';
       h+=terrInfo(t)+`<div class="bgs">`+
@@ -1944,7 +2029,7 @@ function renderPanel(){
       grp('Постройки',btn('Рудник — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'mine')`,w||b.mine||bldCount(pi,'mine')>=BLD_LIM.mine)+btn('Казарма — 1<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'barracks')`,w||b.barracks||bldCount(pi,'barracks')>=BLD_LIM.barracks)+btn('Крепость — 3<img class="cnic" src="ui/coin.png" alt="монет">',`act(${t},'fort')`,CASTLE.has(t)||b.fort||hasFort(pi))+(b.fort?btn('Разрушить крепость',`uiAsk('Разрушить крепость?',()=>act(${t},'destroyFort'))`):'')+(b.mine?btn('Снести рудник',`uiAsk('Снести рудник?',()=>act(${t},'destroyMine'))`):'')+(b.barracks?btn('Снести казарму',`uiAsk('Снести казарму?',()=>act(${t},'destroyBarracks'))`):''))+`</div>`;
       if(!rec) h+=`<p><small>Нанимать и улучшать войска можно в замке, крепости или там, где есть казарма.</small></p>`;
     } else if(focus!=null) h+=terrInfo(focus);
-    h+=`<p><small>Лимиты: пехота ${count(pi,'п')}/7, кавалерия ${count(pi,'к')}/5, стражи ${count(pi,'э')}/1, осадные ${count(pi,'о')}/3, рудники ${bldCount(pi,'mine')}/3, казармы ${bldCount(pi,'barracks')}/3, крепость ${hasFort(pi)?1:0}/1. Доход в начале раунда: ${income(pi)}<img class="cnic" src="ui/coin.png" alt="монет">.</small></p>`; ET={label:'Готово',js:G.online?"msg=doAct('builddone',[])||'';focus=null;render()":'buildDone();focus=null;render()'};
+    h+=`<p class="inc">Доход в начале раунда: <b>${income(pi)}</b> <img class="cnic" src="ui/coin.png" alt="монет"> · лимиты войск и построек — вверху</p>`; ET={label:'Готово',js:G.online?"msg=doAct('builddone',[])||'';focus=null;render()":'buildDone();focus=null;render()'};
   }
   else if(G.phase==='plan'||G.phase==='palantir'){
     const used=usedOrders(pi);
@@ -1955,10 +2040,10 @@ function renderPanel(){
         left.forEach(t=>CAN.add(t)); h+=`<h3>Замыслы</h3>`+steps(['Нажмите на свою мигающую территорию на карте или в списке ниже','Выберите для неё приказ. Каждый приказ можно поставить только один раз','Когда приказы расставлены, нажмите «Готово» справа вверху'],a); ET_READY=done; }
       else { elig.filter(t=>G.orders[t]).forEach(t=>CAN.add(t)); h+=`<h3>Палантир</h3>`+steps(['Все приказы раскрыты. Если хотите, нажмите на свою территорию с приказом','Выберите новый приказ — замена сразу завершит ход','Или нажмите «Не менять» справа вверху'],fOwn?1:0); } }
     if(focus!=null&&G.owner[focus]===pi&&(G.units[focus].length||hasBuildings(focus))){ const cur=G.orders[focus];
-      h+=`<div class="ti"><b>${esc(D.names[focus])}</b></div><div class="ob">`+Object.keys(ORD).map(k=>btn(ORD[k].label,G.phase==='palantir'?`setOrder(${focus},'${k}');palantirDone();render()`:`msg=doAct('order',[${focus},'${k}'])||'';render()`,(used.has(k)&&!(cur&&cur.k===k))||(ORD[k].t!=='D'&&!G.units[focus].length)||(G.phase==='palantir'&&!cur),cur&&cur.k===k?'on':'')).join('')+(G.phase==='plan'?btn('Убрать',`msg=doAct('order',[${focus},null])||'';render()`):'')+`</div>`;
+      h+=`<div class="ti"><b>${esc(D.names[focus])}</b></div><div class="ob otoks">`+Object.keys(ORD).map(k=>otok(k,G.phase==='palantir'?`setOrder(${focus},'${k}');palantirDone();render()`:`msg=doAct('order',[${focus},'${k}'])||'';render()`,(used.has(k)&&!(cur&&cur.k===k))||(ORD[k].t!=='D'&&!G.units[focus].length)||(G.phase==='palantir'&&!cur),cur&&cur.k===k?'on':'')).join('')+(G.phase==='plan'?`<button class="otok rm" onclick="msg=doAct('order',[${focus},null])||'';render()"><b>✕</b><span>Убрать</span></button>`:'')+`</div>`;
     } else if(focus!=null) h+=terrInfo(focus);
     if(G.phase==='plan'){ const mine=[]; for(let t=0;t<N;t++) if(G.owner[t]===pi&&(G.units[t].length||hasBuildings(t))) mine.push(`<span class="${G.orders[t]?'ok':'no'}" onclick="focus=${t};render()">${esc(D.names[t])}${G.orders[t]?' · '+ORD[G.orders[t].k].label:''}</span>`);
-      h+=`<div class="ml">${mine.join('')}</div><p><small>Свободные приказы: ${Object.keys(ORD).filter(k=>!used.has(k)).map(k=>ORD[k].label).join(', ')||'нет'}</small></p>`; ET={label:'Готово',js:G.online?"msg=doAct('plandone',[])||'';focus=null;render()":'planDone();focus=null;render()'}; }
+      h+=`<div class="ml">${mine.join('')}</div>`; ET={label:'Готово',js:G.online?"msg=doAct('plandone',[])||'';focus=null;render()":'planDone();focus=null;render()'}; }
     else ET={label:'Не менять',js:'palantirDone();focus=null;render()'};
   }
   else if(G.phase==='attack'&&G.battle){ h+=battleTab(); }
@@ -1971,7 +2056,7 @@ function renderPanel(){
       `<div class="ob">`+btn('В поход',"msg=attackGo()||'';render()",false,'main')+btn('Другая цель',"G.sel.stage='to';render()")+`</div>`; }
   }
   if(!['build','plan','palantir'].includes(G.phase)&&focus!=null&&!G.battle) h+=terrInfo(focus);
-  if(G.phase!=='over'&&!waiting&&!G.gate) h=h.replace(/<h3>([^<]*)/, (m,t)=>'<h3>'+t+phaseChips()); panel.innerHTML=h; renderHud(); fitTray(); markCan();
+  if(G.phase!=='over'&&!waiting&&!G.gate) h=h; panel.innerHTML=h; renderHud(); fitTray(); markCan();
 }
 let ET=null, psTab=null, CAN=new Set(), ET_READY=false;
 function markCan(){ for(let t=0;t<N;t++) paths[t].classList.toggle('can',CAN.has(t)&&focus!==t); }
@@ -2025,7 +2110,7 @@ function psBody(){
   if(psTab==='tracks'){ const cols=[['Аркенстон',G.arken],['Палантир',G.palantir],['Кольцо',G.ring]].map(([n,l])=>[n,l.filter(i=>P(i).alive)]); const rows=Math.max(...cols.map(c=>c[1].length));
     let h='<table class="tt"><tr><th></th>'+cols.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr>'; for(let r=0;r<rows;r++) h+=`<tr class="${r===0?'top':''}"><td class="n">${r+1}</td>`+cols.map(c=>{ const pi=c[1][r]; return pi==null?'<td></td>':`<td>${crest(pi)}${esc(P(pi).f)}</td>`; }).join('')+'</tr>'; return h+'</table>'; }
   if(psTab==='log') return `<div class="log">${G.log.slice().reverse().map(esc).join('<br>')}</div>`;
-  if(psTab==='rules') return `<p style="text-align:center">${btn('Как играть — коротко',"psTab=null;window._tut=true;renderHud();renderTut()",false,'main')} ${G?btn('Сохранить партию в файл','saveFile()'):''}</p><p style="text-align:center"><label class="ck"><input type="checkbox" ${document.body.classList.contains('lowfx')?'checked':''} onchange="lowFx(this.checked)">Без эффектов (туман, искры, анимации) — для слабых компьютеров</label>${G&&G.solo?`<br><label class="ck"><input type="checkbox" ${skipBotBattles()?'':'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){};render()">Показывать бои между ботами</label>`:''}</p>`+RULES;
+  if(psTab==='rules') return `<p style="text-align:center">${btn('Как играть — коротко',"psTab=null;window._tut=true;renderHud();renderTut()",false,'main')} ${G?btn('Сохранить партию в файл','saveFile()'):''}</p><p style="text-align:center"><label class="ck"><input type="checkbox" ${document.body.classList.contains('lowfx')?'checked':''} onchange="lowFx(this.checked)">Без эффектов (туман, искры, анимации) — для слабых компьютеров</label><br><label class="ck"><input type="checkbox" ${(()=>{try{return localStorage.getItem('ring_tuton')==='1'}catch(e){return false}})()?'checked':''} onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){};if(this.checked){psTab=null;window._tut=true;renderHud();renderTut()}">Обучение для новичков (подсказки в начале игры)</label>${G&&G.solo?`<br><label class="ck"><input type="checkbox" ${skipBotBattles()?'':'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){};render()">Показывать бои между ботами</label>`:''}</p>`+RULES;
   return ''; }
 function renderHud(){
   const ps=document.getElementById('ps'), et=document.getElementById('et'), pal=document.getElementById('pal');
@@ -2039,14 +2124,30 @@ function renderHud(){
   let pw=document.getElementById('pw'); if(!pw){ pw=document.createElement('div'); pw.id='pw'; pw.onclick=e=>{ if(e.target===pw){ psTab=null; renderHud(); } }; document.body.appendChild(pw); }
   const ttl={players:'Игроки',log:'Журнал',rules:'Правила'}[psTab];
   if(psTab&&ttl){ pw.style.display='flex'; pw.innerHTML=`<div class="pwb"><h3>${ttl}</h3><div class="pwc">${psBody()}</div><div class="pwf">${btn('Закрыть',"psTab=null;renderHud()")}</div></div>`; } else pw.style.display='none';
-  renderTrackStrip();
+  renderTrackStrip(); renderTerrCard();
   const me=NET.on?myIndex():(G.solo?G.solo.human:G.cur), cur=G.cur;
   const simG=simPhase(); const rdy=simG?alivePlayers().filter(q=>G.ready[q]).length:0;
-  pal.innerHTML=`<div class="globe">${simG?`<img src="${me!=null?crestF(P(me).f):'ui/t_ring.png'}" alt=""><b>Ходят все</b><small>готовы ${rdy} из ${alivePlayers().length}</small>`:cur!=null&&G.phase!=='over'?`<img loading="lazy" src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>ходит</small>`:''}</div><div class="coin"><small>Раунд</small><b>${G.round}</b><small>${ph}</small>${me!=null?`<i>${P(me).coins} <img class="cnic" src="ui/coin.png" alt="монет"></i>`:''}${G.phase==='build'&&me!=null&&(simG||cur!=null&&(!NET.on||me===cur))?`<i class="dc" title="Указы: осталось ${decreeLimit(me)-decUsed(me)} из ${decreeLimit(me)}">${decreeLimit(me)-decUsed(me)}/${decreeLimit(me)} <img class="cnic" src="ui/decree.svg" alt="указов"></i>`:''}</div>`;
+  { const L=[['plan','Замыслы'],['palantir','Палантир'],['attack','Приказы'],['build','Владычество']], ci=L.findIndex(x=>x[0]===G.phase);
+    let wi,wn,ws; if(simG){ wi=me!=null?crestF(P(me).f):'ui/t_ring.png'; wn='Ходят все'; ws=`готовы ${rdy} из ${alivePlayers().length}`; }
+    else if(cur!=null&&G.phase!=='over'){ wi=crestF(P(cur).f); wn=P(cur).f; ws=(me===cur&&(!G.solo||!isBot(cur)))?'ваш ход':'ходит'; } else { wi='ui/t_ring.png'; wn=ph; ws=''; }
+    const stp=L.map(([k,n],i)=>`<span class="tst${i===ci?' on':i<ci?' done':''}"><i>${i<ci?'✓':i+1}</i><em>${n}</em></span>`).join('<span class="tsa">›</span>');
+    let ch=''; if(me!=null&&P(me)){ const tot=['п','к','э','о'].reduce((s2,u)=>s2+count(me,u),0), lim=['п','к','э','о'].reduce((s2,u)=>s2+UNIT[u].lim,0);
+      ch+=`<span class="tch" data-tip="Монеты"><img src="ui/coin.png" alt="">${P(me).coins}</span>`;
+      if(G.phase==='build') ch+=`<span class="tch" data-tip="Указы: осталось из лимита на этот раунд"><img src="ui/decree.svg" alt="">${decreeLimit(me)-decUsed(me)}<small>/${decreeLimit(me)}</small></span>`;
+      ch+=`<span class="tch wide" data-tip="Пехота ${count(me,'п')}/${UNIT['п'].lim}, кавалерия ${count(me,'к')}/${UNIT['к'].lim}, стражи ${count(me,'э')}/${UNIT['э'].lim}, осадные ${count(me,'о')}/${UNIT['о'].lim}">Войска <b>${tot}</b><small>/${lim}</small></span>`;
+      ch+=`<span class="tch wide${bldCount(me,'mine')>=BLD_LIM.mine?' full':''}">Рудники <b>${bldCount(me,'mine')}</b><small>/${BLD_LIM.mine}</small></span><span class="tch wide${bldCount(me,'barracks')>=BLD_LIM.barracks?' full':''}">Казармы <b>${bldCount(me,'barracks')}</b><small>/${BLD_LIM.barracks}</small></span>`; }
+    pal.className='tbar'; pal.innerHTML=`<div class="tbw"><img src="${wi}" alt=""><div><b>${esc(wn)}</b><small>Раунд ${G.round}${ws?' · '+ws:''}</small></div></div><div class="tbs">${stp}</div><div class="tbr">${ch}</div>`; }
   document.getElementById('rb').innerHTML=rbtn('key','Правила',"psTab=psTab==='rules'?null:'rules';renderHud()")+rbtn('flag','Журнал',"psTab=psTab==='log'?null:'log';renderHud()")+rbtn('wflag','Сдаться','askSurrender()')+rbtn('players','Игроки',"psTab=psTab==='players'?null:'players';renderHud()")+rbtn('new','Новая игра',"uiAsk(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.',resetGame)");
   const un=canUndo(actor());
   if(ET){ et.style.display=''; et.innerHTML=`${un?'<button class="undo" onclick="doUndo()" title="Отменить последнее действие · Ctrl+Z">↶ Отменить</button>':''}<button class="${ET_READY?'ready':''}" onclick="${ET.js}">${ET.label}</button>`; } else et.style.display='none';
 }
+function renderTerrCard(){ let el=document.getElementById('tcard'); if(!el){ el=document.createElement('div'); el.id='tcard'; document.getElementById('mapw').appendChild(el); }
+  const t=focus; if(!G||t==null||t<0||isOff(t)||G.phase==='over'){ el.style.display='none'; return; }
+  const o=G.owner[t], b=G.bld[t]||{}, f=o>=0?P(o).f:null, u=G.units[t];
+  const bl=[CASTLE.has(t)?'замок':'',b.fort?'крепость':'',b.mine?'рудник':'',b.barracks?'казарма':'',homeOwner(t)===o&&o>=0?'столица':''].filter(Boolean).join(', ');
+  const figs=u.length&&f?u.map(x=>`<div><img src="ui/mp/${CK[f]}_${MP[x]}.png" alt=""><small>${UNIT[x].name.toLowerCase()}</small></div>`).join(''):'<small class="none">нет войск</small>';
+  el.innerHTML=`<h4>${esc(D.names[t])}</h4><div class="own">${f?`<img src="${crestF(f)}" alt="">${esc(f)}`:'ничья земля'}${bl?' · '+bl:''}</div><div class="figs">${figs}</div>${u.length?`<div class="kv"><span>Сила войск</span><b>${strength(u,false)}</b></div>`:''}`;
+  el.style.display=''; }
 function renderTrackStrip(){ const el=document.getElementById('trk'); if(!el) return;
   if(!G||!G.arken){ el.style.display='none'; return; }
   const cols=[['ark','Аркенстон',G.arken],['pal','Палантир',G.palantir],['ring','Кольцо',G.ring]].map(([k,n,l])=>[k,n,l.filter(i=>P(i).alive)]);
@@ -2083,7 +2184,7 @@ function turnBanner(){ if(!G||G.phase==='over'||(G.cur==null&&!simPhase())) retu
     const g=x.createRadialGradient(p.x*c.width,p.y*c.height,0,p.x*c.width,p.y*c.height,p.r*4); g.addColorStop(0,`rgba(255,210,120,${p.a})`); g.addColorStop(1,'rgba(255,150,40,0)'); x.fillStyle=g; x.beginPath(); x.arc(p.x*c.width,p.y*c.height,p.r*4,0,6.28); x.fill(); }
     requestAnimationFrame(tick); })(); })();
 function renderTut(){ let el=document.getElementById('tut'); if(!el){ el=document.createElement('div'); el.id='tut'; document.body.appendChild(el); }
-  let seen=false; try{ seen=localStorage.getItem('ring_tut')==='1'; }catch(e){}
+  let seen=true; try{ seen=localStorage.getItem('ring_tuton')!=='1'||localStorage.getItem('ring_tut')==='1'; }catch(e){} // обучение по умолчанию выключено
   if(!G||G.gate&&!NET.on||(seen&&!window._tut)){ el.style.display='none'; return; }
   const card=(n,t,x)=>`<div class="tc2"><div class="tn">${n}</div><b>${t}</b><p>${x}</p></div>`;
   el.innerHTML=`<div class="tb"><h3>Как играть</h3><div class="tgrid">
@@ -2168,7 +2269,7 @@ function battlePanel(ro,noHead){
     if(a.kind==='erestor') h+=`<div class="cards">`+byStr(p.f,p.hand).map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+btn('Оставить Эрестора','answer(null);render()');
     if(a.kind==='undulus') h+=`<div class="cards">`+byStr(p.f,p.discard).map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+skip;
     if(a.kind==='balin') h+=`<div class="cards">`+byStr(p.f,p.discard).map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+skip;
-    if(a.kind==='thranduil'){ const used=usedOrders(pi); h+=`<div class="ob">`+Object.keys(ORD).filter(k=>!used.has(k)).map(k=>btn(ORD[k].label,`answer('${k}');render()`)).join('')+skip+`</div>`; }
+    if(a.kind==='thranduil'){ const used=usedOrders(pi); h+=`<div class="ob otoks">`+Object.keys(ORD).filter(k=>!used.has(k)).map(k=>otok(k,`answer('${k}');render()`)).join('')+skip+`</div>`; }
     if(a.kind==='malbeth'||a.kind==='grobok') h+=`<div class="ob">`+a.opts.map(t=>btn(esc(D.names[t])+(a.kind==='malbeth'?' · '+ORD[G.orders[t].k].label:''),`answer(${t});render()`)).join('')+skip+`</div>`;
     if(a.kind==='bilbo') h+=`<div class="ob">`+btn('Аркенстон',"answer('arken');render()")+btn('Палантир',"answer('palantir');render()")+btn('Кольцо',"answer('ring');render()")+`</div>`;
     if(a.kind==='supreq') h+=`<div class="ob">`+a.opts.map(t=>btn(esc(D.names[t])+' ('+esc(P(G.owner[t]).f)+')',`answer(${t});render()`)).join('')+skip+`</div>`;
