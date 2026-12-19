@@ -943,7 +943,7 @@ function hasFort(pi){ for(let t=0;t<N;t++) if(G.owner[t]===pi&&G.bld[t].fort) re
 const BLD_LIM={mine:3,barracks:3};
 function bldCount(pi,k){ let n=0; for(let t=0;t<N;t++) if(G.owner[t]===pi&&G.bld[t]&&G.bld[t][k]) n++; return n; }
 function hasBuildings(t){ const b=G.bld[t]; return !!(b.mine||b.barracks||b.fort); }
-function income(pi){ let c=0; for(let t=0;t<N;t++) if(G.owner[t]===pi){ if(G.bld[t].mine) c++; if(CASTLE.has(t)) c++; if(G.bld[t].fort) c++; } if(G.arken[0]===pi) c++; return c; }
+function income(pi){ let c=0; for(let t=0;t<N;t++) if(G.owner[t]===pi){ if(G.bld[t].mine) c++; if(CASTLE.has(t)) c++; if(G.bld[t].fort) c++; } return c; } // первый на Аркенстоне больше не получает монету — вместо неё +1 указ
 function gate(pi,msg){ G.gate={pi,msg}; G.cur=pi; save(); }
 function strength(list,vsWalls){ return list.reduce((s,u)=>s+unitStr(u,vsWalls),0); }
 
@@ -962,7 +962,7 @@ function nextBuilder(){
   if(G.idx<list.length){ const pi=list[G.idx]; G.dec=G.dec||{}; G.dec[pi]=0; G.hist={}; return gate(pi,'Владычество: нанимайте войска и стройте постройки. Монет: '+P(pi).coins+', указов: '+decreeLimit(pi)+'.'); }
   startPlan();
 }
-function decreeLimit(pi){ return 5; }
+function decreeLimit(pi){ return 3+(alivePlayers()[0]===pi?1:0); } // 3 указа во владычество, первому на Аркенстоне +1
 function buildDone(pi){ if(simul()){ if(pi==null||!P(pi).alive) return; G.ready[pi]=true; G.hist[pi]=[]; log(`${P(pi).f} закончила владычество.`); if(alivePlayers().every(q=>G.ready[q])) startPlan(); return; }
   G.idx++; nextBuilder(); }
 function buyAt(t,what,pi){
@@ -1142,7 +1142,9 @@ function pickCard(i){
 }
 // --- свойства до подсчёта (в порядке трека Палантира) ---
 function addPrev(side,c,lbl){ const b=G.battle; if(!c) return; b.prev=b.prev||{a:[],d:[]}; b.prev[side].push({f:c.f,i:c.i,lbl}); }
-function startPre(){ const b=G.battle; applyPalantirConflicts(); b.stage='pre'; b.pending=['a','d'].sort((x,y)=>palRank(x)-palRank(y)); runPre(); }
+function startPre(){ const b=G.battle; applyPalantirConflicts(); b.stage='pre'; b.pending=['a','d'].sort((x,y)=>palRank(x)-palRank(y));
+  const od=G.orders[b.to]; if(b.defAsked==null&&od&&od.p===b.def&&ORD[od.k].t==='D'){ b.defAsked=true; return ask('d','defuse',`Задействовать в этом бою приказ «${ORD[od.k].label}» на «${D.names[b.to]}»? Если задействуете, после боя он будет снят; если нет — останется на месте.`); }
+  runPre(); }
 function ask(side,kind,msg,extra){ const b=G.battle; b.stage='choice'; b.ask=Object.assign({side,kind,msg},extra||{}); gate(bp(side),msg); }
 function runPre(){
   const b=G.battle;
@@ -1186,6 +1188,7 @@ function answer(v){
   b.ask=null; b.stage='pre';
   if(a.kind==='erestor'&&v!=null){ addPrev(s,b.card[s],'Заменён Эрестор'); const p=P(me); p.discard.push(b.card[s].i); p.hand=p.hand.filter(x=>x!==v); b.card[s]={f:p.f,i:v,own:me}; b.notes.push(`Эрестор заменён на ${cname(s)}.`); b.pending.unshift(s); }
   else if(a.kind==='undulus'&&v!=null){ addPrev(s,b.card[s],'Сброшен Ундулус'); const p=P(me); p.discard=p.discard.filter(x=>x!==v); p.discard.push(b.card[s].i); b.card[s]={f:p.f,i:v,own:me}; b.notes.push(`Ундулус: из сброса сыграна карта ${cname(s)}.`); b.pending.unshift(s); }
+  else if(a.kind==='defuse'){ b.defOff=!v; b.notes.push(v?`${fname('d')} задействует приказ защиты.`:`${fname('d')} не задействует приказ защиты — он сохранится.`); }
   else if(a.kind==='thranduil'&&v!=null){ G.orders[b.to]={p:me,k:v}; b.notes.push(`Трандуил меняет приказ на «${ORD[v].label}».`); }
   else if(a.kind==='malbeth'&&v!=null){ G.orders[v]=null; delete b.sup[v]; b.notes.push(`Мальбет снимает приказ в «${D.names[v]}».`); }
   else if(a.kind==='grobok'&&v!=null){ b.to=v; for(const n of Object.keys(b.sup)) if(!ADJ[v].has(+n)) delete b.sup[n]; b.notes.push(`Гробок перенаправляет атаку на «${D.names[v]}».`); }
@@ -1231,7 +1234,7 @@ function calcCore(){
     const hfx=[];
     if(supCount[s]>0&&inHand(me,'Гэндальф')){ units+=1; hfx.push('Гэндальф (на руке): +1 к силе войск за поддержку'); }
     if(en('Поландо')) units=Math.max(0,units-(b.coinsUsed[o]||0));
-    const ordK = s==='a' ? b.ok : (G.orders[b.to]&&G.orders[b.to].p===b.def&&ORD[G.orders[b.to].k].t==='D' ? G.orders[b.to].k : null);
+    const ordK = s==='a' ? b.ok : (!b.defOff&&G.orders[b.to]&&G.orders[b.to].p===b.def&&ORD[G.orders[b.to].k].t==='D' ? G.orders[b.to].k : null);
     let order = ordK?ORD[ordK].b:0; if(en('Галион')) order=0; if(on('Имрахиль')||on('Азог')) order*=2;
     let support=0; for(const [n,side] of Object.entries(b.sup)){ if(side!==s) continue; const od=G.orders[n]; if(!od) continue; let v=0; G.units[n].forEach(u=>v+=unitVal(u,false,s==='a'&&walls)); let ob=ORD[od.k].b; if(on('Азог')) ob*=2; if(en('Галион')) ob=0; support+=v+ob; }
     for(const [n,side] of Object.entries(b.xsup||{})){ if(side!==s) continue; let v=0; G.units[n].forEach(u=>v+=unitVal(u,false,s==='a'&&walls)); const od=G.orders[n]; let ob=(od&&ORD[od.k].t==='S')?ORD[od.k].b:0; if(on('Азог')) ob*=2; if(en('Галион')) ob=0; support+=v+ob; }
@@ -1335,6 +1338,10 @@ function resolve2(){
     if(active('d','Келеборн')&&!galProt('a')&&surv.length){ const f2=far2(b.to,b.att,-1).filter(t=>t!==b.from); if(f2.length){ R.notes=[`${fD} отбивает атаку на «${D.names[b.to]}» (${R.ta}:${R.td}). ${fA}: потери ${R.killed}. Келеборн отбрасывает противника на две территории дальше.`]; b.surv=surv; b.stage='retreat'; b.ask={side:'a',kind:'retreat',opts:f2,scatter:active('a','Гришнак')}; if(!G.units[b.from].length) leaveOrigin(b.from,b.att); return gate(b.att,'Келеборн отбрасывает ваши войска. Куда отступают выжившие?'); } }
     const back=G.units[b.from].concat(surv); const fit=back.slice(0,CAP); G.units[b.from]=fit; if(fit.length) G.owner[b.from]=b.att; else leaveOrigin(b.from,b.att);
     R.notes=[`${fD} отбивает атаку на «${D.names[b.to]}» (${R.ta}:${R.td}). ${fA}: потери ${R.killed}, войска вернулись в «${D.names[b.from]}».`];
+    if(active('a','Келеборн')&&!galProt('d')){ const ds=G.units[b.to].filter(u=>u!=='о'); const dests=retreatOptions(b.to,b.def,b.from); G.units[b.to]=[]; leaveOrigin(b.to,b.def); G.orders[b.to]=null;
+      R.notes.push(`Келеборн: ${fD} тоже отступает, «${D.names[b.to]}» остаётся пустой.`);
+      if(ds.length&&dests.length){ b.surv=ds; b.stage='retreat'; b.ask={side:'d',kind:'retreat',opts:dests,scatter:active('d','Гришнак')}; return gate(b.def,`Келеборн: ваши войска должны отступить из «${D.names[b.to]}». Куда?`); }
+      if(ds.length) R.notes.push('Отступать некуда — войска погибли.'); }
   }
   resolve3();
 }
@@ -1359,6 +1366,7 @@ function resolve3(){
   else { discardCard('a',b.card.a,W==='a'); discardCard('d',b.card.d,W==='d'); }
   for(const pi of [b.att,b.def]) refillHand(P(pi));
   for(const [n,side] of Object.entries(b.sup)){ if(active(side,'Глоин')) continue; G.orders[n]=null; }
+  { const od=G.orders[b.to]; if(!R.attWins&&!b.defOff&&od&&od.p===b.def&&ORD[od.k].t==='D'&&!active('d','Углук')){ G.orders[b.to]=null; notes.push('Приказ защиты использован и снят.'); } }
   if(active('a','Углук')){ if(R.attWins&&G.owner[b.to]===b.att&&G.units[b.to].length){ G.orders[b.to]={p:b.att,k:b.ok}; notes.push(`Углук: приказ переходит в «${D.names[b.to]}».`); } else if(!R.attWins&&G.units[b.from].length&&G.owner[b.from]===b.att){ G.orders[b.from]={p:b.att,k:b.ok}; notes.push('Углук: приказ остаётся.'); } }
   if(b.ring) G.ringUsed=true;
   log(notes.join(' '));
@@ -1637,6 +1645,7 @@ function botAnswer(pi){
   if(a.kind==='erestor'){ const opp=oc?[{j:oc.i,w:1}]:oppWeights(s,pi); const curU=pairU(s,b.card[s],oc,pi); let best=null,bu=curU+0.2;
     for(const k of p.hand){ const u=pairU(s,{f,i:k,own:me},oc,pi)-spendCost(pi,f,k); if(u>bu){ bu=u; best=k; } } return answer(best); }
   if(a.kind==='undulus'){ let best=null,bu=pairU(s,b.card[s],oc,pi)+0.1; for(const k of p.discard){ const u=pairU(s,{f,i:k,own:me},oc,pi); if(u>bu){ bu=u; best=k; } } return answer(best); }
+  if(a.kind==='defuse') return answer(true);
   if(a.kind==='thranduil'){ const used=usedOrders(me); const cur=G.orders[b.to]; const cb=cur&&cur.p===me&&ORD[cur.k].t==='D'?ORD[cur.k].b:-1; const k=['D2','D1'].find(x=>!used.has(x)&&ORD[x].b>cb); return answer(k||null); }
   if(a.kind==='malbeth'){ let best=null,bd=-1e9; for(const t of a.opts){ const sv=G.orders[t], ss=b.sup[t]; G.orders[t]=null; delete b.sup[t]; const m=curMargin(s).d; G.orders[t]=sv; if(ss) b.sup[t]=ss; if(m>bd){ bd=m; best=t; } } return answer(best); }
   if(a.kind==='grobok'){ const base0=curMargin(s).d; let best=null,bd=base0+1; const sto=b.to, ssup={...b.sup};
@@ -2279,6 +2288,7 @@ function battlePanel(ro,noHead){
     if(a.kind==='erestor') h+=`<div class="cards">`+byStr(p.f,p.hand).map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+btn('Оставить Эрестора','answer(null);render()');
     if(a.kind==='undulus') h+=`<div class="cards">`+byStr(p.f,p.discard).map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+skip;
     if(a.kind==='balin') h+=`<div class="cards">`+byStr(p.f,p.discard).map(i=>cardHtml(H[i],`answer(${i});render()`)).join('')+`</div>`+skip;
+    if(a.kind==='defuse'){ const od=G.orders[b.to]; h+=`<div class="ob otoks" style="justify-content:center">`+(od?otok(od.k,"answer(true);render()",false,'on'):'')+`</div><div class="ob" style="justify-content:center">`+btn('Задействовать',"answer(true);render()",false,'main')+btn('Сохранить приказ',"answer(false);render()")+`</div>`; }
     if(a.kind==='thranduil'){ const used=usedOrders(pi); h+=`<div class="ob otoks">`+Object.keys(ORD).filter(k=>!used.has(k)).map(k=>otok(k,`answer('${k}');render()`)).join('')+skip+`</div>`; }
     if(a.kind==='malbeth'||a.kind==='grobok') h+=`<div class="ob">`+a.opts.map(t=>btn(esc(D.names[t])+(a.kind==='malbeth'?' · '+ORD[G.orders[t].k].label:''),`answer(${t});render()`)).join('')+skip+`</div>`;
     if(a.kind==='bilbo') h+=trackPickHtml(bp(a.side),'answer');
@@ -2423,9 +2433,9 @@ const RULES=`<ol class="rules">
 <li><b>Цель.</b> Уничтожить всех противников. Число раундов не ограничено.</li>
 <li><b>Старт.</b> У каждой фракции одна родовая земля, на ней 1 пехота, и 3 монеты.</li>
 <li><b>Раунд.</b> Замыслы (тайные приказы) → Палантир → Приказы (атаки) → Владычество (доход, найм, стройка). Ходят в порядке трека Аркенстона, каждый выполняет все свои атаки.</li>
-<li><b>Доход.</b> +1 за рудник, +1 за замок, +1 за крепость, +1 первому на Аркенстоне. Первый раунд начинается сразу с фазы замыслов, без покупок: доход и найм появятся только в конце первого раунда.</li>
+<li><b>Доход.</b> +1 за рудник, +1 за замок, +1 за крепость. Первый раунд начинается сразу с фазы замыслов, без покупок: доход и найм появятся только в конце первого раунда.</li>
 <li><b>Войска.</b> Пехота 1 (лимит 7), кавалерия 2 (5), стражи 3 (1), осадное орудие 4 против замка или крепости, иначе 0 (3). Не больше 3 отрядов на территории.</li>
-<li><b>Указы.</b> Во владычество каждый делает до 5 действий: найм, улучшение, стройка, роспуск отряда (бесплатно), разрушение крепости.</li>
+<li><b>Указы.</b> Во владычество каждый делает до 3 действий (первый на треке Аркенстона — до 4): найм, улучшение, стройка, роспуск отряда (бесплатно), разрушение крепости.</li>
 <li><b>Найм и улучшение</b> — только в замке, крепости или где есть казарма: пехота 1, осадное 1, пехота → кавалерия 1, кавалерия → стражи 1.</li>
 <li><b>Постройки.</b> Рудник 1, казарма 1 — не там, где замок или крепость. Крепость 3, одна на фракцию, не на замке. Замок и крепость: +3 к обороне, заменяют рудник и казарму.</li>
 <li><b>Ход.</b> Войска идут только в соседнюю территорию и только на один шаг за раунд: отряд, который уже пришёл в этом раунде, дальше не идёт. Приказ закреплён за территорией, а не за войсками: отряды, которые отступили или были перенесены свойством героя, до конца раунда не ходят.</li>
