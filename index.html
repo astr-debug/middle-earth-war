@@ -666,7 +666,7 @@ body.L2 #pickb{left:calc(var(--ll) + (100vw - var(--ll) - var(--lr))/2)!importan
 .l2 h5{margin:0 0 4px;font:700 11px/1.2 Cinzel,Georgia,serif;letter-spacing:.06em;text-transform:uppercase;color:#d9b800}
 .l2p{background:rgba(20,15,9,.82);border:1px solid #8a6d2d;border-radius:8px;padding:5px 7px;overflow:hidden}
 .l2n{color:#8f805f;font-size:12px}
-#l2top{left:4px;right:4px;top:4px;height:calc(var(--lt) - 8px);display:flex;gap:5px}
+#l2top{left:4px;right:var(--lr);padding-right:4px;top:4px;height:calc(var(--lt) - 8px);display:flex;gap:5px}
 #l2top .l2p{display:flex;flex-direction:column;min-width:0}
 #l2top .hand,#l2top .ev{flex:0 0 auto}#l2top .dis{flex:1 1 0}
 .l2row{flex:1;display:flex;gap:5px;min-height:0;align-items:stretch}
@@ -689,7 +689,7 @@ body.L2 #pickb{left:calc(var(--ll) + (100vw - var(--ll) - var(--lr))/2)!importan
 #l2zoom{left:50%;top:2vh;transform:translateX(-50%);height:96vh;z-index:30!important;box-shadow:0 0 0 100vmax rgba(0,0,0,.65),0 6px 24px #000!important;aspect-ratio:525/749;border:2px solid #d9b800;border-radius:10px;background:#1b140c;padding:6px;z-index:9;box-shadow:0 6px 24px #000}
 #l2zoom img{width:100%;height:100%;object-fit:contain}
 #l2zoom .x{position:absolute;right:-10px;top:-12px;width:26px;height:26px;border-radius:50%;background:#5a1c16;border:1px solid #d9b800;color:#fff;text-align:center;line-height:24px;cursor:pointer;font-size:18px}
-#l2right{right:4px;width:calc(var(--lr) - 8px);top:var(--lt);bottom:var(--lb);display:flex;flex-direction:column;gap:5px}
+#l2right{right:4px;width:calc(var(--lr) - 8px);top:4px;bottom:var(--lb);display:flex;flex-direction:column;gap:5px}
 #l2right .crs img{width:24px;height:24px;margin:1px}#l2right .crs img.gone{filter:grayscale(1);opacity:.45}#l2right .crs img.cur{filter:drop-shadow(0 0 5px #ffd56e)}
 #l2right .btns{display:flex;gap:5px;margin-top:4px}
 .l2b{flex:1;height:34px;border-radius:7px;border:1px solid #8a6d2d;font:700 14px Georgia,serif;color:#fff;cursor:pointer}
@@ -738,11 +738,12 @@ body.L2 #pw{background:rgba(0,0,0,.55)}
 body.L2 #alrt.ovr{inset:0!important;left:0!important;right:0!important;top:0!important;bottom:0!important;border:0!important;border-radius:0!important;background:rgba(0,0,0,.55)!important;justify-content:center!important;align-items:center!important;padding:0!important}
 body.L2 #alrt.ovr .ab{width:min(460px,90vw)!important;flex-direction:column;text-align:center;padding:18px 22px!important;gap:10px;border:1px solid #8a6d2d!important;border-radius:10px;background:linear-gradient(rgba(20,15,9,.97),rgba(20,15,9,.97)),url(ui/parch_tex.jpg) center/cover;box-shadow:0 10px 40px #000}
 body.L2 #alrt.ovr .af{justify-content:center}
-body.L2 #panel .otok.rm b{width:3.2em!important;height:3.2em!important;font-size:1.3em!important}
+body.L2 #panel .otok.rm b{width:2.46em!important;height:2.46em!important;font-size:1.3em!important;box-sizing:border-box}
 body.L2 #panel .sn{width:1.45em!important;height:1.45em!important;line-height:1.45em!important;font-size:.8em!important}
 body.L2 #panel .otok{flex-direction:column}
 #l2tm{margin-left:6px;font:700 15px Georgia,serif;color:#ffe7a3}#l2tm:empty{display:none}#l2tm.low{color:#ff6b5a}
 .tmset{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;color:#ecdcb6;margin:0}.tmset select{flex:1;background:#1b140c;color:#ecdcb6;border:1px solid #8a6d2d;border-radius:6px;padding:6px;font:14px Georgia,serif}
+.mmodes{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0}.mmodes button{padding:4px 10px}
 </style><link rel="preload" as="image" href="map_lo.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -2545,6 +2546,7 @@ function renderMsel(){ let el=document.getElementById('mselp'), ban=document.get
   const S=mselState(), on=N-MSEL.off.size;
   el.innerHTML=`<h3>Карта партии</h3><div class="cnt">${on} из ${N} территорий</div>
    <div>Светлые — участвуют, тёмные — их нет в этой партии: туда нельзя ходить, и они не дают дохода.${S.homes.length?' Столицы выбранных фракций выключить нельзя.':''}</div>
+   <div class="mmodes"><b>Режимы:</b> ${MAP_MODES.map((m,i)=>`<button onclick="mselMode(${i})">${esc(m.name)} (${m.t.length})</button>`).join('')}</div>
    <div class="ob"><button onclick="mselAll()">Вся карта</button><button onclick="mselAround(0)">Вокруг фракций</button><button onclick="mselNone()">Очистить</button></div>
    <div>Вокруг фракций: <button onclick="mselAround(-1)">−</button> <b>${MSEL.steps}</b> ${MSEL.steps===1?'шаг':MSEL.steps<5?'шага':'шагов'} <button onclick="mselAround(1)">+</button></div>
    ${S.homes.length<2?'<div class="warn">Фракции ещё не выбраны: столицы не защищены. Можно выбрать территории сейчас — фракции с выключенной столицей потом не появятся в списке.</div>':''}
@@ -2771,7 +2773,7 @@ function l2Send(){ const i=document.getElementById('l2in'); const tx=(i.value||'
 function fitL2Panel(){ const p=document.getElementById('panel'); if(!p) return; const kids=[...p.children];
   if(!document.body.classList.contains('L2')){ p.style.removeProperty('--pf'); kids.forEach(c=>c.style.zoom=''); return; }
   p.style.setProperty('--pf','14px'); kids.forEach(c=>c.style.zoom='');
-  let k=1; while(p.scrollHeight>p.clientHeight+1&&k>0.45){ k-=0.04; kids.forEach(c=>c.style.zoom=k.toFixed(2)); } }
+  let k=1.7; kids.forEach(c=>c.style.zoom=k.toFixed(2)); while(p.scrollHeight>p.clientHeight+1&&k>0.45){ k-=0.04; kids.forEach(c=>c.style.zoom=k.toFixed(2)); } }
 (function(){ const _r2=renderL2; renderL2=function(){ _r2.apply(this,arguments); try{ fitL2Panel(); }catch(e){} }; })();
 
 function copyLog(b){ if(!G) return; const tx=G.log.join('\n'); const ok=()=>{ if(b){ b.textContent='Скопировано ✓'; setTimeout(()=>{ b.textContent='Скопировать'; },1500); } };
@@ -2800,5 +2802,15 @@ function tmTick(){ try{
   }catch(e){ console.error(e); } }
 setInterval(tmTick,1000);
 function setTurnSec(v){ if(!G) return; G.turnSec=+v; G.tkey=null; G.tdl=null; render(); renderHud(); }
+
+// ===== Режимы — наборы территорий от владельца (20.12) =====
+const MAP_MODES=[
+ {name:"Классика",t:["Андраст", "Анфалас", "Анориэн", "Белфалас", "Чёрные врата", "Каир-Андрос", "Дагорлад", "Мёртвые топи", "Друаданский лес", "Дунланд", "Халифириэн", "Истемнет", "Восточный Рохан", "Эдорас", "Эмин Муйл", "Энедвайт", "Фангорн", "Врата Рохана", "Истфолд", "Хельмова Падь", "Изенгард", "Дол Амрот", "Минас Моргул", "Минас Тирит", "Устье Энтавы", "Северный Итилиэн", "Нурн", "Бурые равнины", "Осгилиат", "Южный Итилиэн", "Тарбад", "Волд", "Броды Изена", "Горгород", "Вестфолд", "Ородруин"]},
+ {name:"Юг",t:["Андраст", "Анфалас", "Анориэн", "Белфалас", "Чёрные врата", "Каир-Андрос", "Мёртвые топи", "Димрильская долина", "Друаданский лес", "Дунланд", "Халифириэн", "Истемнет", "Восточный Рохан", "Эдорас", "Эмин Муйл", "Энедвайт", "Эрегион", "Фангорн", "Врата Рохана", "Истфолд", "Хельмова Падь", "Изенгард", "Кханд", "Дол Амрот", "Минас Моргул", "Минас Тирит", "Карадрес", "Устье Энтавы", "Харад", "Северный Итилиэн", "Нурн", "Бурые равнины", "Осгилиат", "Ривенделл", "Южный Итилиэн", "Тарбад", "Троллистые леса", "Волд", "Броды Изена", "Горгород", "Умбар", "Харандар", "Вестфолд", "Ородруин"]},
+ {name:"Северо-запад",t:["Ангмар", "Курганы", "Кардолан", "Карн Дум", "Эрегион", "Лострианд", "Линдон", "Серые Гавани", "Харлиндон", "Северное нагорье", "Рудаур", "Ривенделл", "Троллистые леса", "Заверть", "Ветреные холмы", "Бри", "Старый лес", "Шир", "Фородвайт", "Эттенмурс", "Форност", "Холмы Ивендим", "Озеро Ивендим", "Форлиндон", "Синие горы", "Предгорье", "Башенные холмы"]},
+ {name:"Север",t:["Ангмар", "Курганы", "Кардолан", "Карн Дум", "Каррок", "Дол Гулдур", "Эрегион", "Лострианд", "Линдон", "Фрамсбург", "Ирисная низина", "Серые Гавани", "Серые горы", "Высокий перевал", "Карадрес", "Гундабад", "Северное нагорье", "Броды Андуина", "Рудаур", "Ривенделл", "Троллистые леса", "Заверть", "Ветреные холмы", "Бри", "Шир", "Фородвайт", "Эттенмурс", "Форност", "Холмы Ивендим", "Озеро Ивендим", "Форлиндон", "Башенные холмы"]},
+ {name:"Восток",t:["Карнен (Красная)", "Каррок", "Димрильская долина", "Дол Гулдур", "Дорвинион", "Восточная излучина", "Эребор", "Эрегион", "Поле Келебранта", "Фрамсбург", "Ирисная низина", "Серые горы", "Эльфийская тропа", "Высокий перевал", "Железные холмы", "Лотлориэн", "Карадрес", "Гундабад", "Зеленолесье", "Броды Андуина", "Орокарни", "Рудаур", "Ривенделл", "Троллистые леса", "Заверть", "Ветреные холмы", "Чертоги Трандуила", "Чернолесье", "Деил", "Эсгарот", "Эттенмурс", "Долина огнедышащих ящеров", "Иссохшая пустошь", "Северное подгорье", "Иссохшие равнины", "Холмогорье", "Восточные пустоши", "Долины Келдуина", "Лихолесье"]}
+];
+function mselMode(i){ const m=MAP_MODES[i]; if(!m) return; const on=new Set(m.t.map(n=>D.names.indexOf(n)).filter(t=>t>=0)); const S=mselState(); MSEL.off=new Set([...Array(N).keys()].filter(t=>!on.has(t)&&!S.lock.has(t))); MSEL.mode=i; render(); }
 </script>
 </body></html>
