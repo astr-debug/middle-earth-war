@@ -745,6 +745,7 @@ body.L2 #panel .otok{flex-direction:column}
 .tmset{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;color:#ecdcb6;margin:0}.tmset select{flex:1;background:#1b140c;color:#ecdcb6;border:1px solid #8a6d2d;border-radius:6px;padding:6px;font:14px Georgia,serif}
 .mmodes{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0}.mmodes button{padding:4px 10px}
 .crs .ally{position:relative;display:inline-block}.crs .ally i{position:absolute;right:-4px;bottom:-4px;background:#3a2c18;border:1px solid #c99a4a;border-radius:8px;font:700 11px Georgia,serif;font-style:normal;color:#ffd77a;padding:0 4px;line-height:15px}
+.musset{display:flex;align-items:center;gap:8px}.musset button{padding:2px 8px!important;font-size:18px!important}.musset input{flex:1;accent-color:#e8c36a}
 </style><link rel="preload" as="image" href="map_lo.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -2321,7 +2322,7 @@ function psBody(){
   if(psTab==='players') return myHandHtml()+'<h4 class="hh">Все игроки</h4>'+playersBox();
   if(psTab==='tracks'){ const cols=[['Аркенстон',G.arken],['Палантир',G.palantir],['Кольцо',G.ring]]; const rows=Math.max(...cols.map(c=>c[1].length));
     let h='<table class="tt"><tr><th></th>'+cols.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr>'; for(let r=0;r<rows;r++) h+=`<tr class="${r===0?'top':''}"><td class="n">${r+1}</td>`+cols.map(c=>{ const pi=c[1][r]; return pi==null?'<td></td>':`<td class="${P(pi).alive?'':'gone'}">${crest(pi)}${esc(P(pi).f)}</td>`; }).join('')+'</tr>'; return h+'</table>'; }
-  if(psTab==='set') return `<div class="setv">${btn('Правила',"psTab='rules';renderHud()")}${btn('Игроки',"psTab='players';renderHud()")}${btn('Журнал',"psTab='log';renderHud()")}${G&&(!NET.on||NET.host)?`<label class="tmset">Время на ход: <select onchange="setTurnSec(this.value)">${TURN_OPTS.map(([v,l])=>`<option value="${v}"${v===turnSec()?' selected':''}>${l}</option>`).join('')}</select></label>`:(G?`<p class="tmset">Время на ход: ${(TURN_OPTS.find(o=>o[0]===turnSec())||[0,turnSec()+' сек'])[1]} (меняет хозяин комнаты)</p>`:'')}${btn('Сохранить партию в файл','saveFile()')}${btn('Сдаться','askSurrender()')}${btn('Новая игра',"uiAsk(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.',resetGame)")}</div>`;
+  if(psTab==='set') return `<div class="setv">${musHtml()}${btn('Правила',"psTab='rules';renderHud()")}${btn('Игроки',"psTab='players';renderHud()")}${btn('Журнал',"psTab='log';renderHud()")}${G&&(!NET.on||NET.host)?`<label class="tmset">Время на ход: <select onchange="setTurnSec(this.value)">${TURN_OPTS.map(([v,l])=>`<option value="${v}"${v===turnSec()?' selected':''}>${l}</option>`).join('')}</select></label>`:(G?`<p class="tmset">Время на ход: ${(TURN_OPTS.find(o=>o[0]===turnSec())||[0,turnSec()+' сек'])[1]} (меняет хозяин комнаты)</p>`:'')}${btn('Сохранить партию в файл','saveFile()')}${btn('Сдаться','askSurrender()')}${btn('Новая игра',"uiAsk(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.',resetGame)")}</div>`;
   if(psTab==='log') return `<div class="log">${G.log.slice().reverse().map(esc).join('<br>')}</div>`;
   if(psTab==='rules') return `<p style="text-align:center">${btn('Как играть — коротко',"psTab=null;window._tut=true;renderHud();renderTut()",false,'main')} ${G?btn('Сохранить партию в файл','saveFile()'):''}</p><p style="text-align:center"><label class="ck"><input type="checkbox" ${document.body.classList.contains('lowfx')?'checked':''} onchange="lowFx(this.checked)">Без эффектов (туман, искры, анимации) — для слабых компьютеров</label><br><label class="ck"><input type="checkbox" ${(()=>{try{return localStorage.getItem('ring_tuton')==='1'}catch(e){return false}})()?'checked':''} onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){};if(this.checked){psTab=null;window._tut=true;renderHud();renderTut()}">Обучение для новичков (подсказки в начале игры)</label>${G&&G.solo?`<br><label class="ck"><input type="checkbox" ${skipBotBattles()?'':'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){};render()">Показывать бои между ботами</label>`:''}</p>`+RULES;
   return ''; }
@@ -2834,5 +2835,18 @@ function mselFixFactions(){ const ok=f=>f&&f!=='?'&&!MSEL.off.has(homeT(f));
     if(BS.me.f&&BS.me.f!=='?'&&!ok(BS.me.f)) BS.me.f=free.shift()||'?';
     BS.bots.forEach(b=>{ if(b.f!=='?'&&!ok(b.f)) b.f='?'; }); try{ bsSave(); }catch(e){} }
   if(MSEL.ctx==='hot'){ panel.querySelectorAll('.fs input:checked').forEach(i=>{ if(!ok(i.value)) i.checked=false; }); } }
+
+// ===== музыка: файлы из папки music/, громкость и «без звука» в настройках =====
+const MUSIC=[]; // сюда добавляются имена файлов, например 'music/track1.mp3'
+const MUS={a:null,i:0,vol:(()=>{ const v=parseFloat(localStorage.getItem('ring_vol')); return isNaN(v)?0.4:v; })(),mute:localStorage.getItem('ring_mute')==='1',started:false};
+function musApply(){ if(MUS.a){ MUS.a.volume=MUS.vol; MUS.a.muted=MUS.mute; } try{ localStorage.setItem('ring_vol',MUS.vol); localStorage.setItem('ring_mute',MUS.mute?'1':'0'); }catch(e){} }
+function musNext(){ if(!MUSIC.length) return; if(!MUS.a){ MUS.a=new Audio(); MUS.a.addEventListener('ended',()=>{ MUS.i=(MUS.i+1)%MUSIC.length; musNext(); }); }
+  MUS.a.src=MUSIC[MUS.i]; musApply(); MUS.a.play().catch(()=>{ MUS.started=false; }); }
+function musStart(){ if(MUS.started||!MUSIC.length) return; MUS.started=true; MUS.i=Math.floor(Math.random()*MUSIC.length); musNext(); }
+document.addEventListener('pointerdown',musStart,{capture:true});
+function musVol(v){ MUS.vol=Math.max(0,Math.min(1,+v)); if(MUS.vol>0&&MUS.mute) MUS.mute=false; musApply(); }
+function musMute(){ MUS.mute=!MUS.mute; musApply(); musStart(); renderHud(); }
+function musHtml(){ if(!MUSIC.length) return `<label class="tmset">Музыка: <small>пока не добавлена</small></label>`;
+  return `<label class="tmset musset">Музыка: <button onclick="event.preventDefault();musMute()" title="${MUS.mute?'Включить звук':'Без звука'}">${MUS.mute?'🔇':'🔊'}</button><input type="range" min="0" max="1" step="0.05" value="${MUS.mute?0:MUS.vol}" oninput="musVol(this.value)"></label>`; }
 </script>
 </body></html>
