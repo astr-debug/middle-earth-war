@@ -2118,12 +2118,12 @@ function evDone(q){ normalizeOwners();
   if(q.kind==='debt'){ q.n--; if(q.n>0&&evStepValid(q)) return save(); }
   G.evq.shift(); evNext(); }
 function evArrange(order){ const q=G.evq&&G.evq[0]; if(!q||q.kind!=='arrange') return; const a=G[q.k], n=aliveN(), me=q.pi;
-  const pos=a.indexOf(me); const rest=order.filter(x=>x!==me&&a.slice(0,n).includes(x));
-  if(rest.length!==n-1) return; const na=[]; let r=0; for(let i=0;i<n;i++) na.push(i===pos?me:rest[r++]); for(let i=0;i<n;i++) a[i]=na[i];
+  const na=order.filter((x,i)=>a.slice(0,n).includes(x)&&order.indexOf(x)===i);
+  if(na.length!==n) return; for(let i=0;i<n;i++) a[i]=na[i];
   log(`${P(me).f} расставляет трек ${TRK_NM[q.k]}: ${na.map(x=>P(x).f).join(', ')}.`); G.evq.shift(); evNext(); }
 // время вышло / игрок не на связи: потери выполняются сами, бонусы пропускаются
 function evAuto(isBot){ const q=G.evq&&G.evq[0]; if(!q) return;
-  if(q.kind==='arrange'){ const a=G[q.k], n=aliveN(); const rest=a.slice(0,n).filter(x=>x!==q.pi); if(isBot) rest.sort((x,y)=>(allied(q.pi,y)?1:0)-(allied(q.pi,x)?1:0)); return evArrange(rest); }
+  if(q.kind==='arrange'){ const a=G[q.k], n=aliveN(); const all=a.slice(0,n); if(isBot) all.sort((x,y)=>(allied(q.pi,y)?1:0)-(allied(q.pi,x)?1:0)); return evArrange(all); }
   const T=evTargets(q);
   if(q.kind==='ret1'){ if(isBot){ const p=P(q.pi), H=HEROES[p.f]; const best=p.discard.slice().sort((x,y)=>H[y][1]-H[x][1])[0]; return evPick(best); } return evPick(null); }
   if(!isBot&&(q.kind==='add'||q.kind==='bplus')){ G.evq.shift(); return evNext(); }
@@ -3026,8 +3026,8 @@ function evCanAct(q){ if(!q) return false; if(G.solo) return q.pi===G.solo.human
 function evShow(){ const e=G.event?EVMAP[G.event]:null, r=G.relic!=null?RELICS[G.relic]:null; msg=(r?'Реликвия: '+r.txt+'\n':'')+(e?'Событие: '+e.txt+' (действует весь раунд, до следующего события)':''); renderAlert(); }
 function evPanelHtml(){ const q=G.evq[0], p=P(q.pi), e=EVMAP[G.event]; let h=`<h3>Событие</h3><p><b>${esc(e.txt)}</b></p><h4>${esc(EVQ_MSG[q.kind](q))}</h4>`;
   if(q.kind==='arrange'){ const a=G[q.k], n=aliveN(); EVAR=EVAR&&EVAR.k===q.k?EVAR:{k:q.k,list:[]};
-    const others=a.slice(0,n).filter(x=>x!==q.pi&&!EVAR.list.includes(x));
-    h+=`<p>Нажимайте фракции по порядку сверху вниз. Ваше место (${a.indexOf(q.pi)+1}-е) не меняется.</p><p>Порядок: ${EVAR.list.map(x=>crest(x)+esc(P(x).f)).join(' → ')||'—'}</p><div class="ob">`+others.map(x=>btn(esc(P(x).f),`EVAR.list.push(${x});render()`)).join('')+`</div>`;
+    const others=a.slice(0,n).filter(x=>!EVAR.list.includes(x));
+    h+=`<p>Нажимайте фракции по порядку сверху вниз, свою тоже.</p><p>Порядок: ${EVAR.list.map(x=>crest(x)+esc(P(x).f)).join(' → ')||'—'}</p><div class="ob">`+others.map(x=>btn(esc(P(x).f),`EVAR.list.push(${x});render()`)).join('')+`</div>`;
     if(!others.length){ ET={label:'Готово',js:'evArrange(EVAR.list);EVAR=null;render()'}; ET_READY=true; }
     h+=`<div class="ob">`+btn('Сначала','EVAR.list=[];render()')+`</div>`; return h; }
   if(q.kind==='ret1'){ const H=HEROES[p.f]; cardFac=p.f; h+=`<div class="cards">`+byStr(p.f,p.discard).map(i=>cardHtml(H[i],`evPick(${i});render()`)).join('')+`</div>`; ET={label:'Не возвращать',js:'evPick(null);render()'}; return h; }
