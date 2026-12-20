@@ -754,10 +754,42 @@ body.L2 #panel .otok{flex-direction:column}
 .evx.rel{background-image:url(ui/relic_face.webp);aspect-ratio:480/720}.evx.evt{background-image:url(ui/event_face.webp);aspect-ratio:480/680}
 .l2c.evx{width:auto;height:calc(var(--lt) - 40px)}
 .evbig.evx{height:96%;max-width:95%}
-.evx b{position:absolute;left:15%;right:15%;text-align:center;color:#f3d27a;font:700 7.5cqw Georgia,serif;text-shadow:0 1px 2px #000;white-space:nowrap}
-.evx.rel b{top:14.3%}.evx.evt b{top:14.6%}
-.evx p{position:absolute;left:14%;right:14%;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#3a2410;font:600 6.8cqw/1.25 Georgia,serif}
+.evx b{position:absolute;left:12%;right:12%;transform:translateY(-50%);text-align:center;color:#D9B800;font:400 10cqw/1 Tk,Georgia,serif;text-shadow:0 1px 2px #000;white-space:nowrap}
+.evx.rel b{top:15.6%}.evx.evt b{top:16.4%}
+.evx p{position:absolute;left:14%;right:14%;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#D9B800;font:400 7.4cqw/1.22 Tk,Georgia,serif;text-shadow:0 0 2px #000,0 1px 2px #000,0 0 6px rgba(0,0,0,.7)}
 .evx.rel p{top:25%;bottom:12%}.evx.evt p{top:25%;bottom:16%}
+#rotov{position:fixed;inset:0;z-index:100001;background:#0d0a07;display:none;align-items:center;justify-content:center;text-align:center;color:#f1e4c4;font-family:Georgia,serif;padding:20px}#rotov b{color:#e8c36a;font-size:20px}
+.l2chb{display:none}
+body.L2.PH{--lt:50px;--ll:86px;--lr:clamp(250px,34vw,330px);--lb:28px}
+body.L2.PH #l2top .l2p h5{display:none}
+body.L2.PH #l2top .l2c,body.L2.PH #l2top .l2c.evx{height:calc(var(--lt) - 14px)}
+body.L2.PH #l2top .l2p{padding:3px!important}
+body.L2.PH #mapw{bottom:var(--lb)!important}
+body.L2.PH #l2bot{top:auto;bottom:2px;height:24px;font-size:11px}
+body.L2.PH #l2bot *{font-size:11px!important;padding-top:1px!important;padding-bottom:1px!important}
+body.L2.PH #l2right{bottom:auto}
+body.L2.PH #l2right .ter,body.L2.PH #l2right .res{display:none!important}
+body.L2.PH #l2right .l2p.pl{height:84px;box-sizing:border-box;padding:3px 6px!important}
+body.L2.PH #l2right .l2p.pl h5{display:none}
+body.L2.PH #panel,body.L2.PH #alrt,body.L2.PH #pickm{left:calc(100vw - var(--lr) + 4px)!important;right:4px!important;top:94px!important;bottom:4px!important;padding:4px 8px!important}
+body.L2.PH #l2chat{display:none!important}
+body.L2.PH.chaton #l2chat{display:flex!important;top:94px;height:auto;bottom:4px;z-index:20;background:#1b140c;border-radius:8px}
+body.L2.PH .l2chb{display:block}
+body.L2.PH #l2left .l2set{font-size:12px!important;padding:4px!important}
+body.L2.PH #l2left .trk h5{display:none}
+body.L2.PH #l2left .trk img{width:20px!important;height:20px!important}
+body.L2.PH #l2cur{transform:translateX(calc(-50% + (var(--ll) - var(--lr))/2)) scale(.7);transform-origin:top center;top:calc(var(--lt) + 2px)}
+body.PH #battle>*,body.PH #pw>*,body.PH #gover>*,body.PH .gate>*{zoom:.62}
+body.L2.PH #l2zoom{height:94vh;top:3vh}
+body.PH #battle .bx{width:calc(98vw/.62)!important;max-height:calc(100vh/.62 - 10px)!important;height:auto!important}
+body.PH #battle .bxb{max-height:calc(100vh/.62 - 90px)!important}
+body.PH #battle .cards{display:flex!important;flex-wrap:nowrap!important;gap:8px!important;justify-content:center}
+body.PH #battle .cards .card{flex:0 1 190px!important;min-width:0!important;width:auto!important;height:auto!important}
+body.PH #battle .cards .card img{width:100%!important;height:auto!important}
+body.PH #battle .vs{height:auto!important}
+body.PH #pickm>*{zoom:.6}
+body.PH #pickm{overflow:hidden!important;flex-direction:column!important;align-items:flex-start!important}
+@font-face{font-family:Tk;src:url(ui/fonts/tolkien.ttf) format('truetype');font-display:swap}
 </style><link rel="preload" as="image" href="map_lo.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -2861,14 +2893,20 @@ const _hostRoom=hostRoom; hostRoom=function(r){ _hostRoom(r); if(!location.hash.
 
 // ===================== Новый экран для компьютера (схема владельца 19.12) =====================
 let L2Z=null, L2CHAT_TO=-1;
-function l2On(){ return innerWidth>=900||(innerWidth>=700&&innerWidth>innerHeight); }
+function l2On(){ return innerWidth>=900||(innerWidth>=560&&innerWidth>innerHeight); }
+function isPhonePortrait(){ return matchMedia('(pointer:coarse)').matches&&innerWidth<innerHeight&&innerWidth<700; }
+function rotCheck(){ let r=document.getElementById('rotov'); if(!r){ r=document.createElement('div'); r.id='rotov'; r.innerHTML='<div><div style="font-size:54px">⟳</div><b>Поверните телефон горизонтально</b><p>Игра на телефоне открывается только в горизонтальном положении</p></div>'; document.body.appendChild(r); }
+  r.style.display=isPhonePortrait()?'flex':'none';
+  try{ if(isPhonePortrait()&&screen.orientation&&screen.orientation.lock) screen.orientation.lock('landscape').catch(()=>{}); }catch(e){} }
+addEventListener('resize',rotCheck); addEventListener('orientationchange',()=>setTimeout(()=>{ rotCheck(); try{ render(); }catch(e){} },200)); setTimeout(rotCheck,0);
 function l2Box(id){ let e=document.getElementById(id); if(!e){ e=document.createElement('div'); e.id=id; e.className='l2'; document.body.appendChild(e); } return e; }
 function l2Me(){ return NET.on?myIndex():(G&&G.solo?G.solo.human:G&&G.cur); }
 function l2Card(f,i,cls){ const c=HEROES[f][i], im=CARDIMG[f+'|'+c[0]]; return im?`<img class="l2c ${cls||''}" src="ui/cards/${im}.webp" alt="${esc(c[0])}" title="${esc(c[0])}" onclick="l2Zoom('${im}')">`:`<div class="l2c l2e">${esc(c[0])}</div>`; }
 function l2Zoom(im){ L2Z=L2Z===im?null:im; renderL2(); }
-function renderL2(){
+function renderL2(){ _renderL2(); try{ fitEvx(); }catch(e){} }
+function _renderL2(){
   const on=!!G&&l2On()&&G.phase!=='over';
-  document.body.classList.toggle('L2',on);
+  document.body.classList.toggle('L2',on); document.body.classList.toggle('PH',on&&innerHeight<=520);
   const ids=['l2top','l2left','l2right','l2bot','l2chat','l2cur','l2zoom'];
   if(!on){ ids.forEach(i=>{ const e=document.getElementById(i); if(e) e.style.display='none'; }); return; }
   ids.forEach(i=>l2Box(i).style.display='');
@@ -2886,7 +2924,7 @@ function renderL2(){
   const rows=Math.max(...cols.map(c=>c[2].length));
   let tr=`<tr><th></th>${cols.map(c=>`<th><img src="${c[0]}" alt="${c[1]}" title="${c[1]}"></th>`).join('')}</tr>`;
   for(let r=0;r<rows;r++) tr+=`<tr><td class="n">${r+1}</td>`+cols.map(c=>{ const pi=c[2][r]; if(pi==null) return '<td></td>'; const a=P(pi).alive; return `<td class="${a?'':'gone'}${pi===me?' me':''}"><img src="${crestF(P(pi).f)}" alt="" title="${esc(P(pi).f)}${a?'':' — выбыла'}"></td>`; }).join('')+'</tr>';
-  l2Box('l2left').innerHTML=`<div class="l2p trk"><h5>Треки</h5><table>${tr}</table></div><button class="l2set" onclick="psTab=psTab==='set'?null:'set';renderHud()">⚙ Настройки</button>`;
+  l2Box('l2left').innerHTML=`<div class="l2p trk"><h5>Треки</h5><table>${tr}</table></div><button class="l2set" onclick="psTab=psTab==='set'?null:'set';renderHud()">⚙ Настройки</button><button class="l2set l2chb" onclick="document.body.classList.toggle('chaton')">💬 Чат</button>`;
   // 7: кто ходит
   const simG=simPhase(), cur=G.cur;
   l2Box('l2cur').innerHTML=(simG?`<img src="${me!=null?crestF(P(me).f):'ui/t_ring.png'}" alt=""><b>Ходят все</b><small>готовы ${alivePlayers().filter(q=>G.ready[q]).length} из ${alivePlayers().length}</small>`:(cur!=null?`<img src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>${me===cur?'ваш ход':'ходит'}</small>`:''))+'<span id="l2tm"></span>';
@@ -2937,7 +2975,7 @@ function l2Send(){ const i=document.getElementById('l2in'); const tx=(i.value||'
 function fitL2Panel(){ const p=document.getElementById('panel'); if(!p) return; const kids=[...p.children];
   if(!document.body.classList.contains('L2')){ p.style.removeProperty('--pf'); kids.forEach(c=>c.style.zoom=''); return; }
   p.style.setProperty('--pf','14px'); kids.forEach(c=>c.style.zoom='');
-  let k=1.7; kids.forEach(c=>c.style.zoom=k.toFixed(2)); while(p.scrollHeight>p.clientHeight+1&&k>0.45){ k-=0.04; kids.forEach(c=>c.style.zoom=k.toFixed(2)); } }
+  let k=document.body.classList.contains('PH')?1:1.7; kids.forEach(c=>c.style.zoom=k.toFixed(2)); while(p.scrollHeight>p.clientHeight+1&&k>0.45){ k-=0.04; kids.forEach(c=>c.style.zoom=k.toFixed(2)); } }
 (function(){ const _r2=renderL2; renderL2=function(){ _r2.apply(this,arguments); try{ fitL2Panel(); }catch(e){} }; })();
 
 function copyLog(b){ if(!G) return; const tx=G.log.join('\n'); const ok=()=>{ if(b){ b.textContent='Скопировано ✓'; setTimeout(()=>{ b.textContent='Скопировать'; },1500); } };
@@ -3042,7 +3080,8 @@ function evPanelHtml(){ const q=G.evq[0], p=P(q.pi), e=EVMAP[G.event]; let h=`<h
 let EVAR=null;
 
 function evCardHtml(kind,big){ const rel=kind==='rel'; const tx=rel?RELICS[G.relic].txt:EVMAP[G.event].txt;
-  return `<div class="${big?'evbig':'l2c'} evx ${rel?'rel':'evt'}" ${big?'':`onclick="l2Zoom('ev:${kind}')"`} title="${esc(tx)}"><b>${rel?'Реликвия':'Событие'}</b><p>${esc(tx)}</p></div>`; }
+  return `<div class="${big?'evbig':'l2c'} evx ${rel?'rel':'evt'}" ${big?'':`onclick="l2Zoom('ev:${kind}')"`} title="${esc(tx)}"><b>${rel?'Реликвия':'Событие'}</b><p><span>${esc(tx)}</span></p></div>`; }
+function fitEvx(){ document.querySelectorAll('.evx p').forEach(p=>{ const sp=p.firstElementChild; if(!sp) return; let s=7.4; p.style.fontSize=s+'cqw'; while(sp.offsetHeight>p.clientHeight&&s>2.5){ s-=.3; p.style.fontSize=s+'cqw'; } }); }
 </script>
 <div id="testbadge" style="position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99999;background:#c0392b;color:#fff;font:bold 13px sans-serif;padding:3px 12px;border-radius:10px;pointer-events:none;opacity:.9">ТЕСТОВАЯ ВЕРСИЯ</div><div id="devgate" style="position:fixed;inset:0;z-index:100000;background:#0d0a07;display:flex;align-items:center;justify-content:center;font-family:serif;color:#f1e3c8"><div style="text-align:center"><h2 style="color:#e8c36a">Тестовая версия — только для разработчиков</h2><p>Введите пароль</p><input id="devpw" type="password" style="font-size:18px;padding:6px 10px;border-radius:8px;border:1px solid #7a5530;background:#1c140c;color:#fff"> <button id="devgo" style="font-size:16px;padding:6px 14px;border-radius:8px">Войти</button><p id="deverr" style="color:#ff6a5a;min-height:1em"></p></div></div>
 <script>(function(){var H='280dc6164a8f9d5d5f13f7b18510870b0cb842b9f409c0fdc22d050760584f4a',k='dev_ok';function ok(){var g=document.getElementById('devgate');if(g)g.remove();}
