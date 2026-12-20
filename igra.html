@@ -2746,7 +2746,7 @@ function renderL2(){
     const hid=od&&G.phase==='plan'&&(!seeAlly(od.p)||(!NET.on&&G.gate));
     const bl=[CASTLE.has(t)?'♜ замок':'',b.fort?'🏰 крепость':'',b.mine?'⛏ рудник':'',b.barracks?'⛺ казармы':''].filter(Boolean).join(' · ')||'—';
     const figs=u.length&&f?u.map(x=>`<img src="ui/mp/${CK[f]}_${MP[x]}.png" title="${UNIT[x].name}" alt="">`).join(''):'—';
-    const sil=u.length?strength(u,false)+(od&&!hid&&ORD[od.k].t!=='S'?ORD[od.k].b:0)+(hasWalls(t)?3:0):0;
+    const sil=u.length?strength(u,false)+(od&&!hid&&ORD[od.k].t!=='S'?ORD[od.k].b:0)+(hasWalls(t)?3:0):(o>=0?(b.fort?3:(homeOwner(t)===o?1:0)):0);
     h+=`<div class="l2p ter"><h5>${esc(D.names[t])}</h5><div class="r"><span>Владелец</span><span>${f?`<img src="${crestF(f)}" alt="">${esc(f)}`:'ничья'}</span></div>
       <div class="r"><span>Войска</span><span class="figs">${figs}</span></div><div class="r"><span>Постройки</span><span>${bl}</span></div>
       <div class="r"><span>Приказ</span><span>${od?`<img src="ui/${hid?'ord_back':'ord_'+od.k}.png" alt="">`:'—'}</span></div><div class="r"><span>Итоговая сила</span><b>${sil}</b></div>${o>=0&&o!==me&&seeAlly(o)?`<div class="r"><span>Золото союзника</span><b>${P(o).coins} <img class="cnic" src="ui/coin.png" alt=""></b></div>`:''}</div>`; }
@@ -2837,7 +2837,7 @@ function mselFixFactions(){ const ok=f=>f&&f!=='?'&&!MSEL.off.has(homeT(f));
   if(MSEL.ctx==='hot'){ panel.querySelectorAll('.fs input:checked').forEach(i=>{ if(!ok(i.value)) i.checked=false; }); } }
 
 // ===== музыка: файлы из папки music/, громкость и «без звука» в настройках =====
-const MUSIC=[]; // сюда добавляются имена файлов, например 'music/track1.mp3'
+const MUSIC=['music/tema.ogg','music/shir.ogg','music/bitva.ogg']; // сюда добавляются имена файлов, например 'music/track1.mp3'
 const MUS={a:null,i:0,vol:(()=>{ const v=parseFloat(localStorage.getItem('ring_vol')); return isNaN(v)?0.4:v; })(),mute:localStorage.getItem('ring_mute')==='1',started:false};
 function musApply(){ if(MUS.a){ MUS.a.volume=MUS.vol; MUS.a.muted=MUS.mute; } try{ localStorage.setItem('ring_vol',MUS.vol); localStorage.setItem('ring_mute',MUS.mute?'1':'0'); }catch(e){} }
 function musNext(){ if(!MUSIC.length) return; if(!MUS.a){ MUS.a=new Audio(); MUS.a.addEventListener('ended',()=>{ MUS.i=(MUS.i+1)%MUSIC.length; musNext(); }); }
