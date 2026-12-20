@@ -1399,7 +1399,7 @@ function calcCore(){
     let order = ordK?ORD[ordK].b:0; if(en('Галион')) order=0; if(on('Имрахиль')||on('Азог')) order*=2;
     let support=0; for(const [n,side] of Object.entries(b.sup)){ if(side!==s||noSup[s]) continue; const od=G.orders[n]; if(!od) continue; let v=0; G.units[n].forEach(u=>v+=unitVal(u,false,s==='a'&&walls)); let ob=ORD[od.k].b; if(on('Азог')) ob*=2; if(en('Галион')) ob=0; support+=v+ob; }
     for(const [n,side] of Object.entries(b.xsup||{})){ if(side!==s||noSup[s]) continue; let v=0; G.units[n].forEach(u=>v+=unitVal(u,false,s==='a'&&walls)); const od=G.orders[n]; let ob=(od&&ORD[od.k].t==='S')?ORD[od.k].b:0; if(on('Азог')) ob*=2; if(en('Галион')) ob=0; support+=v+ob; }
-    let wallsV=0; if(s==='d'){ const home=homeOwner(b.to)===b.def; wallsV = G.units[b.to].length?(walls?3:0):(G.bld[b.to].fort?3:(home?1:0)); }
+    let wallsV=0; if(s==='d'){ const home=homeOwner(b.to)===b.def; wallsV = G.units[b.to].length?(walls?3:0):(hasWalls(b.to)?3:(home?1:0)); }
     let card=c?c[1]:0;
     if((on('Хама')||on('Гамлинг'))&&inHand(me,'Теоден')) card+=1;
     if(on('Беорн')&&b.last[s]) card+=2;
@@ -1629,7 +1629,7 @@ function base(f,i){ const c=HEROES[f][i]; return c?c[1]:0; }
 function cardExp(pi){ const p=P(pi); const L=p.hand.length?p.hand:p.discard; if(!L.length) return 1; return L.reduce((s,i)=>s+base(p.f,i),0)/L.length; }
 function tValue(t,pi){ let v=1; if(CASTLE.has(t)) v+=3; const b=G.bld[t]; if(b.fort) v+=2; if(b.mine) v+=1; if(b.barracks) v+=0.5;
   const h=homeOwner(t); if(h>=0&&h!==pi) v+=3; if(h===pi) v+=5; return v; }
-function defWalls(t){ const u=G.units[t]; return u.length?(hasWalls(t)?3:0):(G.bld[t].fort?3:(homeOwner(t)>=0?1:0)); }
+function defWalls(t){ const u=G.units[t]; return u.length?(hasWalls(t)?3:0):(hasWalls(t)?3:(homeOwner(t)>=0?1:0)); }
 function supEst(q,to,excl,vsW,known,pi){ let s=0; for(const n of ADJ[to]){ const ow=G.owner[n]; if(n===excl||ow<0||!allied(ow,q)||!G.units[n].length) continue; const v=strength(G.units[n],vsW);
   if(known){ const o=G.orders[n]; if(o&&o.p===ow&&ORD[o.k].t==='S') s+=v+ORD[o.k].b; }
   else s+=v*(ow===pi?0.6:botLv(pi).sup*(ow===q?1:0.8)); } return s; }
@@ -2749,7 +2749,7 @@ function renderL2(){
     const hid=od&&G.phase==='plan'&&(!seeAlly(od.p)||(!NET.on&&G.gate));
     const bl=[CASTLE.has(t)?'♜ замок':'',b.fort?'🏰 крепость':'',b.mine?'⛏ рудник':'',b.barracks?'⛺ казармы':''].filter(Boolean).join(' · ')||'—';
     const figs=u.length&&f?u.map(x=>`<img src="ui/mp/${CK[f]}_${MP[x]}.png" title="${UNIT[x].name}" alt="">`).join(''):'—';
-    const sil=u.length?strength(u,false)+(od&&!hid&&ORD[od.k].t!=='S'?ORD[od.k].b:0)+(hasWalls(t)?3:0):(o>=0?(b.fort?3:(homeOwner(t)===o?1:0)):0);
+    const sil=u.length?strength(u,false)+(od&&!hid&&ORD[od.k].t!=='S'?ORD[od.k].b:0)+(hasWalls(t)?3:0):(o>=0?(hasWalls(t)?3:(homeOwner(t)===o?1:0)):0);
     h+=`<div class="l2p ter"><h5>${esc(D.names[t])}</h5><div class="r"><span>Владелец</span><span>${f?`<img src="${crestF(f)}" alt="">${esc(f)}`:'ничья'}</span></div>
       <div class="r"><span>Войска</span><span class="figs">${figs}</span></div><div class="r"><span>Постройки</span><span>${bl}</span></div>
       <div class="r"><span>Приказ</span><span>${od?`<img src="ui/${hid?'ord_back':'ord_'+od.k}.png" alt="">`:'—'}</span></div><div class="r"><span>Итоговая сила</span><b>${sil}</b></div>${o>=0&&o!==me&&seeAlly(o)?`<div class="r"><span>Золото союзника</span><b>${P(o).coins} <img class="cnic" src="ui/coin.png" alt=""></b></div>`:''}</div>`; }
