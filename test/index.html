@@ -749,6 +749,7 @@ body.L2 #panel .otok{flex-direction:column}
 .mmodes{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0}.mmodes button{padding:4px 10px}
 .crs .ally{position:relative;display:inline-block}.crs .ally i{position:absolute;right:-4px;bottom:-4px;background:#3a2c18;border:1px solid #c99a4a;border-radius:8px;font:700 11px Georgia,serif;font-style:normal;color:#ffd77a;padding:0 4px;line-height:15px}
 .musset{display:flex;align-items:center;gap:8px}.musset button{padding:2px 8px!important;font-size:18px!important}.musset input{flex:1;accent-color:#e8c36a}
+.l2c.evc{display:flex;flex-direction:column;gap:3px;padding:5px;box-sizing:border-box;font:11px/1.2 Georgia,serif;color:#f1e4c4;background:linear-gradient(#3a2c18,#1f170d);border:1px solid #c99a4a;border-radius:6px;overflow:hidden;cursor:pointer;text-align:center}.l2c.evc b{color:#ffd77a;font-size:10px;text-transform:uppercase;letter-spacing:.05em}.l2c.evc.rel{border-color:#8fb3d9}.l2c.evc.rel b{color:#9cc8ff}
 </style><link rel="preload" as="image" href="map_lo.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -918,7 +919,7 @@ function actorNow(){
   if(!G||G.phase==='over') return null;
   if(G.gate) return G.gate.pi;
   if(G.battle){ const b=G.battle; if(b.stage==='reveal') return b.att; return G.cur; }
-  if(G.phase==='palantir'||G.phase==='attack') return G.cur;
+  if(G.phase==='palantir'||G.phase==='attack'||G.phase==='event') return G.cur;
   return null;
 }
 function skipFor(pi){
@@ -935,6 +936,7 @@ function skipFor(pi){
     return;
   }
   if(G.phase==='palantir'){ palantirDone(); return; }
+  if(G.phase==='event'){ evAuto(false); return; }
   if(G.phase==='attack'){ for(let t=0;t<N;t++){ const o=G.orders[t]; if(o&&o.p===pi&&ORD[o.k].t==='A') G.orders[t]=null; } G.cur=pi; G.sel=null; afterAttackStep(); return; }
 }
 setInterval(()=>{
@@ -1067,7 +1069,7 @@ const MAX_PLAYERS=6;
 const BLD_LIM={mine:2,barracks:2};
 function bldCount(pi,k){ let n=0; for(let t=0;t<N;t++) if(G.owner[t]===pi&&G.bld[t]&&G.bld[t][k]) n++; return n; }
 function hasBuildings(t){ const b=G.bld[t]; return !!(b.mine||b.barracks||b.fort); }
-function income(pi){ let c=0; for(let t=0;t<N;t++) if(G.owner[t]===pi){ if(G.bld[t].mine) c++; if(CASTLE.has(t)) c++; if(G.bld[t].fort) c++; } return c; } // первый на Аркенстоне больше не получает монету — вместо неё +1 указ
+function income(pi){ let c=0; for(let t=0;t<N;t++) if(G.owner[t]===pi){ if(G.bld[t].mine) c++; if(CASTLE.has(t)) c++; if(G.bld[t].fort) c++; } return c+(typeof evMineGold==='function'?evMineGold(pi):0); } // первый на Аркенстоне больше не получает монету — вместо неё +1 указ
 function gate(pi,msg){ G.gate={pi,msg}; G.cur=pi; save(); }
 function strength(list,vsWalls){ return list.reduce((s,u)=>s+unitStr(u,vsWalls),0); }
 
@@ -1084,10 +1086,10 @@ function startBuild(withIncome){
 function nextBuilder(){
   const list=alivePlayers();
   if(G.idx<list.length){ const pi=list[G.idx]; G.dec=G.dec||{}; G.dec[pi]=0; G.hist={}; return gate(pi,'Владычество: нанимайте войска и стройте постройки. Монет: '+P(pi).coins+', указов: '+decreeLimit(pi)+'.'); }
-  startPlan();
+  startEvents();
 }
 function decreeLimit(pi){ return 3+(alivePlayers()[0]===pi?1:0); } // 3 указа во владычество, первому на Аркенстоне +1
-function buildDone(pi){ if(simul()){ if(pi==null||!P(pi).alive) return; G.ready[pi]=true; G.hist[pi]=[]; log(`${P(pi).f} закончила владычество.`); if(alivePlayers().every(q=>G.ready[q])) startPlan(); return; }
+function buildDone(pi){ if(simul()){ if(pi==null||!P(pi).alive) return; G.ready[pi]=true; G.hist[pi]=[]; log(`${P(pi).f} закончила владычество.`); if(alivePlayers().every(q=>G.ready[q])) startEvents(); return; }
   G.idx++; nextBuilder(); }
 function buyAt(t,what,pi){
   if(pi==null) pi=G.cur; const p=P(pi), u=G.units[t], b=G.bld[t];
@@ -1127,7 +1129,7 @@ function revealOrders(){
 function planDone(pi){ if(simul()){ if(pi==null||!P(pi).alive||G.phase!=='plan') return; G.ready[pi]=true; G.hist[pi]=[]; log(`${P(pi).f} расставила приказы.`); if(alivePlayers().every(q=>G.ready[q])) revealOrders(); return; }
   G.idx++; nextPlanner(); }
 function usedOrders(pi){ const s=new Set(); G.orders.forEach(o=>{ if(o&&o.p===pi) s.add(o.k); }); return s; }
-function setOrder(t,k,pi,noHist){ if(pi==null) pi=G.cur; if(G.phase==='plan'&&G.ready&&G.ready[pi]) return; const prev=G.orders[t]; if(G.owner[t]!==pi||!(G.units[t].length||hasBuildings(t))) return; if(k&&ORD[k].t!=='D'&&!G.units[t].length) return; if(k&&usedOrders(pi).has(k)&&!(G.orders[t]&&G.orders[t].k===k)) return; G.orders[t]=k?{p:pi,k}:null; if(!noHist&&G.phase==='plan'){ G.hist=G.hist||{}; (G.hist[pi]=G.hist[pi]||[]).push({kind:'order',t,prev}); } }
+function setOrder(t,k,pi,noHist){ if(pi==null) pi=G.cur; if(G.phase==='plan'&&G.ready&&G.ready[pi]) return; const prev=G.orders[t]; if(G.owner[t]!==pi||!(G.units[t].length||hasBuildings(t))) return; if(k&&ORD[k].t!=='D'&&!G.units[t].length) return; if(k&&typeof evOrdBanned==='function'&&evOrdBanned(k)) return 'Событие: такие приказы сейчас отдавать нельзя'; if(k&&usedOrders(pi).has(k)&&!(G.orders[t]&&G.orders[t].k===k)) return; G.orders[t]=k?{p:pi,k}:null; if(!noHist&&G.phase==='plan'){ G.hist=G.hist||{}; (G.hist[pi]=G.hist[pi]||[]).push({kind:'order',t,prev}); } }
 function palantirDone(){ startAttacks(); }
 function canUndo(pi){ return pi!=null&&G&&['plan','build'].includes(G.phase)&&!(G.ready&&G.ready[pi])&&!!(G.hist&&G.hist[pi]&&G.hist[pi].length); }
 function undoAct(pi){ if(!canUndo(pi)) return 'Нечего отменять'; const s=G.hist[pi].pop();
@@ -1282,7 +1284,7 @@ function nextSupport(){
 function supportChoose(side){ const b=G.battle; const n=b.supQ.shift(); if(side&&G.orders[n]&&!supOK(G.orders[n].p,side)) side=null; if(side) b.sup[n]=side; nextSupport(); }
 function takeFromHand(pi,i){ const p=P(pi); const wasLast=p.hand.length===1; p.hand=p.hand.filter(x=>x!==i); return wasLast; }
 function pickCard(i){
-  const b=G.battle;
+  const b=G.battle; { const who=b.stage==='cardA'?b.att:b.stage==='cardD'?b.def:b.stage==='repick'?bp(b.repickSide):null; if(who!=null&&evCardBanned(who,i)){ const H=HEROES[P(who).f]; const alt=P(who).hand.filter(j=>!evCardBanned(who,j)).sort((x,y)=>H[x][1]-H[y][1]); if(!alt.length) return; i=alt[0]; } }
   if(b.stage==='cardA'){ b.last.a=takeFromHand(b.att,i); b.card.a={f:P(b.att).f,i,own:b.att}; b.stage='cardD'; return gate(b.def,'Бой: выберите карту героя (оборона).'); }
   if(b.stage==='cardD'){ b.last.d=takeFromHand(b.def,i); b.card.d={f:P(b.def).f,i,own:b.def}; b.notes.push(`Карты: ${cname('a')} против ${cname('d')}.`); startPre(); return; }
   if(b.stage==='repick'){ const side=b.repickSide; b.last[side]=takeFromHand(bp(side),i); b.card[side]={f:P(bp(side)).f,i,own:bp(side)}; b.notes.push(`${P(bp(side)).f} выбирает новую карту: ${cname(side)}.`); b.stage='pre'; b.pending.push(side); runPre(); }
@@ -1396,9 +1398,9 @@ function calcCore(){
     if(supCount[s]>0&&inHand(me,'Гэндальф')){ units+=2; hfx.push('Гэндальф (на руке): +2 к силе войск за поддержку'); }
     if(en('Поландо')) units=Math.max(0,units-(b.coinsUsed[o]||0));
     const ordK = s==='a' ? b.ok : (!b.defOff&&G.orders[b.to]&&G.orders[b.to].p===b.def&&ORD[G.orders[b.to].k].t==='D' ? G.orders[b.to].k : null);
-    let order = ordK?ORD[ordK].b:0; if(en('Галион')) order=0; if(on('Имрахиль')||on('Азог')) order*=2;
-    let support=0; for(const [n,side] of Object.entries(b.sup)){ if(side!==s||noSup[s]) continue; const od=G.orders[n]; if(!od) continue; let v=0; G.units[n].forEach(u=>v+=unitVal(u,false,s==='a'&&walls)); let ob=ORD[od.k].b; if(on('Азог')) ob*=2; if(en('Галион')) ob=0; support+=v+ob; }
-    for(const [n,side] of Object.entries(b.xsup||{})){ if(side!==s||noSup[s]) continue; let v=0; G.units[n].forEach(u=>v+=unitVal(u,false,s==='a'&&walls)); const od=G.orders[n]; let ob=(od&&ORD[od.k].t==='S')?ORD[od.k].b:0; if(on('Азог')) ob*=2; if(en('Галион')) ob=0; support+=v+ob; }
+    let order = ordK?ORD[ordK].b+evOrdMod(ORD[ordK].t):0; if(en('Галион')) order=0; if(on('Имрахиль')||on('Азог')) order*=2;
+    let support=0; for(const [n,side] of Object.entries(b.sup)){ if(side!==s||noSup[s]) continue; const od=G.orders[n]; if(!od) continue; let v=0; G.units[n].forEach(u=>v+=unitVal(u,false,s==='a'&&walls)); let ob=ORD[od.k].b+evOrdMod('S'); if(on('Азог')) ob*=2; if(en('Галион')) ob=0; support+=v+ob; }
+    for(const [n,side] of Object.entries(b.xsup||{})){ if(side!==s||noSup[s]) continue; let v=0; G.units[n].forEach(u=>v+=unitVal(u,false,s==='a'&&walls)); const od=G.orders[n]; let ob=(od&&ORD[od.k].t==='S')?ORD[od.k].b+evOrdMod('S'):0; if(on('Азог')) ob*=2; if(en('Галион')) ob=0; support+=v+ob; }
     let wallsV=0; if(s==='d'){ const home=homeOwner(b.to)===b.def; wallsV = G.units[b.to].length?(walls?3:0):(hasWalls(b.to)?3:(home?1:0)); }
     let card=c?c[1]:0;
     if((on('Хама')||on('Гамлинг'))&&inHand(me,'Теоден')) card+=1;
@@ -1455,6 +1457,7 @@ function calcCore(){
     if(twin){ if(inDiscard(me,twin)) sw+=2; else if(inHand(me,twin)) sh+=2; }
     if(on('Арведуи')&&G.palantir.indexOf(me)<G.palantir.indexOf(bp(o))){ sh+=2; }
     if(on('Беорн')&&b.last[s]) sw+=2;
+    if(evFacBonus(me)){ extra+=1; hfx.push('Событие: +1 к силе'); }
     res[s]={units,order,walls:wallsV,support,card,extra,ring,sw,sh,hfx};
     res[s].total=units+order+wallsV+support+card+extra+ring;
   }
@@ -1561,17 +1564,19 @@ function resolve3(){
   if(active(W,'Бильбо')) b.post.push({side:W,kind:'bilbo'});
   for(const s of ['a','d']) if(active(s,'Ган-Бури-Ган')) b.post.push({side:s,kind:'ghan'});
   for(const s of ['a','d']) if(active(s,'Пенголод')&&P(bp(OTH(s))).alive) b.post.push({side:s,kind:'pengolod'});
+  for(const s of ['a','d']) if(active(s,'Элронд')) b.post.push({side:s,kind:'elrond'});
   nextPost();
 }
 function far2(t,pi,exclude){ const ok=n=>G.owner[n]===pi||(G.owner[n]===-1&&!G.units[n].length); const out=new Set(); for(const n of ADJ[t]){ if(n===exclude||!ok(n)) continue; for(const m of ADJ[n]) if(m!==t&&m!==exclude&&!ADJ[t].has(m)&&ok(m)&&G.units[m].length<CAP) out.add(m); } return [...out]; }
 function taurielPick(side){ const b=G.battle, R=b.res; if(!active(side,'Тауриэль')||!R.lost||!R.lost.length) return null; const me=bp(side);
   for(const u of ['э','к','п']) if(u!=='о'&&R.lost.includes(u)&&count(me,u)<UNIT[u].lim) return u; return null; }
 function retreatOptions(t,pi,exclude){ return [...ADJ[t]].filter(n=>n!==exclude&&G.units[n].length<CAP&&(G.owner[n]===pi||(G.owner[n]===-1&&!G.units[n].length))); }
-function nextPost(){ const b=G.battle; if(b.post&&b.post.length){ const q=b.post[0]; b.stage='post'; b.ask=q; return gate(bp(q.side), q.kind==='pengolod'?'Пенголод: опустите противника на 1 деление вниз по любому треку.':q.kind==='gwaihir'?'Гвайхир: можно перенести войска с оспариваемой территории на любую свою территорию.':q.kind==='bilbo'?'Бильбо: победа! Займите первое место на любом треке.':'Ган-Бури-Ган: можно один раз передвинуть свои отряды на соседнюю свободную или свою территорию.'); } endBattle(); }
+function nextPost(){ const b=G.battle; if(b.post&&b.post.length){ const q=b.post[0]; b.stage='post'; b.ask=q; return gate(bp(q.side), q.kind==='elrond'?'Элронд: посмотрите следующее событие.':q.kind==='pengolod'?'Пенголод: опустите противника на 1 деление вниз по любому треку.':q.kind==='gwaihir'?'Гвайхир: можно перенести войска с оспариваемой территории на любую свою территорию.':q.kind==='bilbo'?'Бильбо: победа! Займите первое место на любом треке.':'Ган-Бури-Ган: можно один раз передвинуть свои отряды на соседнюю свободную или свою территорию.'); } endBattle(); }
 function postAnswer(v){
   const b=G.battle, q=b.post.shift(), me=bp(q.side);
   if(q.kind==='gwaihir'&&v!=null&&G.units[v].length+G.units[b.to].length<=CAP){ G.arrived=G.arrived||{}; G.arrived[v]=(G.arrived[v]||0)+G.units[b.to].length; G.units[v]=G.units[v].concat(G.units[b.to]); G.units[b.to]=[]; leaveOrigin(b.to,me); log(`Гвайхир переносит войска в «${D.names[v]}».`); }
   if(q.kind==='pengolod'&&v&&G[v]){ const en=bp(OTH(q.side)); trackDown(v,en,1); log(`Пенголод: ${P(en).f} опускается на 1 деление по треку ${{arken:'Аркенстона',palantir:'Палантира',ring:'Кольца'}[v]}.`); }
+  if(q.kind==='elrond'&&v){ elrondBottom(); log(`Элронд: ${P(me).f} убирает следующее событие вниз колоды.`); }
   if(q.kind==='bilbo'&&v){ trackUp(v,me,99); log(`Бильбо: ${P(me).f} на вершине трека ${{arken:'Аркенстона',palantir:'Палантира',ring:'Кольца'}[v]}.`); }
   if(q.kind==='ghan'&&v){ const [from,to,n0]=v; const free=CAP-G.units[to].length; const n=Math.min(free,G.units[from].length,n0||G.units[from].length); if(n>0){ const mv=G.units[from].splice(G.units[from].length-n,n); G.units[to]=G.units[to].concat(mv); G.owner[to]=me; G.arrived=G.arrived||{}; G.arrived[to]=(G.arrived[to]||0)+n; leaveOrigin(from,me); log(`Ган-Бури-Ган: ${n} отряд(а) перешли в «${D.names[to]}».`); } }
   nextPost();
@@ -1607,6 +1612,7 @@ function botSetup(bots,human,team){
 // кто сейчас должен принять решение
 function decider(){
   if(!G||G.phase==='over') return null; const b=G.battle;
+  if(G.phase==='event'&&!b) return G.evq&&G.evq.length?G.evq[0].pi:null;
   if(b){
     if(b.stage==='support'){ if(b.supOffer) return bp(b.supOffer.side); return b.supQ.length?G.orders[b.supQ[0]].p:null; }
     if(b.stage==='cardA') return b.att; if(b.stage==='cardD') return b.def;
@@ -1821,7 +1827,7 @@ function rowFor(side,pi,i,opp){ // ожидаемая полезность мо�
 }
 function botPickCard(side,pi){
   const lv=botLv(pi), p=P(pi), opp=oppWeights(side,pi);
-  let rows=p.hand.map(i=>({i,u:rowFor(side,pi,i,opp)+botNoise(pi)*0.6})); rows.sort((a,b)=>b.u-a.u);
+  let rows=p.hand.filter(i=>!evCardBanned(pi,i)).map(i=>({i,u:rowFor(side,pi,i,opp)+botNoise(pi)*0.6})); rows.sort((a,b)=>b.u-a.u);
   let pick=rows[0].i; if(rnd()>lv.best) pick=rows[Math.floor(rnd()*rows.length)].i;
   return pick;
 }
@@ -1872,7 +1878,7 @@ function botRetreat(pi){ const b=G.battle, a=b.ask, n=b.surv.length;
   const opts=[...a.opts].sort((x,y)=>score(y)-score(x));
   if(a.scatter){ const cap={}; const per=b.surv.map(()=>{ for(const t of opts){ const c=cap[t]??(CAP-G.units[t].length); if(c>0){ cap[t]=c-1; return t; } } return opts[0]; }); return retreatAnswer(null,per); }
   retreatAnswer(opts[0]); }
-function botPost(pi){ const q=G.battle.ask; if(q.kind==='bilbo') return postAnswer(bilboPick(pi)); if(q.kind==='pengolod'){ const en=bp(OTH(q.side)); const k=['ring','arken','palantir'].sort((x,y)=>G[x].indexOf(en)-G[y].indexOf(en))[0]; return postAnswer(k); } postAnswer(null); }
+function botPost(pi){ const q=G.battle.ask; if(q.kind==='elrond'){ const nx=elrondPeek(); return postAnswer(/^[DFHJL]/.test(nx)||!!(EVMAP[nx].fac&&!EVMAP[nx].fac.includes(P(pi).f))); } if(q.kind==='bilbo') return postAnswer(bilboPick(pi)); if(q.kind==='pengolod'){ const en=bp(OTH(q.side)); const k=['ring','arken','palantir'].sort((x,y)=>G[x].indexOf(en)-G[y].indexOf(en))[0]; return postAnswer(k); } postAnswer(null); }
 function botRing(){ // решение о Кольце, если оно у бота
   const b=G.battle; if(!b||b.stage!=='reveal'||b.ring||G.ringUsed||b.botRing) return; const rt=G.ring.find(i=>P(i).alive);
   if(!isBot(rt)||(rt!==b.att&&rt!==b.def)) return; b.botRing=true; const side=rt===b.att?'a':'d';
@@ -1912,6 +1918,7 @@ function botBuild(pi){
 // ---------- один шаг бота ----------
 function botAct(){
   const pi=decider(); if(!isBot(pi)) return false; const b=G.battle;
+  if(G.phase==='event'&&!b){ evAuto(true); return; }
   if(b){
     if(b.stage==='support'){ const A=allied(pi,b.att), Dd=allied(pi,b.def); const side=A&&!Dd?'a':Dd&&!A?'d':null;
       if(side&&bp(side)!==pi&&!isBot(bp(side))){ b.supOffer={t:b.supQ[0],side,from:pi}; return; } // бот сам предлагает помощь, человек решает, принять ли
@@ -1986,6 +1993,141 @@ function botHook(){
   if(botBusy()&&!botT){ const b=G.battle; const nb=Object.keys(G.solo.bots).length; const d=(nb>3?0.5:1)*(b?(b.stage==='cardA'||b.stage==='cardD'?900:650):(G.phase==='build'?800:600));
     botT=setTimeout(()=>{ botT=null; if(!G||!G.solo) return; botStep(); render(); },d*(window.BOT_SPEED||1)); }
 }
+
+// ===== Колода реликвий (треки) и колода событий — по файлу владельца «Игра_3» =====
+// Порядок раунда: Замыслы → Палантир → Приказы → Владычество → Событие (сначала реликвия, потом событие).
+const TRK_NM={ring:'Кольца',palantir:'Палантира',arken:'Аркенстона'};
+const RELICS=(()=>{ const L=[];
+  const up=[[2,1],[3,2],[3,1],[4,3],[5,4],[6,5],[4,2],[5,3],[6,4],[4,1],[5,2],[6,3]];
+  for(const k of ['ring','palantir','arken']){
+    for(const [a,b] of up) L.push({k,from:a,to:b,txt:`Игрок, занимающий ${a}-е место на треке ${TRK_NM[k]}, перемещается на ${b}-е место.`});
+    for(const [a,b] of up) L.push({k,from:b,to:a,txt:`Игрок, занимающий ${b}-е место на треке ${TRK_NM[k]}, опускается на ${a}-е место.`});
+    L.push({k,swap:true,txt:`Игрок занимающий последнее место на треке ${TRK_NM[k]} меняется с местами с игроком занимающим первое место`}); }
+  L.push({cross:true,txt:'Игроки занимающие первое место на треках Аркенстона, палантира и Кольца расставляют других фракции по местам. Владелец Аркенстона на треке Палантира. Владелец Палантира на треке Кольца. Владелец Кольца на треке Аркенстона'});
+  return L; })();
+const EVENTS=[
+ {id:'C5',txt:'Атака +1',ord:['A',1]},{id:'C6',txt:'Защита +1',ord:['D',1]},{id:'C7',txt:'Поддержка +1',ord:['S',1]},
+ {id:'D5',txt:'Атака -1',ord:['A',-1]},{id:'D6',txt:'Защита -1',ord:['D',-1]},{id:'D7',txt:'Поддержка -1',ord:['S',-1]},
+ {id:'D8',txt:'Нельзя отдавать приказы защиты',ban:'D'},{id:'D9',txt:'Нельзя отдавать приказы поддержки',ban:'S'},
+ {id:'E5',txt:'Войска +1 пеший воин на любой территории',add:['п',1]},{id:'E6',txt:'Войска +1 всадник на любой территории',add:['к',1]},
+ {id:'E7',txt:'Войска +2 пеший воин на любой территории',add:['п',2]},{id:'E8',txt:'Войска +1 всадник на любой территории',add:['к',1]},
+ {id:'F5',txt:'Войска -1 пеший воин на любой территории',rem:['п',1]},{id:'F6',txt:'Войска -1 всадник на любой территории',rem:['к',1]},
+ {id:'F7',txt:'Войска -2 пеший воин на любой территории',rem:['п',2]},{id:'F8',txt:'Войска -1 всадник на любой территории',rem:['к',1]},
+ {id:'G5',txt:'Дополнительное золото за каждый рудник',mineGold:true},{id:'G6',txt:'Владелец Аркенстона +3 монеты',arken3:true},
+ {id:'H5',txt:'Минус 1 монета или 1 отряд',tax1:true},
+ {id:'H6',txt:'Минус 1 монета за каждую захваченную территорию. Если не хватает монет, нужно распустить войска или снести постройки: каждый снос или роспуск приносит +1 монету в счёт погашения долга',debt:true},
+ {id:'I5',txt:'Рудник +1',bplus:'mine'},{id:'I6',txt:'Казармы +1',bplus:'barracks'},{id:'I7',txt:'Крепость +1',bplus:'fort'},
+ {id:'J5',txt:'Рудник -1',bminus:'mine'},{id:'J6',txt:'Казармы -1',bminus:'barracks'},{id:'J7',txt:'Крепость -1',bminus:'fort'},
+ {id:'J8',txt:'Игроки с наибольшим количеством рудников теряют 2 рудника',mostMines:true},
+ {id:'J9',txt:'Все постройки на территориях, где нет ваших войск, разрушаются, территории становятся свободными',abandon:true},
+ {id:'K5',txt:'Карты силы 3 возвращаются',ret:3},{id:'K6',txt:'Карты силы 2 возвращаются',ret:2},{id:'K7',txt:'Карты силы 1 возвращаются',ret:1},
+ {id:'K8',txt:'Каждый игрок может вернуть 1 любую карту из сброса на руку',ret1:true},
+ {id:'L5',txt:'Карты силы 3 нельзя использовать',cban:3},{id:'L6',txt:'Карты силы 2 нельзя использовать',cban:2},
+ {id:'L7',txt:'Карты силы 1 нельзя использовать',cban:1},{id:'L8',txt:'Карты силы 0 нельзя использовать',cban:0},
+ {id:'W5',txt:'Нарсиль перекован — Гондор +1 к силе',fac:['Гондор']},{id:'W6',txt:'Трубит рог Хорнбурга — Рохан +1 к силе',fac:['Рохан']},
+ {id:'W7',txt:'Мифриловая жила — Гномы +1 к силе',fac:['Эребор','Железные холмы','Синие горы']},{id:'W8',txt:'Видения будущего — Имладрис +1 к силе',fac:['Имладрис']},
+ {id:'W9',txt:'Цветение мэллорнов — Лотлориэн +1 к силе',fac:['Лотлориэн']},{id:'W10',txt:'Тьма оставляет леса — Чернолесье +1 к силе',fac:['Чернолесье']},
+];
+const EVMAP={}; EVENTS.forEach(e=>EVMAP[e.id]=e);
+function curEv(){ return G&&G.event?EVMAP[G.event]:null; }
+function evOrdMod(t){ const e=curEv(); return e&&e.ord&&e.ord[0]===t?e.ord[1]:0; }
+function evOrdBanned(k){ const e=curEv(); return !!(e&&e.ban&&ORD[k]&&ORD[k].t===e.ban); }
+function evFacBonus(pi){ const e=curEv(); return !!(e&&e.fac&&pi!=null&&P(pi)&&e.fac.includes(P(pi).f)); }
+function evCardBanned(pi,i){ const e=curEv(); if(!e||e.cban==null) return false; const H=HEROES[P(pi).f]; if(!H||!H[i]||H[i][1]!==e.cban) return false;
+  return P(pi).hand.some(j=>H[j]&&H[j][1]!==e.cban); } // если других карт нет — играть можно
+function evMineGold(pi){ const e=curEv(); return e&&e.mineGold?bldCount(pi,'mine'):0; }
+function shuffled(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+function aliveN(){ return alivePlayers().length; }
+
+// ---- фаза «Событие» ----
+function startEvents(){
+  G.phase='event'; G.gate=null; G.cur=null; G.sel=null; G.ready={}; G.evq=[];
+  // 1) реликвия: только карты, которые подходят под число игроков
+  const n=aliveN(); const ok=RELICS.map((r,i)=>i).filter(i=>{ const r=RELICS[i]; return r.cross||r.swap?n>=2:Math.max(r.from,r.to)<=n; });
+  const ri=ok[Math.floor(Math.random()*ok.length)]; G.relic=ri; const r=RELICS[ri];
+  log(`Реликвия: ${r.txt}`);
+  if(r.cross){ const fa=G.arken[0], fp=G.palantir[0], fr=G.ring[0];
+    G.evq.push({pi:fa,kind:'arrange',k:'palantir'},{pi:fp,kind:'arrange',k:'ring'},{pi:fr,kind:'arrange',k:'arken'}); }
+  else applyRelic(r);
+  // 2) событие: колода, Элронд может заглянуть и убрать верхнюю карту вниз
+  if(!G.evDeck||!G.evDeck.length) G.evDeck=shuffled(EVENTS.map(e=>e.id));
+  G.event=G.evDeck.shift(); const e=EVMAP[G.event]; log(`Событие: ${e.txt}.`);
+  G.evPending=true; evNext(); }
+function applyRelic(r){ const a=G[r.k], n=aliveN();
+  if(r.swap){ [a[0],a[n-1]]=[a[n-1],a[0]]; return; }
+  const pi=a[r.from-1]; a.splice(r.from-1,1); a.splice(r.to-1,0,pi); }
+function evQueueFor(e){ const Q=[], A=alivePlayers();
+  if(e.arken3){ const w=G.arken.find(q=>P(q).alive); P(w).coins+=3; log(`${P(w).f} (Аркенстон): +3 монеты.`); }
+  if(e.ret!=null) for(const q of A){ const p=P(q), H=HEROES[p.f]; const back=p.discard.filter(i=>H[i]&&H[i][1]===e.ret); if(back.length){ p.discard=p.discard.filter(i=>!back.includes(i)); p.hand=p.hand.concat(back); log(`${p.f}: на руку возвращаются ${back.map(i=>H[i][0]).join(', ')}.`); } }
+  if(e.abandon){ for(let t=0;t<N;t++){ const o=G.owner[t], b=G.bld[t]; if(o>=0&&!G.units[t].length&&(b.mine||b.barracks||b.fort)){ G.bld[t]={}; G.owner[t]=-1; log(`«${D.names[t]}»: постройки разрушены, территория свободна.`); } } normalizeOwners(); }
+  if(e.add) for(const q of A) for(let i=0;i<e.add[1];i++) Q.push({pi:q,kind:'add',u:e.add[0]});
+  if(e.rem) for(const q of A) for(let i=0;i<e.rem[1];i++) Q.push({pi:q,kind:'rem',u:e.rem[0]});
+  if(e.tax1) for(const q of A) Q.push({pi:q,kind:'tax1'});
+  if(e.debt) for(const q of A){ let d=terrCount(q); const p=P(q), pay=Math.min(p.coins,d); p.coins-=pay; d-=pay; log(`${p.f}: долг ${terrCount(q)}, оплачено монетами ${pay}${d?', осталось '+d:''}.`); if(d>0) Q.push({pi:q,kind:'debt',n:d}); }
+  if(e.bplus) for(const q of A) Q.push({pi:q,kind:'bplus',b:e.bplus});
+  if(e.bminus) for(const q of A) Q.push({pi:q,kind:'bminus',b:e.bminus});
+  if(e.mostMines){ const mx=Math.max(...A.map(q=>bldCount(q,'mine'))); if(mx>0) for(const q of A) if(bldCount(q,'mine')===mx) Q.push({pi:q,kind:'bminus',b:'mine'},{pi:q,kind:'bminus',b:'mine'}); }
+  if(e.ret1) for(const q of A) if(P(q).discard.length) Q.push({pi:q,kind:'ret1'});
+  return Q; }
+// территории, подходящие для шага
+function evTargets(q){ const out=[];
+  for(let t=0;t<N;t++){ if(G.owner[t]!==q.pi) continue; const u=G.units[t], b=G.bld[t]||{};
+    if(q.kind==='add'&&u.length<CAP&&count(q.pi,q.u)<UNIT[q.u].lim) out.push(t);
+    if(q.kind==='rem'&&u.includes(q.u)) out.push(t);
+    if((q.kind==='tax1'||q.kind==='debt')&&(u.length||(q.kind==='debt'&&(b.mine||b.barracks||b.fort)))) out.push(t);
+    if(q.kind==='bplus'){ const k=q.b; if(k==='fort'){ if(!CASTLE.has(t)&&!b.fort&&!hasFort(q.pi)) out.push(t); } else if(!hasWalls(t)&&!b[k]&&bldCount(q.pi,k)<BLD_LIM[k]) out.push(t); }
+    if(q.kind==='bminus'&&b[q.b]) out.push(t); }
+  return out; }
+function evStepValid(q){ if(!P(q.pi)||!P(q.pi).alive) return false;
+  if(q.kind==='arrange') return aliveN()>1; if(q.kind==='ret1') return P(q.pi).discard.length>0;
+  if(q.kind==='tax1') return P(q.pi).coins>0||evTargets(q).length>0;
+  return evTargets(q).length>0; }
+const EVQ_MSG={add:q=>`Событие: поставьте ${UNIT[q.u].name.toLowerCase()} на свою территорию`,rem:q=>`Событие: уберите ${UNIT[q.u].name.toLowerCase()} со своей территории`,
+  tax1:()=>'Событие: отдайте 1 монету или 1 отряд',debt:q=>`Событие: долг ${q.n} — распустите отряд или снесите постройку`,bplus:q=>`Событие: постройте бесплатно ${BNAME[q.b]}`,
+  bminus:q=>`Событие: снесите ${BNAME[q.b]}`,ret1:()=>'Событие: можете вернуть 1 карту из сброса на руку',arrange:q=>`Реликвия: расставьте фракции на треке ${TRK_NM[q.k]}`};
+const BNAME={mine:'рудник',barracks:'казармы',fort:'крепость'};
+function evNext(){
+  if(G.evPending){ G.evPending=false; G.evq=G.evq.concat(evQueueFor(EVMAP[G.event])); }
+  while(G.evq.length&&!evStepValid(G.evq[0])) G.evq.shift();
+  if(G.evq.length){ const q=G.evq[0]; return gate(q.pi,EVQ_MSG[q.kind](q)); }
+  G.evq=null; normalizeOwners(); checkElims(); if(G.phase==='over') return; startPlan(); }
+// ответы
+function evPick(t){ const q=G.evq&&G.evq[0]; if(!q) return; const p=P(q.pi), u=G.units[t], b=G.bld[t];
+  if(q.kind==='tax1'&&t==='coin'){ if(p.coins<1) return; p.coins--; log(`${p.f} отдаёт 1 монету.`); G.evq.shift(); return evNext(); }
+  if(q.kind==='ret1'){ if(t==null){ G.evq.shift(); return evNext(); } if(!p.discard.includes(t)) return; p.discard=p.discard.filter(i=>i!==t); p.hand.push(t); log(`${p.f} возвращает на руку «${HEROES[p.f][t][0]}».`); G.evq.shift(); return evNext(); }
+  if(!evTargets(q).includes(t)) return;
+  if(q.kind==='add'){ u.push(q.u); log(`${p.f}: +${UNIT[q.u].name.toLowerCase()} в «${D.names[t]}».`); }
+  else if(q.kind==='rem'){ u.splice(u.indexOf(q.u),1); log(`${p.f}: −${UNIT[q.u].name.toLowerCase()} в «${D.names[t]}».`); }
+  else if(q.kind==='tax1'||q.kind==='debt'){ if(u.length){ const w=u.slice().sort((x,y)=>UNIT[x].str-UNIT[y].str)[0]; return evAskUnit(t); } else { const k=['mine','barracks','fort'].find(k=>b[k]); delete b[k]; log(`${p.f}: снесено (${BNAME[k]}) в «${D.names[t]}».`); } }
+  else if(q.kind==='bplus'){ b[q.b]=true; log(`${p.f}: бесплатно ${BNAME[q.b]} в «${D.names[t]}».`); }
+  else if(q.kind==='bminus'){ delete b[q.b]; log(`${p.f}: снесено (${BNAME[q.b]}) в «${D.names[t]}».`); }
+  evDone(q); }
+// выбор, какой отряд распустить на территории
+function evAskUnit(t){ G.evq[0].t=t; save(); }
+function evPickUnit(i){ const q=G.evq&&G.evq[0]; if(!q||q.t==null) return; const u=G.units[q.t], p=P(q.pi); if(i<0||i>=u.length) return;
+  const x=u.splice(i,1)[0]; log(`${p.f}: распущен отряд (${UNIT[x].name.toLowerCase()}) в «${D.names[q.t]}».`); delete q.t; evDone(q); }
+function evDone(q){ normalizeOwners();
+  if(q.kind==='debt'){ q.n--; if(q.n>0&&evStepValid(q)) return save(); }
+  G.evq.shift(); evNext(); }
+function evArrange(order){ const q=G.evq&&G.evq[0]; if(!q||q.kind!=='arrange') return; const a=G[q.k], n=aliveN(), me=q.pi;
+  const pos=a.indexOf(me); const rest=order.filter(x=>x!==me&&a.slice(0,n).includes(x));
+  if(rest.length!==n-1) return; const na=[]; let r=0; for(let i=0;i<n;i++) na.push(i===pos?me:rest[r++]); for(let i=0;i<n;i++) a[i]=na[i];
+  log(`${P(me).f} расставляет трек ${TRK_NM[q.k]}: ${na.map(x=>P(x).f).join(', ')}.`); G.evq.shift(); evNext(); }
+// время вышло / игрок не на связи: потери выполняются сами, бонусы пропускаются
+function evAuto(isBot){ const q=G.evq&&G.evq[0]; if(!q) return;
+  if(q.kind==='arrange'){ const a=G[q.k], n=aliveN(); const rest=a.slice(0,n).filter(x=>x!==q.pi); if(isBot) rest.sort((x,y)=>(allied(q.pi,y)?1:0)-(allied(q.pi,x)?1:0)); return evArrange(rest); }
+  const T=evTargets(q);
+  if(q.kind==='ret1'){ if(isBot){ const p=P(q.pi), H=HEROES[p.f]; const best=p.discard.slice().sort((x,y)=>H[y][1]-H[x][1])[0]; return evPick(best); } return evPick(null); }
+  if(!isBot&&(q.kind==='add'||q.kind==='bplus')){ G.evq.shift(); return evNext(); }
+  if(q.kind==='tax1'&&P(q.pi).coins>0) return evPick('coin');
+  if(q.t!=null){ const u=G.units[q.t]; const i=u.indexOf(u.slice().sort((x,y)=>UNIT[x].str-UNIT[y].str)[0]); return evPickUnit(i); }
+  if(!T.length){ G.evq.shift(); return evNext(); }
+  // бот: ставит туда, где граница опаснее; снимает там, где безопаснее
+  let t=T[0]; if(isBot&&typeof distMap==='function'){ try{ const dm=distMap(q.pi); const sc=x=>dm[x]==null?99:dm[x]; T.sort((x,y)=>sc(x)-sc(y)); t=(q.kind==='add'||q.kind==='bplus')?T[0]:T[T.length-1]; }catch(e){ t=T[0]; } }
+  evPick(t); if(G.evq&&G.evq[0]===q&&q.t!=null) evAuto(isBot); }
+// Элронд: посмотреть следующее событие и, если хочется, убрать его вниз колоды
+function elrondPeek(){ if(!G.evDeck||!G.evDeck.length) G.evDeck=shuffled(EVENTS.map(e=>e.id)); return G.evDeck[0]; }
+function elrondBottom(){ if(!G.evDeck||!G.evDeck.length) return; G.evDeck.push(G.evDeck.shift()); }
 </script>
 <script>const CARDIMG={"Имладрис|Элладан": "04_3", "Харадрим|Мухад": "12_2", "Арнор|Арведуи": "10_2", "Мордор|Назгул на твари": "08_0", "Мглистые горы|Горкил": "n4_misty_3", "Мордор|Назгул пеший": "08_2", "Арнор|Арафант": "10_4", "Мглистые горы|Голлум": "n4_misty_6", "Харадрим|Кастамир": "12_3", "Лотлориэн|Галадриэль": "06_6t", "Лотлориэн|Древобород": "06_1", "Изенгард|Углук": "n4_isengard_2", "Арнор|Исильдур": "10_1", "Мордор|Голос Саурона": "08_3", "Чернолесье|Трандуил": "05_0", "Харадрим|Суладан": "12_0t", "Имладрис|Эрестор": "04_6", "Мглистые горы|Азог": "n4_misty_0", "Арнор|Элендиль": "10_0", "Гондор|Берегонд": "02_4", "Рохан|Гамлинг": "n4_rohan_4", "Рохан|Эомер": "n4_rohan_1", "Арнор|Ундулус": "10_5", "Изенгард|Вульфгар": "n4_isengard_3", "Рохан|Теодред": "n4_rohan_2", "Чернолесье|Тауриэль": "05_3t", "Ангмар|Король чародей": "11_0", "Гондор|Арагорн": "02_0", "Харадрим|Алатар": "12_6t", "Изенгард|Маухур": "n4_isengard_4", "Ангмар|Халдар": "11_3", "Ангмар|Гольфимбул": "11_4", "Харадрим|Поландо": "12_5", "Чернолесье|Беорн": "05_2", "Мордор|Гришнак": "08_5", "Мглистые горы|Дрогот": "n4_misty_5", "Чернолесье|Радагаст": "05_6t", "Рохан|Теоден": "n4_rohan_0", "Рохан|Эовин": "n4_rohan_5", "Гондор|Дэнетор": "02_5", "Мордор|Назгул на коне": "08_1", "Ангмар|Рогаш": "11_2", "Харадрим|Салеме": "12_4", "Рохан|Хама": "n4_rohan_3", "Изенгард|Грима": "n4_isengard_5", "Арнор|Мальбет": "10_6", "Ангмар|Карш": "11_5", "Лотлориэн|Румил": "06_3", "Рохан|Ган-Бури-Ган": "n4_rohan_6", "Чернолесье|Леголас": "05_1", "Изенгард|Шарку": "n4_isengard_1", "Мордор|Саурон": "08_6", "Чернолесье|Галион": "05_5", "Мглистые горы|Бурдур": "n4_misty_2", "Изенгард|Лурц": "n4_isengard_0", "Арнор|Аранарт": "10_3", "Лотлориэн|Келеборн": "06_5", "Мглистые горы|Болг": "n4_misty_1", "Имладрис|Гвайхир": "04_1", "Харадрим|Гунбатар": "12_1", "Гондор|Боромир": "02_1", "Имладрис|Элрохир": "04_4", "Гондор|Фарамир": "02_2", "Гондор|Гэндальф": "02_6t", "Имладрис|Арвен": "04_5t", "Мглистые горы|Гробок": "n4_misty_4", "Изенгард|Саруман": "n4_isengard_6", "Мордор|Готмог": "08_4", "Имладрис|Глорфиндел": "04_2", "Лотлориэн|Халдир": "06_2", "Имладрис|Элронд": "04_0", "Лотлориэн|Орофин": "06_4", "Гондор|Имрахиль": "02_3", "Чернолесье|Сирен": "05_4", "Ангмар|Моргамир": "11_1", "Лотлориэн|Амрот": "06_0", "Ангмар|Гульматар": "11_6", "Линдон|Гиль-галад": "n4_lindon_0", "Линдон|Кирдан": "n4_lindon_1", "Линдон|Келебримбор": "n4_lindon_2", "Линдон|Аранвион": "n4_lindon_3", "Линдон|Гилдор": "n4_lindon_4", "Линдон|Галдор": "n4_lindon_5", "Линдон|Пенголод": "n4_lindon_6", "Синие горы|Торин II Дубощит": "n4_bluemts_0", "Синие горы|Фили": "n4_bluemts_1", "Синие горы|Кили": "n4_bluemts_2", "Синие горы|Двалин": "n4_bluemts_3", "Синие горы|Оин": "n4_bluemts_4", "Синие горы|Бифур, Бофур, Бомбур": "n4_bluemts_5", "Синие горы|Ори": "n4_bluemts_6", "Железные холмы|Даин II Железностоп": "n4_ironhills_0", "Железные холмы|Грор": "n4_ironhills_1", "Железные холмы|Фрор": "n4_ironhills_2", "Железные холмы|Нарин": "n4_ironhills_3", "Железные холмы|Мурин": "n4_ironhills_4", "Железные холмы|Драр": "n4_ironhills_5", "Железные холмы|Торин III Каменный Шлем": "n4_ironhills_6", "Эребор|Трор": "n4_erebor_0", "Эребор|Траин II": "n4_erebor_1", "Эребор|Гимли": "n4_erebor_2", "Эребор|Глоин": "n4_erebor_3", "Эребор|Бард": "n4_erebor_4", "Эребор|Дрозд Эребора": "n4_erebor_5", "Эребор|Балин": "n4_erebor_6", "Хоббиты|Бандобрас": "n4_hobbits_0", "Хоббиты|Сэмвайз": "n4_hobbits_1", "Хоббиты|Фродо": "n4_hobbits_2", "Хоббиты|Мериадок": "n4_hobbits_3", "Хоббиты|Перегрин": "n4_hobbits_4", "Хоббиты|Бильбо": "n4_hobbits_5", "Хоббиты|Том Бомбадил": "n4_hobbits_6"};
 // ===== Интерфейс v2 =====
@@ -2112,6 +2254,7 @@ function mapPickClick(mp,t){ const b=G.battle;
 function clickT(t){
   if(!G){ if(MSEL.on) mselToggle(t); return; }
   if(isOff(t)) return;
+  if(G.phase==='event'&&!G.battle){ const q=G.evq&&G.evq[0]; if(q&&evCanAct(q)&&q.t==null&&evTargets(q).includes(t)){ evPick(t); render(); } return; }
   { const mp=mapPick(); if(mp){ if(!MPK.ack||Date.now()-(MPK.t0||0)<700) return; // защита от случайного двойного клика по «Завершить бой»
     if(!mp.opts.includes(t)){ msg='Сюда нельзя — выберите подсвеченную территорию'; renderAlert(); return; } mapPickClick(mp,t); render(); return; } }
   if(G.gate) return; msg='';
@@ -2208,7 +2351,7 @@ function playersBox(){
 function terrInfo(t){ return ''; const o=G.owner[t], b=G.bld[t];
   const bl=[CASTLE.has(t)?'замок':'',b.fort?'крепость':'',b.mine?'рудник':'',b.barracks?'казарма':''].filter(Boolean).join(', ');
   return `<div class="ti"><b>${esc(D.names[t])}</b>${bl?' · '+bl:''}<br>${o>=0?esc(P(o).f):'ничья'} · ${G.units[t].length?G.units[t].map(u=>UNIT[u].name).join(', '):'нет войск'}<br><small>Соседи: ${[...ADJ[t]].map(n=>esc(D.names[n])).join(', ')}</small></div>`; }
-function otok(k,js,dis,cls){ return `<button ${dis?'disabled':''} class="otok ${cls||''}" onclick="${js}"><img src="ui/ord_${k}.png" alt=""><span>${ORD[k].label}</span></button>`; }
+function otok(k,js,dis,cls){ if(G&&G.phase==='plan'&&evOrdBanned(k)) dis=true; return `<button ${dis?'disabled':''} class="otok ${cls||''}" onclick="${js}"><img src="ui/ord_${k}.png" alt=""><span>${ORD[k].label}</span></button>`; }
 function btn(label,js,dis,cls){ return `<button ${dis?'disabled':''} class="${cls||''}" onclick="${js}">${label}</button>`; }
 function act(t,w){ msg=doAct('buy',[t,w])||''; render(); }
 function actor(){ return G?(NET.on?myIndex():G.cur):null; }
@@ -2231,6 +2374,7 @@ function renderPanel(){
   else if(waiting&&simPhase()){ const left=alivePlayers().filter(q=>!G.ready[q]);
     h+=`<h3>${G.phase==='plan'?'Замыслы':'Владычество'}</h3><p class="wait">Вы закончили. Ждём остальных: ${left.map(q=>crest(q)+'<b>'+esc(P(q).f)+'</b>').join(', ')||'—'}</p><p><small>Все игроки делают эту фазу одновременно. Как только все нажмут «Готово», игра пойдёт дальше.</small></p>`; }
   else if(waiting){ const w=G.solo&&botBusy()?decider():G.gate?G.gate.pi:pi; h+=`<p class="wait">Ходит ${crest(w)}<b>${esc(P(w).f)}</b>${P(w).name?' ('+esc(P(w).name)+')':''}. Ждём…</p>${(NET.pres&&!NET.pres.includes(w))?'<p><small>Игрок не на связи. Если он не вернётся в течение минуты, его ход будет пропущен.</small></p>':''}${G.gate?`<p><small>${esc(G.gate.msg)}</small></p>`:''}`; if(G.battle) h+=battleTab(); }
+  else if(G.phase==='event'&&!G.battle&&G.evq&&G.evq.length&&evCanAct(G.evq[0])){ h+=evPanelHtml(); }
   else if(mapPick()){ const mp=mapPick(); h+=mapPickHtml(mp); if(mp.kind==='support'&&MPK.ack){ ET={label:'Готово',js:'supportDone()'}; ET_READY=true; } }
   else if(G.gate){ h+=`<p>Ожидание: ${esc(P(G.gate.pi).f)}</p>`; }
   else if(G.phase==='build'){
@@ -2276,7 +2420,7 @@ function renderPanel(){
 }
 let ET=null, psTab=null, CAN=new Set(), ET_READY=false;
 function markCan(){ for(let t=0;t<N;t++) paths[t].classList.toggle('can',CAN.has(t)&&focus!==t); }
-function phaseChips(){ const L=[['plan','Замыслы'],['palantir','Палантир'],['attack','Приказы'],['build','Владычество']];
+function phaseChips(){ const L=[['plan','Замыслы'],['palantir','Палантир'],['attack','Приказы'],['build','Владычество'],['event','Событие']];
   return `<div class="chips"><span class="rnd">Раунд ${G.round}</span>`+L.map(([k,n],i)=>`<span class="chip${G.phase===k?' on':''}">${n}</span>`).join('<span class="arr">›</span>')+`</div>`; }
 function steps(list,act){ return `<ol class="steps">`+list.map((t,i)=>`<li class="${i<act?'done':i===act?'now':''}"><span class="sn">${i<act?'✓':i+1}</span><span>${t}</span></li>`).join('')+`</ol>`; }
 function fitTray(){ const R=document.documentElement; R.style.removeProperty('--th'); if(!G) return;
@@ -2480,7 +2624,7 @@ function battlePanel(ro,noHead){
   if(b.stage==='support'&&b.supOffer){ const o=b.supOffer; return head+`<p>${esc(P(o.from).f)} (бот) предлагает вам поддержку из «${esc(D.names[o.t])}».</p><div class="ob">`+btn('Принять','supOfferAns(true)',false,'main')+btn('Отказаться','supOfferAns(false)')+`</div>`; }
   if(b.stage==='support'){ const n=b.supQ[0]; return head+`<p>Поддержка из «${esc(D.names[n])}»:</p><div class="ob">`+(supOK(G.orders[n]&&G.orders[n].p,'a')?btn('За '+esc(P(b.att).f),"supportChoose('a');render()"):'')+(supOK(G.orders[n]&&G.orders[n].p,'d')?btn('За '+esc(P(b.def).f),"supportChoose('d');render()"):'')+btn('Никого','supportChoose(null);render()')+`</div>`; }
   if(b.stage==='cardA'||b.stage==='cardD'||b.stage==='repick'){ const pi=b.stage==='cardA'?b.att:b.stage==='cardD'?b.def:bp(b.repickSide); const p=P(pi), H=HEROES[p.f]; cardFac=p.f;
-    return head+`<h4>${esc(p.f)}: выберите героя</h4><div class="cards">`+byStr(p.f,p.hand).map(i=>cardHtml(H[i],`pickCard(${i});render()`)).join('')+`</div><p><small>Сброс: ${byStr(p.f,p.discard).map(i=>esc(H[i][0])).join(', ')||'—'}</small></p>`; }
+    return head+`<h4>${esc(p.f)}: выберите героя</h4><div class="cards">`+byStr(p.f,p.hand).map(i=>evCardBanned(pi,i)?`<div style="opacity:.35;pointer-events:none">${cardHtml(H[i],'')}</div>`:cardHtml(H[i],`pickCard(${i});render()`)).join('')+`</div>${G.event&&EVMAP[G.event].cban!=null?`<p><small>Событие: карты силы ${EVMAP[G.event].cban} сейчас нельзя использовать.</small></p>`:''}<p><small>Сброс: ${byStr(p.f,p.discard).map(i=>esc(H[i][0])).join(', ')||'—'}</small></p>`; }
   if(b.stage==='choice'){ const a=b.ask, pi=bp(a.side), p=P(pi), H=HEROES[p.f], o=OTH(a.side); cardFac=p.f;
     let h=head+`<h4>${esc(a.msg)}</h4>`;
     const skip=btn('Не использовать','answer(null);render()');
@@ -2505,6 +2649,7 @@ function battlePanel(ro,noHead){
   if(b.stage==='post'){ const a=b.ask, pi=bp(a.side); let h=head;
     if(a.kind==='gwaihir'){ const opts=[]; for(let t=0;t<N;t++) if(t!==b.to&&G.owner[t]===pi&&G.units[t].length+G.units[b.to].length<=CAP) opts.push(t); h+=`<h4>Гвайхир: перенести войска на свою территорию?</h4><div class="ob">`+opts.map(t=>btn(esc(D.names[t]),`postAnswer(${t});render()`)).join('')+btn('Остаться','postAnswer(null);render()')+`</div>`; }
     if(a.kind==='ghan'){ const opts=[]; for(let f=0;f<N;f++) if(G.owner[f]===pi&&G.units[f].length) for(const t of ADJ[f]) if(G.units[t].length<CAP&&(G.owner[t]===pi||(G.owner[t]===-1&&!G.units[t].length))) opts.push([f,t]); h+=`<h4>Ган-Бури-Ган: передвинуть свои отряды на соседнюю территорию?</h4><select id="ghv">${opts.map(([f,t],i)=>`<option value="${i}">${esc(D.names[f])} (${G.units[f].length}) → ${esc(D.names[t])}</option>`).join('')}</select> <select id="ghn">${[1,2,4].map(n=>`<option value="${n}"${n===4?' selected':''}>${n===4?'все, сколько поместится':n+' отр.'}</option>`).join('')}</select>`+btn('Передвинуть',`const o=${JSON.stringify(opts)}[+document.getElementById('ghv').value]; const n=+document.getElementById('ghn').value; postAnswer([o[0],o[1],n===4?0:n]);render()`,false,'main')+btn('Пропустить','postAnswer(null);render()'); }
+    if(a.kind==='elrond'){ const nx=EVMAP[elrondPeek()]; h+=`<h4>Элронд: следующее событие — «${esc(nx.txt)}»</h4><div class="ob">`+btn('Оставить','postAnswer(false);render()')+btn('Убрать вниз колоды','postAnswer(true);render()')+`</div>`; }
     if(a.kind==='bilbo'){ h+=`<h4>Бильбо: займите первое место на любом треке</h4>`+trackPickHtml(bp(a.side),'postAnswer'); }
     if(a.kind==='pengolod'){ h+=`<h4>Пенголод: опустите ${esc(P(bp(OTH(a.side))).f)} на 1 деление вниз — выберите трек</h4>`+trackPickHtml(bp(OTH(a.side)),'postAnswer',true); }
     return h; }
@@ -2726,7 +2871,7 @@ function renderL2(){
   const nd=showHand?Math.max(0,6-pm.discard.length):6;
   l2Box('l2top').innerHTML=`<div class="l2p hand"><h5>Карты на руке${showHand?` (${pm.hand.length})`:''}</h5><div class="l2row">${hand||'<i class="l2n">—</i>'}</div></div>`+
     `<div class="l2p ev"><h5>События</h5><div class="l2row"><img class="l2c" src="ui/ev_back.webp" alt="Колода событий" title="Колода событий"></div></div>`+
-    `<div class="l2p ev"><h5>Текущее</h5><div class="l2row"><div class="l2c l2slot">нет</div></div></div>`+
+    `<div class="l2p ev"><h5>Текущее</h5><div class="l2row">${G.event?`<div class="l2c evc" onclick="evShow()" title="${esc(EVMAP[G.event].txt)}"><b>Событие</b>${esc(EVMAP[G.event].txt)}</div>`:'<div class="l2c l2slot">нет</div>'}${G.relic!=null?`<div class="l2c evc rel" onclick="evShow()" title="${esc(RELICS[G.relic].txt)}"><b>Реликвия</b>${esc(RELICS[G.relic].txt)}</div>`:''}</div></div>`+
     `<div class="l2p dis"><h5>Карты в сбросе</h5><div class="l2row">${dis}${'<div class="l2c l2slot"></div>'.repeat(nd)}</div></div>`;
   // 5–6: треки и настройки
   const cols=[['ui/t_pal.png','Палантир',G.palantir],['ui/t_ark.png','Аркенстон',G.arken],['ui/t_ring.png','Кольцо',G.ring]];
@@ -2803,6 +2948,7 @@ function timeoutAct(){ const b=G.battle;
   // время вышло: засчитывается только то, что игрок успел; дальше как будто нажата «Готово»
   const d=decider(); if(d==null) return; const nm=P(d).f; focus=null;
   if(b){ if(b.stage==='support'&&b.supQ.length){ log(`${nm}: время вышло — без поддержки.`); supportChoose(null); } return; }
+  if(G.phase==='event'){ log(`${nm}: время вышло.`); evAuto(false); return; }
   if(G.phase==='plan'){ log(`${nm}: время вышло — приказы приняты как есть.`); planDone(d); }
   else if(G.phase==='palantir'){ log(`${nm}: время вышло — палантир без изменений.`); palantirDone(); }
   else if(G.phase==='build'){ log(`${nm}: время вышло — владычество закончено.`); buildDone(d); }
@@ -2866,6 +3012,24 @@ function musUse(blobs){ MUSIC.length=0; if(blobs.length){ blobs.forEach(b=>MUSIC
 function musPick(){ const i=document.createElement('input'); i.type='file'; i.multiple=true; i.accept='audio/*';
   i.onchange=async()=>{ const fs=[...i.files]; if(!fs.length) return; try{ await MDB.put(fs); }catch(e){} musUse(fs); musStart(); renderHud(); }; i.click(); }
 async function musReset(){ try{ await MDB.put([]); }catch(e){} musUse([]); musStart(); renderHud(); }
+
+// ===== фаза «Событие»: панель =====
+function evCanAct(q){ if(!q) return false; if(G.solo) return q.pi===G.solo.human; if(NET.on) return q.pi===myIndex(); return !G.gate||G.gate.pi===q.pi; }
+function evShow(){ const e=G.event?EVMAP[G.event]:null, r=G.relic!=null?RELICS[G.relic]:null; msg=(r?'Реликвия: '+r.txt+'\n':'')+(e?'Событие: '+e.txt+' (действует весь раунд, до следующего события)':''); renderAlert(); }
+function evPanelHtml(){ const q=G.evq[0], p=P(q.pi), e=EVMAP[G.event]; let h=`<h3>Событие</h3><p><b>${esc(e.txt)}</b></p><h4>${esc(EVQ_MSG[q.kind](q))}</h4>`;
+  if(q.kind==='arrange'){ const a=G[q.k], n=aliveN(); EVAR=EVAR&&EVAR.k===q.k?EVAR:{k:q.k,list:[]};
+    const others=a.slice(0,n).filter(x=>x!==q.pi&&!EVAR.list.includes(x));
+    h+=`<p>Нажимайте фракции по порядку сверху вниз. Ваше место (${a.indexOf(q.pi)+1}-е) не меняется.</p><p>Порядок: ${EVAR.list.map(x=>crest(x)+esc(P(x).f)).join(' → ')||'—'}</p><div class="ob">`+others.map(x=>btn(esc(P(x).f),`EVAR.list.push(${x});render()`)).join('')+`</div>`;
+    if(!others.length){ ET={label:'Готово',js:'evArrange(EVAR.list);EVAR=null;render()'}; ET_READY=true; }
+    h+=`<div class="ob">`+btn('Сначала','EVAR.list=[];render()')+`</div>`; return h; }
+  if(q.kind==='ret1'){ const H=HEROES[p.f]; cardFac=p.f; h+=`<div class="cards">`+byStr(p.f,p.discard).map(i=>cardHtml(H[i],`evPick(${i});render()`)).join('')+`</div>`; ET={label:'Не возвращать',js:'evPick(null);render()'}; return h; }
+  if(q.t!=null){ const u=G.units[q.t]; h+=`<p>Какой отряд распустить в «${esc(D.names[q.t])}»?</p><div class="ob">`+u.map((x,i)=>btn(esc(UNIT[x].name),`evPickUnit(${i});render()`)).join('')+`</div>`; return h; }
+  const T=evTargets(q); T.forEach(t=>CAN.add(t));
+  if(q.kind==='tax1'&&p.coins>0) h+=`<div class="ob">`+btn('Отдать 1 монету',"evPick('coin');render()",false,'main')+`</div><p>или выберите территорию, где распустить отряд:</p>`;
+  h+=`<p><small>Нажмите подсвеченную территорию на карте или кнопку:</small></p><div class="ob">`+T.map(t=>btn(esc(D.names[t]),`evPick(${t});render()`)).join('')+`</div>`;
+  if(q.kind==='add'||q.kind==='bplus') ET={label:'Пропустить',js:'G.evq.shift();evNext();render()'};
+  return h; }
+let EVAR=null;
 </script>
 <div id="testbadge" style="position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99999;background:#c0392b;color:#fff;font:bold 13px sans-serif;padding:3px 12px;border-radius:10px;pointer-events:none;opacity:.9">ТЕСТОВАЯ ВЕРСИЯ</div><div id="devgate" style="position:fixed;inset:0;z-index:100000;background:#0d0a07;display:flex;align-items:center;justify-content:center;font-family:serif;color:#f1e3c8"><div style="text-align:center"><h2 style="color:#e8c36a">Тестовая версия — только для разработчиков</h2><p>Введите пароль</p><input id="devpw" type="password" style="font-size:18px;padding:6px 10px;border-radius:8px;border:1px solid #7a5530;background:#1c140c;color:#fff"> <button id="devgo" style="font-size:16px;padding:6px 14px;border-radius:8px">Войти</button><p id="deverr" style="color:#ff6a5a;min-height:1em"></p></div></div>
 <script>(function(){var H='280dc6164a8f9d5d5f13f7b18510870b0cb842b9f409c0fdc22d050760584f4a',k='dev_ok';function ok(){var g=document.getElementById('devgate');if(g)g.remove();}
