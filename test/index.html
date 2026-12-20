@@ -750,6 +750,14 @@ body.L2 #panel .otok{flex-direction:column}
 .crs .ally{position:relative;display:inline-block}.crs .ally i{position:absolute;right:-4px;bottom:-4px;background:#3a2c18;border:1px solid #c99a4a;border-radius:8px;font:700 11px Georgia,serif;font-style:normal;color:#ffd77a;padding:0 4px;line-height:15px}
 .musset{display:flex;align-items:center;gap:8px}.musset button{padding:2px 8px!important;font-size:18px!important}.musset input{flex:1;accent-color:#e8c36a}
 .l2c.evc{display:flex;flex-direction:column;gap:3px;padding:5px;box-sizing:border-box;font:11px/1.2 Georgia,serif;color:#f1e4c4;background:linear-gradient(#3a2c18,#1f170d);border:1px solid #c99a4a;border-radius:6px;overflow:hidden;cursor:pointer;text-align:center}.l2c.evc b{color:#ffd77a;font-size:10px;text-transform:uppercase;letter-spacing:.05em}.l2c.evc.rel{border-color:#8fb3d9}.l2c.evc.rel b{color:#9cc8ff}
+.evx{position:relative;container-type:inline-size;aspect-ratio:480/700;background:center/100% 100% no-repeat;cursor:zoom-in;overflow:hidden}
+.evx.rel{background-image:url(ui/relic_face.webp);aspect-ratio:480/720}.evx.evt{background-image:url(ui/event_face.webp);aspect-ratio:480/680}
+.l2c.evx{width:auto;height:calc(var(--lt) - 40px)}
+.evbig.evx{height:96%;max-width:95%}
+.evx b{position:absolute;left:15%;right:15%;text-align:center;color:#f3d27a;font:700 7.5cqw Georgia,serif;text-shadow:0 1px 2px #000;white-space:nowrap}
+.evx.rel b{top:14.3%}.evx.evt b{top:14.6%}
+.evx p{position:absolute;left:14%;right:14%;margin:0;display:flex;align-items:center;justify-content:center;text-align:center;color:#3a2410;font:600 6.8cqw/1.25 Georgia,serif}
+.evx.rel p{top:25%;bottom:12%}.evx.evt p{top:25%;bottom:16%}
 </style><link rel="preload" as="image" href="map_lo.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -2870,8 +2878,8 @@ function renderL2(){
   const dis=showHand?byStr(pm.f,pm.discard).map(i=>l2Card(pm.f,i,'gone')).join(''):'';
   const nd=showHand?Math.max(0,6-pm.discard.length):6;
   l2Box('l2top').innerHTML=`<div class="l2p hand"><h5>Карты на руке${showHand?` (${pm.hand.length})`:''}</h5><div class="l2row">${hand||'<i class="l2n">—</i>'}</div></div>`+
-    `<div class="l2p ev"><h5>События</h5><div class="l2row"><img class="l2c" src="ui/ev_back.webp" alt="Колода событий" title="Колода событий"></div></div>`+
-    `<div class="l2p ev"><h5>Текущее</h5><div class="l2row">${G.event?`<div class="l2c evc" onclick="evShow()" title="${esc(EVMAP[G.event].txt)}"><b>Событие</b>${esc(EVMAP[G.event].txt)}</div>`:'<div class="l2c l2slot">нет</div>'}${G.relic!=null?`<div class="l2c evc rel" onclick="evShow()" title="${esc(RELICS[G.relic].txt)}"><b>Реликвия</b>${esc(RELICS[G.relic].txt)}</div>`:''}</div></div>`+
+    `<div class="l2p ev"><h5>Колоды</h5><div class="l2row"><img class="l2c" src="ui/relic_back.webp" alt="Колода реликвий" title="Колода реликвий" onclick="evShow()"><img class="l2c" src="ui/ev_back.webp" alt="Колода событий" title="Колода событий" onclick="evShow()"></div></div>`+
+    `<div class="l2p ev"><h5>Текущее</h5><div class="l2row">${G.relic!=null?evCardHtml('rel'):''}${G.event?evCardHtml('ev'):''}${G.relic==null&&!G.event?'<div class="l2c l2slot">нет</div>':''}</div></div>`+
     `<div class="l2p dis"><h5>Карты в сбросе</h5><div class="l2row">${dis}${'<div class="l2c l2slot"></div>'.repeat(nd)}</div></div>`;
   // 5–6: треки и настройки
   const cols=[['ui/t_pal.png','Палантир',G.palantir],['ui/t_ark.png','Аркенстон',G.arken],['ui/t_ring.png','Кольцо',G.ring]];
@@ -2883,7 +2891,7 @@ function renderL2(){
   const simG=simPhase(), cur=G.cur;
   l2Box('l2cur').innerHTML=(simG?`<img src="${me!=null?crestF(P(me).f):'ui/t_ring.png'}" alt=""><b>Ходят все</b><small>готовы ${alivePlayers().filter(q=>G.ready[q]).length} из ${alivePlayers().length}</small>`:(cur!=null?`<img src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>${me===cur?'ваш ход':'ходит'}</small>`:''))+'<span id="l2tm"></span>';
   // 8: поле увеличения
-  const z=l2Box('l2zoom'); z.style.display=L2Z?'':'none'; if(L2Z){ z.innerHTML=`<span class="x" onclick="l2Zoom(null)">×</span><img src="ui/cards/${L2Z}.webp" alt="" onclick="l2Zoom(null)" style="cursor:zoom-out">`; }
+  const z=l2Box('l2zoom'); z.style.display=L2Z?'':'none'; if(L2Z){ z.innerHTML=`<span class="x" onclick="l2Zoom(null)">×</span>`+(L2Z==='ev:rel'||L2Z==='ev:ev'?`<div onclick="l2Zoom(null)" style="cursor:zoom-out;height:100%;display:flex;justify-content:center">${evCardHtml(L2Z==='ev:rel'?'rel':'ev',true)}</div>`:`<img src="ui/cards/${L2Z}.webp" alt="" onclick="l2Zoom(null)" style="cursor:zoom-out">`); }
   // 9–11: игроки, кнопки, территория, запас
   const un=canUndo(actor());
   const crs=G.players.map((p,i)=>{ const im=`<img class="${p.alive?'':'gone'}${i===cur?' cur':''}" src="${crestF(p.f)}" title="${esc(p.f)}${teamOf(i)?' · Команда '+teamOf(i):''}${p.alive?'':' — выбыла'}" alt="">`; return (i!==me&&seeAlly(i))?`<span class="ally" title="Союзник: ${esc(p.f)}, золото ${p.coins}">${im}<i>${p.coins}</i></span>`:im; }).join('');
@@ -3030,6 +3038,9 @@ function evPanelHtml(){ const q=G.evq[0], p=P(q.pi), e=EVMAP[G.event]; let h=`<h
   if(q.kind==='add'||q.kind==='bplus') ET={label:'Пропустить',js:'G.evq.shift();evNext();render()'};
   return h; }
 let EVAR=null;
+
+function evCardHtml(kind,big){ const rel=kind==='rel'; const tx=rel?RELICS[G.relic].txt:EVMAP[G.event].txt;
+  return `<div class="${big?'evbig':'l2c'} evx ${rel?'rel':'evt'}" ${big?'':`onclick="l2Zoom('ev:${kind}')"`} title="${esc(tx)}"><b>${rel?'Реликвия':'Событие'}</b><p>${esc(tx)}</p></div>`; }
 </script>
 <div id="testbadge" style="position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99999;background:#c0392b;color:#fff;font:bold 13px sans-serif;padding:3px 12px;border-radius:10px;pointer-events:none;opacity:.9">ТЕСТОВАЯ ВЕРСИЯ</div><div id="devgate" style="position:fixed;inset:0;z-index:100000;background:#0d0a07;display:flex;align-items:center;justify-content:center;font-family:serif;color:#f1e3c8"><div style="text-align:center"><h2 style="color:#e8c36a">Тестовая версия — только для разработчиков</h2><p>Введите пароль</p><input id="devpw" type="password" style="font-size:18px;padding:6px 10px;border-radius:8px;border:1px solid #7a5530;background:#1c140c;color:#fff"> <button id="devgo" style="font-size:16px;padding:6px 14px;border-radius:8px">Войти</button><p id="deverr" style="color:#ff6a5a;min-height:1em"></p></div></div>
 <script>(function(){var H='280dc6164a8f9d5d5f13f7b18510870b0cb842b9f409c0fdc22d050760584f4a',k='dev_ok';function ok(){var g=document.getElementById('devgate');if(g)g.remove();}
