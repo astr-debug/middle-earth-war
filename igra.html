@@ -744,6 +744,7 @@ body.L2 #panel .otok{flex-direction:column}
 #l2tm{margin-left:6px;font:700 15px Georgia,serif;color:#ffe7a3}#l2tm:empty{display:none}#l2tm.low{color:#ff6b5a}
 .tmset{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;color:#ecdcb6;margin:0}.tmset select{flex:1;background:#1b140c;color:#ecdcb6;border:1px solid #8a6d2d;border-radius:6px;padding:6px;font:14px Georgia,serif}
 .mmodes{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:6px 0}.mmodes button{padding:4px 10px}
+.crs .ally{position:relative;display:inline-block}.crs .ally i{position:absolute;right:-4px;bottom:-4px;background:#3a2c18;border:1px solid #c99a4a;border-radius:8px;font:700 11px Georgia,serif;font-style:normal;color:#ffd77a;padding:0 4px;line-height:15px}
 </style><link rel="preload" as="image" href="map_lo.jpg" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -846,7 +847,7 @@ function hostRelay(room){ try{ NET.relay&&NET.relay.destroy(); }catch(e){} const
   r.on('disconnected',()=>setTimeout(()=>{ if(NET.relay===r) r.reconnect(); },2000)); }
 function hostStart(){
   const L=NET.lobby; if(L.players.length<2){ alert('Нужно минимум 2 игрока'); return; }
-  newGame(L.players.map(p=>p.f),L.off||[]); L.players.forEach((p,i)=>{ G.players[i].tok=p.tok; G.players[i].name=p.name; });
+  newGame(L.players.map(p=>p.f),L.off||[]); L.players.forEach((p,i)=>{ G.players[i].tok=p.tok; G.players[i].name=p.name; }); if(L.players.some(p=>p.t)){ G.team=L.players.map(p=>p.t||0); const T={}; G.team.forEach((t,i)=>{ if(t) (T[t]=T[t]||[]).push(P(i).f); }); for(const t of Object.keys(T)) log(`${teamName(+t)}: ${T[t].join(', ')}.`); }
   G.online=true; startPlan(); G.v=1; NET.last=''; render();
 }
 // ---- гость ----
@@ -1046,7 +1047,9 @@ function newGame(fnames,off){
 
 const P=i=>G.players[i]; const fc=i=>FACTIONS[P(i).f].c;
 function log(s){ G.log.push(s); if(G.log.length>300) G.log.shift(); }
-function teamOf(pi){ const T=G&&G.solo&&G.solo.team; return T?(T[pi]||0):0; }
+function teamOf(pi){ const T=G&&(G.team||(G.solo&&G.solo.team)); return T?(T[pi]||0):0; }
+// союзы: поддерживать можно только себя и свою команду (если игрок в команде)
+function supOK(pi,side){ const b=G.battle; if(!b||!teamOf(pi)) return true; return allied(pi,side==='a'?b.att:b.def); }
 function allied(a,b){ if(a===b) return true; const t=teamOf(a); return !!t&&t===teamOf(b); }
 function teamName(t){ return 'Команда '+t; }
 function declareWin(alive){ G.winner=alive[0]; G.phase='over'; G.gate=null; const t=teamOf(alive[0]); if(alive.length>1&&t){ G.winTeam=t; log(`${teamName(t)} (${alive.map(i=>P(i).f).join(', ')}) захватывает Средиземье — победа!`); } else log(`${P(alive[0]).f} захватывает Средиземье — победа!`); }
@@ -1272,7 +1275,7 @@ function nextSupport(){
   for(const pi of [b.att,b.def]) refillHand(P(pi));
   b.stage='cardA'; gate(b.att,'Бой: выберите карту героя (атака).');
 }
-function supportChoose(side){ const b=G.battle; const n=b.supQ.shift(); if(side) b.sup[n]=side; nextSupport(); }
+function supportChoose(side){ const b=G.battle; const n=b.supQ.shift(); if(side&&G.orders[n]&&!supOK(G.orders[n].p,side)) side=null; if(side) b.sup[n]=side; nextSupport(); }
 function takeFromHand(pi,i){ const p=P(pi); const wasLast=p.hand.length===1; p.hand=p.hand.filter(x=>x!==i); return wasLast; }
 function pickCard(i){
   const b=G.battle;
@@ -1347,7 +1350,8 @@ function answer(v){
   else if(a.kind==='coins'){ const n=Math.max(0,Math.min(P(me).coins,v|0)); P(me).coins-=n; b.coinsUsed[s]=n; if(n) b.notes.push(`${cname(s)}: сброшено ${n} монет.`); }
   else if(a.kind==='golf'&&v!=null){ const L=[...sideUnits(s)]; const u=L.splice(v,1)[0]; setSideUnits(s,L); b.golf[s]=true; b.notes.push(`Гольфимбул жертвует отряд (${UNIT[u].name.toLowerCase()}): +2 к силе карты и меч.`); }
   else if(a.kind==='bilbo'&&v){ trackUp(v,me,99); b.notes.push(`Бильбо: ${P(me).f} на вершине трека ${{arken:'Аркенстона',palantir:'Палантира',ring:'Кольца'}[v]}.`); }
-  else if(a.kind==='supreq'&&v!=null){ const ow=G.owner[v]; if(ow===me){ b.xsup[v]=s; b.notes.push(`${cname(s)}: поддержка из «${D.names[v]}».`); } else { b.ask={side:s,kind:'consent',t:v,who:ow,msg:`${P(me).f} (${cname(s)}) просит поддержку из «${D.names[v]}». Согласны?`}; b.stage='choice'; return gate(ow,b.ask.msg); } }
+  else if(a.kind==='supreq'&&v!=null){ const ow=G.owner[v]; if(ow!==me&&teamOf(ow)&&!allied(ow,me)){ b.notes.push(`${P(ow).f} из другой команды — поддержка невозможна.`); }
+    else if(ow===me){ b.xsup[v]=s; b.notes.push(`${cname(s)}: поддержка из «${D.names[v]}».`); } else { b.ask={side:s,kind:'consent',t:v,who:ow,msg:`${P(me).f} (${cname(s)}) просит поддержку из «${D.names[v]}». Согласны?`}; b.stage='choice'; return gate(ow,b.ask.msg); } }
   else if(a.kind==='consent'){ if(v){ b.xsup[a.t]=s; b.notes.push(`${P(a.who).f} поддерживает из «${D.names[a.t]}».`); } else b.notes.push(`${P(a.who).f} отказывает в поддержке.`); }
   else if(a.kind==='saleme'&&v!=null){ const u=sideUnits(o)[v]; P(me).coins-=UNIT[u].str; b.salemeUnit={side:s,idx:v,str:UNIT[u].str}; b.notes.push(`Салеме забирает силу отряда: ${UNIT[u].name.toLowerCase()}.`); }
   else if(a.kind==='gulmatar'&&v&&typeof v==='object'){ const A=sideUnits(s), B=sideUnits(o); const own=[...new Set(v.own)].filter(i=>i>=0&&i<A.length).slice(0,3), en=[...new Set(v.en)].filter(i=>i>=0&&i<B.length).slice(0,own.length); const n=Math.min(own.length,en.length);
@@ -2135,6 +2139,8 @@ const crest=(pi,cls)=>`<img class="crest ${cls||''}" src="${crestF(typeof pi==='
 function img(attrs){ const e=el('image',attrs); e.setAttributeNS('http://www.w3.org/1999/xlink','href',attrs.href); return e; }
 
 function viewer(){ return NET.on?myIndex():(G&&G.solo?G.solo.human:G.cur); }
+// союзник видит приказы и золото своей команды
+function seeAlly(p){ const v=viewer(); if(v==null) return false; if(p===v) return true; return !!teamOf(v)&&allied(p,v); }
 function renderAny(){ render(); }
 function renderTracks(){
   const el=document.getElementById('trk'); if(!el) return; el.style.display='none'; return;
@@ -2179,7 +2185,7 @@ function render(){
       if(icons) el('text',{x,y:y-28*k,class:'tw','font-size':38*k},icons);
     }
     const bb=G.battle; const od=G.orders[t]||(bb&&bb.ok&&G.phase==='attack'&&t===bb.from&&ORD[bb.ok]?{p:bb.att,k:bb.ok}:null);
-    if(od){ const hidden=G.phase==='plan'&&(od.p!==viewer()||(!NET.on&&G.gate)); const sz=62*k, oy=y+(us.length?40*k:26*k);
+    if(od){ const hidden=G.phase==='plan'&&(!seeAlly(od.p)||(!NET.on&&G.gate)); const sz=62*k, oy=y+(us.length?40*k:26*k);
       img({href:hidden?'ui/ord_back.png':'ui/ord_'+od.k+'.png',x:x-sz/2,y:oy,width:sz,height:sz,filter:'url(#sh)'}); }
   }
   if(G&&G.battle&&G.phase==='attack') try{ drawAttack(); }catch(e){}
@@ -2193,7 +2199,7 @@ function render(){
   renderPanel(); renderBattle(); renderResult(); renderOver(); renderAlert(); renderPick(); renderTut(); if(!G.gate&&!G.battle) turnBanner(); try{ autoFocus(); }catch(e){} try{ botHook(); }catch(e){ console.error(e); }
 }
 function playersBox(){
-  return `<div class="pl"><div class="pr hd"><span></span><span>Фракция</span><span><img class="cnic" src="ui/coin.png" alt="монет"></span><span>Терр.</span><span title="Аркенстон / Палантир / Кольцо">А/П/К</span></div>`+G.arken.map(pi=>{ const p=P(pi); return `<div class="pr ${p.alive?'':'dead'}">${crest(pi)}<b>${esc(p.f)}${teamOf(pi)?` <small>(К${teamOf(pi)})</small>`:''}${p.name?` <small>${esc(p.name)}</small>`:''}</b><span>${pi===viewer()?p.coins:'?'}</span><span>${terrCount(pi)}</span><span>${G.arken.indexOf(pi)+1}/${G.palantir.indexOf(pi)+1}/${G.ring.indexOf(pi)+1}</span></div>`; }).join('')+`</div>`;
+  return `<div class="pl"><div class="pr hd"><span></span><span>Фракция</span><span><img class="cnic" src="ui/coin.png" alt="монет"></span><span>Терр.</span><span title="Аркенстон / Палантир / Кольцо">А/П/К</span></div>`+G.arken.map(pi=>{ const p=P(pi); return `<div class="pr ${p.alive?'':'dead'}">${crest(pi)}<b>${esc(p.f)}${teamOf(pi)?` <small>(К${teamOf(pi)})</small>`:''}${p.name?` <small>${esc(p.name)}</small>`:''}</b><span>${seeAlly(pi)?p.coins:'?'}</span><span>${terrCount(pi)}</span><span>${G.arken.indexOf(pi)+1}/${G.palantir.indexOf(pi)+1}/${G.ring.indexOf(pi)+1}</span></div>`; }).join('')+`</div>`;
 }
 function terrInfo(t){ return ''; const o=G.owner[t], b=G.bld[t];
   const bl=[CASTLE.has(t)?'замок':'',b.fort?'крепость':'',b.mine?'рудник':'',b.barracks?'казарма':''].filter(Boolean).join(', ');
@@ -2468,7 +2474,7 @@ function battlePanel(ro,noHead){
   const b=G.battle, me=NET.on?myIndex():G.cur;
   const head=noHead&&!ro?battleHead():'';
   if(b.stage==='support'&&b.supOffer){ const o=b.supOffer; return head+`<p>${esc(P(o.from).f)} (бот) предлагает вам поддержку из «${esc(D.names[o.t])}».</p><div class="ob">`+btn('Принять','supOfferAns(true)',false,'main')+btn('Отказаться','supOfferAns(false)')+`</div>`; }
-  if(b.stage==='support'){ const n=b.supQ[0]; return head+`<p>Поддержка из «${esc(D.names[n])}»:</p><div class="ob">`+btn('За '+esc(P(b.att).f),"supportChoose('a');render()")+btn('За '+esc(P(b.def).f),"supportChoose('d');render()")+btn('Никого','supportChoose(null);render()')+`</div>`; }
+  if(b.stage==='support'){ const n=b.supQ[0]; return head+`<p>Поддержка из «${esc(D.names[n])}»:</p><div class="ob">`+(supOK(G.orders[n]&&G.orders[n].p,'a')?btn('За '+esc(P(b.att).f),"supportChoose('a');render()"):'')+(supOK(G.orders[n]&&G.orders[n].p,'d')?btn('За '+esc(P(b.def).f),"supportChoose('d');render()"):'')+btn('Никого','supportChoose(null);render()')+`</div>`; }
   if(b.stage==='cardA'||b.stage==='cardD'||b.stage==='repick'){ const pi=b.stage==='cardA'?b.att:b.stage==='cardD'?b.def:bp(b.repickSide); const p=P(pi), H=HEROES[p.f]; cardFac=p.f;
     return head+`<h4>${esc(p.f)}: выберите героя</h4><div class="cards">`+byStr(p.f,p.hand).map(i=>cardHtml(H[i],`pickCard(${i});render()`)).join('')+`</div><p><small>Сброс: ${byStr(p.f,p.discard).map(i=>esc(H[i][0])).join(', ')||'—'}</small></p>`; }
   if(b.stage==='choice'){ const a=b.ask, pi=bp(a.side), p=P(pi), H=HEROES[p.f], o=OTH(a.side); cardFac=p.f;
@@ -2590,7 +2596,7 @@ function renderLobby(){
   const taken=new Set(L.players.filter(p=>p.tok!==NET.tok).map(p=>p.f));
   panel.innerHTML=`<h3>Комната ${NET.room}</h3><div class="net">${esc(NET.status)}</div>
   <p>Ссылка для друзей:</p><input id="lnk" readonly value="${roomLink()}" style="width:100%;box-sizing:border-box;font-size:13px" onclick="this.select()"><button onclick="navigator.clipboard&&navigator.clipboard.writeText('${roomLink()}');this.textContent='Скопировано'">Копировать ссылку</button>
-  <h4>Игроки (${L.players.length}/${Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)})</h4>${L.players.map(p=>`<div class="pr">${crest(p.f)}<b>${esc(p.f)}</b><span>${esc(p.name)}</span><span>${p.tok===NET.tok?'вы':''}</span><span></span></div>`).join('')||'<p>Пока никого.</p>'}
+  <h4>Игроки (${L.players.length}/${Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)})</h4>${L.players.map((p,i)=>`<div class="pr">${crest(p.f)}<b>${esc(p.f)}</b><span>${esc(p.name)}</span><span>${p.tok===NET.tok?'вы':''}</span><span>${NET.host?`<select onchange="lobbyTeam(${i},+this.value)">${[0,1,2,3,4,5,6].map(t=>`<option value="${t}"${(p.t||0)===t?' selected':''}>${t?'Команда '+t:'Без команды'}</option>`).join('')}</select>`:(p.t?'Команда '+p.t:'')}</span></div>`).join('')||'<p>Пока никого.</p>'}${NET.host&&L.players.length>2?'<p><small>Союзы: игроки одной команды видят золото и приказы друг друга до вскрытия и не могут поддерживать чужие команды.</small></p>':''}
   <h4>${mine?'Изменить':'Выбрать'} фракцию</h4><p><input id="nm" placeholder="Ваше имя" value="${esc(mine?mine.name:(j.name||''))}"></p>
   ${NET.host?mapRowHtml('net'):(L.off&&L.off.length?`<p>Карта партии: <b>${N-L.off.length} из ${N}</b> территорий (выбирает хост)</p>`:'')}
   <select id="fsel">${Object.keys(FACTIONS).filter(f=>!taken.has(f)&&!(NET.host?MSEL.off.has(homeT(f)):(L.off||[]).includes(homeT(f)))).map(f=>`<option ${mine&&mine.f===f?'selected':''}>${esc(f)}</option>`).join('')}</select>
@@ -2598,6 +2604,7 @@ function renderLobby(){
   ${NET.host?`<p><button class="main" onclick="hostStart()" ${L.players.length<2?'disabled':''}>Начать игру</button></p><p><small>Вы — хост. Не закрывайте эту страницу во время игры: через вас идёт связь.</small></p>`:'<p>Ждём, пока хост начнёт игру.</p>'}
   <p><button onclick="leaveOnline()">Выйти из комнаты</button></p><details><summary>Правила кратко</summary>${RULES}</details>`;
 }
+function lobbyTeam(i,t){ const L=NET.lobby; if(!NET.host||!L||!L.players[i]) return; L.players[i].t=t; netSend({t:'lobby',L}); render(); }
 function lobbyJoin(){ const name=(document.getElementById('nm').value||'Игрок').slice(0,20), f=document.getElementById('fsel').value; if(!f) return;
   if(NET.host){ const L=NET.lobby; const ex=L.players.find(p=>p.tok===NET.tok); if(ex){ex.name=name;ex.f=f;} else L.players.push({tok:NET.tok,name,f}); lsSet('ring_join',JSON.stringify({name,f})); netSend({t:'lobby',L}); render(); }
   else guestJoin(name,f); }
@@ -2730,18 +2737,18 @@ function renderL2(){
   const z=l2Box('l2zoom'); z.style.display=L2Z?'':'none'; if(L2Z){ z.innerHTML=`<span class="x" onclick="l2Zoom(null)">×</span><img src="ui/cards/${L2Z}.webp" alt="" onclick="l2Zoom(null)" style="cursor:zoom-out">`; }
   // 9–11: игроки, кнопки, территория, запас
   const un=canUndo(actor());
-  const crs=G.players.map((p,i)=>`<img class="${p.alive?'':'gone'}${i===cur?' cur':''}" src="${crestF(p.f)}" title="${esc(p.f)}${p.alive?'':' — выбыла'}" alt="">`).join('');
+  const crs=G.players.map((p,i)=>{ const im=`<img class="${p.alive?'':'gone'}${i===cur?' cur':''}" src="${crestF(p.f)}" title="${esc(p.f)}${teamOf(i)?' · Команда '+teamOf(i):''}${p.alive?'':' — выбыла'}" alt="">`; return (i!==me&&seeAlly(i))?`<span class="ally" title="Союзник: ${esc(p.f)}, золото ${p.coins}">${im}<i>${p.coins}</i></span>`:im; }).join('');
   let h=`<div class="l2p pl"><h5 onclick="psTab='players';renderHud()" style="cursor:pointer">Игроки</h5><div class="crs" onclick="psTab='players';renderHud()">${crs}</div>
     <div class="btns"><button class="l2b red" ${un?'':'disabled'} onclick="doUndo()">Отмена</button><button class="l2b gold${ET_READY?' ready':''}" ${ET?'':'disabled'} onclick="${ET?ET.js:''}">${ET?esc(ET.label):'Готов'}</button></div></div>`;
   const t=focus;
   if(t!=null&&t>=0&&!isOff(t)){ const o=G.owner[t], f=o>=0?P(o).f:null, u=G.units[t], b=G.bld[t]||{}, od=G.orders[t];
-    const hid=od&&G.phase==='plan'&&(od.p!==viewer()||(!NET.on&&G.gate));
+    const hid=od&&G.phase==='plan'&&(!seeAlly(od.p)||(!NET.on&&G.gate));
     const bl=[CASTLE.has(t)?'♜ замок':'',b.fort?'🏰 крепость':'',b.mine?'⛏ рудник':'',b.barracks?'⛺ казармы':''].filter(Boolean).join(' · ')||'—';
     const figs=u.length&&f?u.map(x=>`<img src="ui/mp/${CK[f]}_${MP[x]}.png" title="${UNIT[x].name}" alt="">`).join(''):'—';
     const sil=u.length?strength(u,false)+(od&&!hid&&ORD[od.k].t!=='S'?ORD[od.k].b:0)+(hasWalls(t)?3:0):0;
     h+=`<div class="l2p ter"><h5>${esc(D.names[t])}</h5><div class="r"><span>Владелец</span><span>${f?`<img src="${crestF(f)}" alt="">${esc(f)}`:'ничья'}</span></div>
       <div class="r"><span>Войска</span><span class="figs">${figs}</span></div><div class="r"><span>Постройки</span><span>${bl}</span></div>
-      <div class="r"><span>Приказ</span><span>${od?`<img src="ui/${hid?'ord_back':'ord_'+od.k}.png" alt="">`:'—'}</span></div><div class="r"><span>Итоговая сила</span><b>${sil}</b></div></div>`; }
+      <div class="r"><span>Приказ</span><span>${od?`<img src="ui/${hid?'ord_back':'ord_'+od.k}.png" alt="">`:'—'}</span></div><div class="r"><span>Итоговая сила</span><b>${sil}</b></div>${o>=0&&o!==me&&seeAlly(o)?`<div class="r"><span>Золото союзника</span><b>${P(o).coins} <img class="cnic" src="ui/coin.png" alt=""></b></div>`:''}</div>`; }
   else h+=`<div class="l2p ter"><h5>Территория</h5><i class="l2n">Нажмите на территорию на карте</i></div>`;
   if(pm){ const f=pm.f, row=(ic,n,a,b)=>`<tr><td>${ic}${n}</td><td>${a}</td><td>${Math.max(0,b)}</td></tr>`, uic=x=>`<img src="ui/mp/${CK[f]}_${MP[x]}.png" alt="">`;
     const fort=bldCount(me,'fort'), used=usedOrders(me).size, tot=Object.keys(ORD).length;
@@ -2785,12 +2792,18 @@ const TURN_OPTS=[[0,'Без ограничения'],[60,'1 минута'],[90,'
 function turnSec(){ return G&&G.turnSec!=null?G.turnSec:120; }
 function tmKey(){ if(!G||G.phase==='over'||(G.gate&&!NET.on)) return null; const b=G.battle;
   if(simul()&&!b&&(G.phase==='plan'||G.phase==='build')) return 'S|'+G.phase+'|'+G.round;
-  const d=decider(); if(d==null||!P(d)||!P(d).alive) return null; if(G.solo&&G.solo.bots&&G.solo.bots[d]) return null;
+  const d=decider(); if(d==null||!P(d)||!P(d).alive) return null; if(G.solo&&G.solo.bots&&G.solo.bots[d]) return null; if(b&&b.stage!=='support') return null; if(!b&&typeof mapPick==='function'&&mapPick()) return null;
   return [G.phase,G.round,d,G.idx,b?(b.id||'b')+'|'+b.stage+'|'+(b.ask?b.ask.kind:'')+'|'+(b.supQ?b.supQ.length:''):''].join('|'); }
 function timeoutAct(){ const b=G.battle;
   if(simul()&&!b&&(G.phase==='plan'||G.phase==='build')){ const left=alivePlayers().filter(q=>!G.ready[q]); log('Время вышло: '+left.map(q=>P(q).f).join(', ')+' — ход завершён автоматически.'); left.forEach(q=>{ if(G.phase==='plan') planDone(q); else if(G.phase==='build') buildDone(q); }); return; }
-  const d=decider(); if(d==null) return; log(`${P(d).f}: время вышло — решение принято автоматически.`);
-  window._forceBot=d; try{ botStep(); }catch(e){ console.error(e); } finally{ window._forceBot=null; } }
+  // время вышло: засчитывается только то, что игрок успел; дальше как будто нажата «Готово»
+  const d=decider(); if(d==null) return; const nm=P(d).f; focus=null;
+  if(b){ if(b.stage==='support'&&b.supQ.length){ log(`${nm}: время вышло — без поддержки.`); supportChoose(null); } return; }
+  if(G.phase==='plan'){ log(`${nm}: время вышло — приказы приняты как есть.`); planDone(d); }
+  else if(G.phase==='palantir'){ log(`${nm}: время вышло — палантир без изменений.`); palantirDone(); }
+  else if(G.phase==='build'){ log(`${nm}: время вышло — владычество закончено.`); buildDone(d); }
+  else if(G.phase==='attack'){ let t=G.sel&&G.sel.from; if(t==null){ for(let i=0;i<N;i++){ const o=G.orders[i]; if(o&&o.p===G.cur&&ORD[o.k].t==='A'){ t=i; break; } } }
+    if(t==null) return; G.sel={stage:'to',from:t,k:G.orders[t].k,take:[]}; log(`${nm}: время вышло — ход пропущен.`); attackCancelOrder(); } }
 function tmTick(){ try{
   const el=document.getElementById('l2tm');
   if(G&&G.tdl&&G.tkey){ const s=Math.max(0,Math.ceil((G.tdl-Date.now())/1000)); if(el){ el.textContent='⏳ '+Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); el.classList.toggle('low',s<=20); } } else if(el) el.textContent='';
