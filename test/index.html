@@ -2539,7 +2539,7 @@ function mselAround(d){ if(d) MSEL.steps=Math.max(1,Math.min(8,MSEL.steps+d)); c
   const dist=Array(N).fill(99), q=[]; for(const [,h] of S.homes){ dist[h]=0; q.push(h); } for(let i=0;i<q.length;i++){ const t=q[i]; for(const n of ADJ0[t]) if(dist[n]>dist[t]+1){ dist[n]=dist[t]+1; q.push(n); } }
   MSEL.off=new Set([...Array(N).keys()].filter(t=>dist[t]>MSEL.steps)); render(); }
 function mselDone(ok){ const S=mselState(); if(ok&&S.cut.length) return;
-  if(!ok) MSEL.off=MSEL.prev||MSEL.off; MSEL.on=false; mselSave();
+  if(!ok) MSEL.off=MSEL.prev||MSEL.off; else mselFixFactions(); MSEL.on=false; mselSave();
   if(ok&&MSEL.ctx==='net'&&NET.host&&NET.lobby){ NET.lobby.off=[...MSEL.off]; netSend({t:'lobby',L:NET.lobby}); }
   render(); }
 function renderMsel(){ let el=document.getElementById('mselp'), ban=document.getElementById('mselb');
@@ -2814,7 +2814,16 @@ const MAP_MODES=[
  {name:"Север",t:["Ангмар", "Курганы", "Кардолан", "Карн Дум", "Каррок", "Дол Гулдур", "Эрегион", "Лострианд", "Линдон", "Фрамсбург", "Ирисная низина", "Серые Гавани", "Серые горы", "Высокий перевал", "Карадрес", "Гундабад", "Северное нагорье", "Броды Андуина", "Рудаур", "Ривенделл", "Троллистые леса", "Заверть", "Ветреные холмы", "Бри", "Шир", "Фородвайт", "Эттенмурс", "Форност", "Холмы Ивендим", "Озеро Ивендим", "Форлиндон", "Башенные холмы"]},
  {name:"Восток",t:["Карнен (Красная)", "Каррок", "Димрильская долина", "Дол Гулдур", "Дорвинион", "Восточная излучина", "Эребор", "Эрегион", "Поле Келебранта", "Фрамсбург", "Ирисная низина", "Серые горы", "Эльфийская тропа", "Высокий перевал", "Железные холмы", "Лотлориэн", "Карадрес", "Гундабад", "Зеленолесье", "Броды Андуина", "Орокарни", "Рудаур", "Ривенделл", "Троллистые леса", "Заверть", "Ветреные холмы", "Чертоги Трандуила", "Чернолесье", "Деил", "Эсгарот", "Эттенмурс", "Долина огнедышащих ящеров", "Иссохшая пустошь", "Северное подгорье", "Иссохшие равнины", "Холмогорье", "Восточные пустоши", "Долины Келдуина", "Лихолесье"]}
 ];
-function mselMode(i){ const m=MAP_MODES[i]; if(!m) return; const on=new Set(m.t.map(n=>D.names.indexOf(n)).filter(t=>t>=0)); const S=mselState(); MSEL.off=new Set([...Array(N).keys()].filter(t=>!on.has(t)&&!S.lock.has(t))); MSEL.mode=i; render(); }
+function mselMode(i){ const m=MAP_MODES[i]; if(!m) return; const on=new Set(m.t.map(n=>D.names.indexOf(n)).filter(t=>t>=0));
+  MSEL.off=new Set([...Array(N).keys()].filter(t=>!on.has(t))); MSEL.mode=i;
+  const out=MSEL.chosen.filter(f=>!on.has(homeT(f))); MSEL.chosen=MSEL.chosen.filter(f=>on.has(homeT(f)));
+  if(out.length){ msg=`В режиме «${m.name}» нет столиц: ${out.join(', ')}. Эти фракции будут заменены фракциями этого режима.`; renderAlert(); }
+  render(); }
+function mselFixFactions(){ const ok=f=>f&&f!=='?'&&!MSEL.off.has(homeT(f));
+  if(MSEL.ctx==='bots'&&typeof BS!=='undefined'){ const used=new Set([BS.me.f,...BS.bots.map(b=>b.f)].filter(ok)); const free=Object.keys(FACTIONS).filter(f=>!used.has(f)&&ok(f));
+    if(BS.me.f&&BS.me.f!=='?'&&!ok(BS.me.f)) BS.me.f=free.shift()||'?';
+    BS.bots.forEach(b=>{ if(b.f!=='?'&&!ok(b.f)) b.f='?'; }); try{ bsSave(); }catch(e){} }
+  if(MSEL.ctx==='hot'){ panel.querySelectorAll('.fs input:checked').forEach(i=>{ if(!ok(i.value)) i.checked=false; }); } }
 </script>
 <div id="testbadge" style="position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99999;background:#c0392b;color:#fff;font:bold 13px sans-serif;padding:3px 12px;border-radius:10px;pointer-events:none;opacity:.9">ТЕСТОВАЯ ВЕРСИЯ</div><div id="devgate" style="position:fixed;inset:0;z-index:100000;background:#0d0a07;display:flex;align-items:center;justify-content:center;font-family:serif;color:#f1e3c8"><div style="text-align:center"><h2 style="color:#e8c36a">Тестовая версия — только для разработчиков</h2><p>Введите пароль</p><input id="devpw" type="password" style="font-size:18px;padding:6px 10px;border-radius:8px;border:1px solid #7a5530;background:#1c140c;color:#fff"> <button id="devgo" style="font-size:16px;padding:6px 14px;border-radius:8px">Войти</button><p id="deverr" style="color:#ff6a5a;min-height:1em"></p></div></div>
 <script>(function(){var H='280dc6164a8f9d5d5f13f7b18510870b0cb842b9f409c0fdc22d050760584f4a',k='dev_ok';function ok(){var g=document.getElementById('devgate');if(g)g.remove();}
