@@ -2946,13 +2946,15 @@ const TURN_OPTS=[[0,'Без ограничения'],[60,'1 минута'],[90,'
 function turnSec(){ return G&&G.turnSec!=null?G.turnSec:120; }
 function tmKey(){ if(!G||G.phase==='over'||(G.gate&&!NET.on)) return null; const b=G.battle;
   if(simul()&&!b&&(G.phase==='plan'||G.phase==='build')) return 'S|'+G.phase+'|'+G.round;
-  const d=decider(); if(d==null||!P(d)||!P(d).alive) return null; if(G.solo&&G.solo.bots&&G.solo.bots[d]) return null; if(b&&b.stage!=='support') return null; if(!b&&typeof mapPick==='function'&&mapPick()) return null;
+  const d=decider(); if(d==null||!P(d)||!P(d).alive) return null; if(G.solo&&G.solo.bots&&G.solo.bots[d]) return null; if(b&&!['support','cardA','cardD','repick'].includes(b.stage)) return null; if(!b&&typeof mapPick==='function'&&mapPick()) return null;
   return [G.phase,G.round,d,G.idx,b?(b.id||'b')+'|'+b.stage+'|'+(b.ask?b.ask.kind:'')+'|'+(b.supQ?b.supQ.length:''):''].join('|'); }
 function timeoutAct(){ const b=G.battle;
   if(simul()&&!b&&(G.phase==='plan'||G.phase==='build')){ const left=alivePlayers().filter(q=>!G.ready[q]); log('Время вышло: '+left.map(q=>P(q).f).join(', ')+' — ход завершён автоматически.'); left.forEach(q=>{ if(G.phase==='plan') planDone(q); else if(G.phase==='build') buildDone(q); }); return; }
   // время вышло: засчитывается только то, что игрок успел; дальше как будто нажата «Готово»
   const d=decider(); if(d==null) return; const nm=P(d).f; focus=null;
-  if(b){ if(b.stage==='support'&&b.supQ.length){ log(`${nm}: время вышло — без поддержки.`); supportChoose(null); } return; }
+  if(b){ if(b.stage==='support'&&b.supQ.length){ log(`${nm}: время вышло — без поддержки.`); supportChoose(null); }
+    else if(['cardA','cardD','repick'].includes(b.stage)){ const p=P(d); const L=byStr(p.f,p.hand).filter(i=>!evCardBanned(d,i)); if(L.length){ log(`${nm}: время вышло — сыграна первая карта на руке («${HEROES[p.f][L[0]][0]}»).`); pickCard(L[0]); } }
+    return; }
   if(G.phase==='event'){ log(`${nm}: время вышло.`); evAuto(false); return; }
   if(G.phase==='plan'){ log(`${nm}: время вышло — приказы приняты как есть.`); planDone(d); }
   else if(G.phase==='palantir'){ log(`${nm}: время вышло — палантир без изменений.`); palantirDone(); }
