@@ -2847,6 +2847,18 @@ document.addEventListener('pointerdown',musStart,{capture:true});
 function musVol(v){ MUS.vol=Math.max(0,Math.min(1,+v)); if(MUS.vol>0&&MUS.mute) MUS.mute=false; musApply(); }
 function musMute(){ MUS.mute=!MUS.mute; musApply(); musStart(); renderHud(); }
 function musHtml(){ if(!MUSIC.length) return `<label class="tmset">Музыка: <small>пока не добавлена</small></label>`;
-  return `<label class="tmset musset">Музыка: <button onclick="event.preventDefault();musMute()" title="${MUS.mute?'Включить звук':'Без звука'}">${MUS.mute?'🔇':'🔊'}</button><input type="range" min="0" max="1" step="0.05" value="${MUS.mute?0:MUS.vol}" oninput="musVol(this.value)"></label>`; }
+  return `<label class="tmset musset">Музыка: <button onclick="event.preventDefault();musMute()" title="${MUS.mute?'Включить звук':'Без звука'}">${MUS.mute?'🔇':'🔊'}</button><input type="range" min="0" max="1" step="0.05" value="${MUS.mute?0:MUS.vol}" oninput="musVol(this.value)"></label>`+`<label class="tmset musset"><button onclick="event.preventDefault();musPick()">${MUS_OWN?'Своя музыка: '+MUS_OWN+' — заменить':'Своя музыка с компьютера'}</button>${MUS_OWN?'<button onclick="event.preventDefault();musReset()">Обычная</button>':''}</label>`; }
+
+// своя музыка с компьютера игрока: файлы не уходят на сайт, хранятся только в этом браузере
+const MDB={open(){ return new Promise((ok,no)=>{ const r=indexedDB.open('ring_music',1); r.onupgradeneeded=()=>r.result.createObjectStore('t'); r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); }); },
+  async all(){ const db=await this.open(); return new Promise(ok=>{ const out=[], q=db.transaction('t').objectStore('t').openCursor(); q.onsuccess=()=>{ const c=q.result; if(c){ out.push(c.value); c.continue(); } else ok(out); }; q.onerror=()=>ok([]); }); },
+  async put(list){ const db=await this.open(); return new Promise(ok=>{ const tx=db.transaction('t','readwrite'), st=tx.objectStore('t'); st.clear(); list.forEach((f,i)=>st.put(f,i)); tx.oncomplete=ok; tx.onerror=ok; }); } };
+const MUSIC_DEF=MUSIC.slice(); let MUS_OWN=0;
+function musUse(blobs){ MUSIC.length=0; if(blobs.length){ blobs.forEach(b=>MUSIC.push(URL.createObjectURL(b))); MUS_OWN=blobs.length; } else { MUSIC_DEF.forEach(x=>MUSIC.push(x)); MUS_OWN=0; }
+  if(MUS.a){ MUS.a.pause(); MUS.started=false; } }
+(async()=>{ try{ const b=await MDB.all(); if(b.length) musUse(b); }catch(e){} })();
+function musPick(){ const i=document.createElement('input'); i.type='file'; i.multiple=true; i.accept='audio/*';
+  i.onchange=async()=>{ const fs=[...i.files]; if(!fs.length) return; try{ await MDB.put(fs); }catch(e){} musUse(fs); musStart(); renderHud(); }; i.click(); }
+async function musReset(){ try{ await MDB.put([]); }catch(e){} musUse([]); musStart(); renderHud(); }
 </script>
 </body></html>
