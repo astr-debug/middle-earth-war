@@ -1007,7 +1007,7 @@ const CAP = 3;
 // Замки (часть карты): +3 к обороне, доход 1, найм и улучшение
 const CASTLE = new Set(['Карн Дум','Дол Гулдур','Эдорас','Эребор','Линдон','Хельмова Падь','Железные холмы','Изенгард','Лотлориэн','Минас Моргул','Минас Тирит','Гундабад','Харад','Ривенделл','Горгород','Чертоги Трандуила','Шир','Форност','Синие горы'].map(T).filter(t=>t>=0));
 
-const UNIT = { 'п':{name:'Пехота',str:1,lim:7}, 'к':{name:'Кавалерия',str:2,lim:5}, 'э':{name:'Стражи',str:3,lim:1}, 'о':{name:'Осадное орудие',str:0,lim:3} };
+const UNIT = { 'п':{name:'Пехота',str:1,lim:10}, 'к':{name:'Кавалерия',str:2,lim:7}, 'э':{name:'Стражи',str:3,lim:3}, 'о':{name:'Осадное орудие',str:0,lim:3} };
 function unitStr(u, vsWalls){ return u==='о' ? (vsWalls?4:0) : UNIT[u].str; }
 
 const FACTIONS = {
@@ -1085,6 +1085,7 @@ function newGame(fnames,off){
      ringUsed:false,idx:0,log:['Игра началась. Раунд 1.'],battle:null,sel:null,winner:null,gate:null,cur:null};
   const homes=new Set(players.map(p=>p.home)); G.off=(off||[]).filter(t=>t>=0&&t<N&&!homes.has(t)); if(!G.off.length) delete G.off; applyOff();
   if(G.off) log(`Карта партии: ${N-G.off.length} из ${N} территорий.`);
+  G.nextRelic=drawRelic(players.length);
   startPlan();
 }
 
@@ -2080,16 +2081,15 @@ function aliveN(){ return alivePlayers().length; }
 function startEvents(){
   G.phase='event'; G.gate=null; G.cur=null; G.sel=null; G.ready={}; G.evq=[];
   // 1) реликвия: только карты, которые подходят под число игроков
-  const n=aliveN(); const ok=RELICS.map((r,i)=>i).filter(i=>{ const r=RELICS[i]; return r.cross||r.swap?n>=2:Math.max(r.from,r.to)<=n; });
-  const ri=ok[Math.floor(Math.random()*ok.length)]; G.relic=ri; const r=RELICS[ri];
-  log(`Реликвия: ${r.txt}`);
+  const n=aliveN(); const ri=(G.nextRelic!=null&&relicOk(G.nextRelic,n))?G.nextRelic:drawRelic(n); G.relic=ri; G.nextRelic=null; const r=RELICS[ri];
+  log(`Событие: ${r.txt}`);
   if(r.cross){ const fa=G.arken[0], fp=G.palantir[0], fr=G.ring[0];
     G.evq.push({pi:fa,kind:'arrange',k:'palantir'},{pi:fp,kind:'arrange',k:'ring'},{pi:fr,kind:'arrange',k:'arken'}); }
   else applyRelic(r);
-  // 2) событие: колода, Элронд может заглянуть и убрать верхнюю карту вниз
-  if(!G.evDeck||!G.evDeck.length) G.evDeck=shuffled(EVENTS.map(e=>e.id));
-  G.event=G.evDeck.shift(); const e=EVMAP[G.event]; log(`Событие: ${e.txt}.`);
-  G.evPending=true; evNext(); }
+  // колода событий (бывшие реликвии) — одна карта за раунд; следующую заранее тянем, её видит Элронд
+  G.event=null; G.evPending=false; G.nextRelic=drawRelic(n); evNext(); }
+function relicOk(i,n){ const r=RELICS[i]; return !!r&&(r.cross||r.swap?n>=2:Math.max(r.from,r.to)<=n); }
+function drawRelic(n){ const ok=RELICS.map((r,i)=>i).filter(i=>relicOk(i,n)); return ok[Math.floor(Math.random()*ok.length)]; }
 function applyRelic(r){ const a=G[r.k], n=aliveN();
   if(r.swap){ [a[0],a[n-1]]=[a[n-1],a[0]]; return; }
   const pi=a[r.from-1]; a.splice(r.from-1,1); a.splice(r.to-1,0,pi); }
@@ -2121,7 +2121,7 @@ function evStepValid(q){ if(!P(q.pi)||!P(q.pi).alive) return false;
   return evTargets(q).length>0; }
 const EVQ_MSG={add:q=>`Событие: поставьте ${UNIT[q.u].name.toLowerCase()} на свою территорию`,rem:q=>`Событие: уберите ${UNIT[q.u].name.toLowerCase()} со своей территории`,
   tax1:()=>'Событие: отдайте 1 монету или 1 отряд',debt:q=>`Событие: долг ${q.n} — распустите отряд или снесите постройку`,bplus:q=>`Событие: постройте бесплатно ${BNAME[q.b]}`,
-  bminus:q=>`Событие: снесите ${BNAME[q.b]}`,ret1:()=>'Событие: можете вернуть 1 карту из сброса на руку',arrange:q=>`Реликвия: расставьте фракции на треке ${TRK_NM[q.k]}`};
+  bminus:q=>`Событие: снесите ${BNAME[q.b]}`,ret1:()=>'Событие: можете вернуть 1 карту из сброса на руку',arrange:q=>`Событие: расставьте фракции на треке ${TRK_NM[q.k]}`};
 const BNAME={mine:'рудник',barracks:'казармы',fort:'крепость'};
 function evNext(){
   if(G.evPending){ G.evPending=false; G.evq=G.evq.concat(evQueueFor(EVMAP[G.event])); }
@@ -2819,13 +2819,14 @@ function resetGame(){ psTab=null; askQ=null; try{ renderHud(); }catch(e){} ['gov
 const RULES=`<ol class="rules">
 <li><b>Цель.</b> Уничтожить всех противников. Число раундов не ограничено.</li>
 <li><b>Старт.</b> У каждой фракции одна родовая земля, на ней 1 пехота, и 3 монеты.</li>
-<li><b>Раунд.</b> Замыслы (тайные приказы) → Палантир → Приказы (атаки) → Владычество (доход, найм, стройка). Ходят в порядке трека Аркенстона, каждый выполняет все свои атаки.</li>
+<li><b>Раунд.</b> Замыслы (тайные приказы) → Палантир → Приказы (атаки) → Владычество (доход, найм, стройка) → Событие. Ходят в порядке трека Аркенстона, каждый выполняет все свои атаки.</li>
+<li><b>Событие.</b> В конце раунда открывается одна карта событий: она меняет места фракций на треках Аркенстона, Палантира и Кольца. Карты, которые называют место, которого нет в партии, не выпадают.</li>
 <li><b>Доход.</b> +1 за рудник, +1 за замок, +1 за крепость. Первый раунд начинается сразу с фазы замыслов, без покупок: доход и найм появятся только в конце первого раунда.</li>
-<li><b>Войска.</b> Пехота 1 (лимит 7), кавалерия 2 (5), стражи 3 (1), осадное орудие 4 против замка или крепости, иначе 0 (3). Не больше 3 отрядов на территории.</li>
-<li><b>Указы.</b> Во владычество каждый делает до 3 действий (первый на треке Аркенстона — до 4): найм, улучшение, стройка, роспуск отряда (бесплатно), разрушение крепости.</li>
+<li><b>Войска.</b> Пехота 1 (лимит 10), кавалерия 2 (7), стражи 3 (3), осадное орудие 4 против замка или крепости, иначе 0 (3). Не больше 3 отрядов на территории.</li>
+<li><b>Указы.</b> Во владычество каждый делает до 3 действий (первый на треке Аркенстона — до 4): найм, улучшение, стройка, роспуск отряда и снос своей постройки (бесплатно, но тоже тратят указ).</li>
 <li><b>Найм и улучшение</b> — только в замке, крепости или где есть казарма: пехота 1, осадное 1, пехота → кавалерия 1, кавалерия → стражи 1.</li>
 <li><b>Постройки.</b> Рудник 1, казарма 1 — не там, где замок или крепость. Крепость 3, одна на фракцию, не на замке. Замок и крепость: +3 к обороне, заменяют рудник и казарму.</li>
-<li><b>Ход.</b> Войска идут только в соседнюю территорию и только на один шаг за раунд: отряд, который уже пришёл в этом раунде, дальше не идёт. Приказ закреплён за территорией, а не за войсками: отряды, которые отступили или были перенесены свойством героя, до конца раунда не ходят.</li>
+<li><b>Ход.</b> Войска идут в соседнюю территорию. Отряды, которые уже ходили, могут пойти снова, если на их территории стоит ваш ещё не выполненный приказ атаки. Приказ закреплён за территорией, а не за войсками.</li>
 <li><b>Приказы.</b> 7 штук, каждый один раз: атака +1, 0, 0; защита +2, +1; поддержка +1, 0. Ставятся на свои территории.</li>
 <li><b>Палантир.</b> Первый на треке после раскрытия может заменить один свой приказ. Его свойства карт действуют первыми, а при противоречии отменяют свойство соперника.</li>
 <li><b>Бой.</b> Сила = войска + приказ + замок/крепость (+3, у обороны) + поддержка + герой. Мечи и щиты силу не добавляют. Проигравший теряет столько отрядов, сколько у победителя мечей минус щиты проигравшего, и сам выбирает, какие. Выжившие защитники отступают туда, куда выберет их хозяин: в соседнюю свою или свободную территорию; если некуда — погибают. Атакующие при поражении возвращаются назад. Осадные орудия не отступают — при поражении они уничтожаются. Свойства героев игра применяет сама.</li>
@@ -2913,7 +2914,7 @@ function _renderL2(){
   const dis=showHand?byStr(pm.f,pm.discard).map(i=>l2Card(pm.f,i,'gone')).join(''):'';
   const nd=showHand?Math.max(0,6-pm.discard.length):6;
   l2Box('l2top').innerHTML=`<div class="l2p hand"><h5>Карты на руке${showHand?` (${pm.hand.length})`:''}</h5><div class="l2row">${hand||'<i class="l2n">—</i>'}</div></div>`+
-    `<div class="l2p ev"><h5>Колоды</h5><div class="l2row"><img class="l2c" src="ui/relic_back.webp" alt="Колода реликвий" title="Колода реликвий" onclick="evShow()"><img class="l2c" src="ui/ev_back.webp" alt="Колода событий" title="Колода событий" onclick="evShow()">${elrondSees()?`<div class="l2c evx evt" onclick="evShow()" title="Элронд: ${esc(EVMAP[elrondPeek()].txt)}"><b>Следующее</b><p><span>${esc(EVMAP[elrondPeek()].txt)}</span></p></div>`:''}</div></div>`+
+    `<div class="l2p ev"><h5>Колоды</h5><div class="l2row"><img class="l2c" src="ui/relic_back.webp" alt="Колода событий" title="Колода событий" onclick="evShow()">${elrondSees()?`<div class="l2c evx rel" onclick="evShow()" title="Элронд: ${esc(RELICS[G.nextRelic].txt)}"><b>Следующее</b><p><span>${esc(RELICS[G.nextRelic].txt)}</span></p></div>`:''}</div></div>`+
     `<div class="l2p ev"><h5>Текущее</h5><div class="l2row">${G.relic!=null?evCardHtml('rel'):''}${G.event?evCardHtml('ev'):''}${G.relic==null&&!G.event?'<div class="l2c l2slot">нет</div>':''}</div></div>`+
     `<div class="l2p dis"><h5>Карты в сбросе</h5><div class="l2row">${dis}${'<div class="l2c l2slot"></div>'.repeat(nd)}</div></div>`;
   // 5–6: треки и настройки
@@ -3060,8 +3061,8 @@ async function musReset(){ try{ await MDB.put([]); }catch(e){} musUse([]); musSt
 
 // ===== фаза «Событие»: панель =====
 function evCanAct(q){ if(!q) return false; if(G.solo) return q.pi===G.solo.human; if(NET.on) return q.pi===myIndex(); return !G.gate||G.gate.pi===q.pi; }
-function elrondSees(){ const v=viewer(); return v!=null&&G&&G.evDeck&&G.evDeck.length>0&&P(v)&&P(v).alive&&inHand(v,'Элронд'); }
-function evShow(){ const e=G.event?EVMAP[G.event]:null, r=G.relic!=null?RELICS[G.relic]:null; msg=(r?'Реликвия: '+r.txt+'\n':'')+(e?'Событие: '+e.txt+' (действует весь раунд, до следующего события)':'')+(elrondSees()?'\nЭлронд (на руке): следующее событие — '+EVMAP[elrondPeek()].txt:''); renderAlert(); }
+function elrondSees(){ const v=viewer(); return v!=null&&G&&G.nextRelic!=null&&RELICS[G.nextRelic]&&P(v)&&P(v).alive&&inHand(v,'Элронд'); }
+function evShow(){ const e=G.event?EVMAP[G.event]:null, r=G.relic!=null?RELICS[G.relic]:null; msg=(r?'Событие: '+r.txt:'Событий ещё не было.')+(elrondSees()?'\nЭлронд (на руке): следующее событие — '+RELICS[G.nextRelic].txt:''); renderAlert(); }
 function evPanelHtml(){ const q=G.evq[0], p=P(q.pi), e=EVMAP[G.event]; let h=`<h3>Событие</h3><p><b>${esc(e.txt)}</b></p><h4>${esc(EVQ_MSG[q.kind](q))}</h4>`;
   if(q.kind==='arrange'){ const a=G[q.k], n=aliveN(); EVAR=EVAR&&EVAR.k===q.k?EVAR:{k:q.k,list:[]};
     const others=a.slice(0,n).filter(x=>!EVAR.list.includes(x));
@@ -3078,7 +3079,7 @@ function evPanelHtml(){ const q=G.evq[0], p=P(q.pi), e=EVMAP[G.event]; let h=`<h
 let EVAR=null;
 
 function evCardHtml(kind,big){ const rel=kind==='rel'; const tx=rel?RELICS[G.relic].txt:EVMAP[G.event].txt;
-  return `<div class="${big?'evbig':'l2c'} evx ${rel?'rel':'evt'}" ${big?'':`onclick="l2Zoom('ev:${kind}')"`} title="${esc(tx)}"><b>${rel?'Реликвия':'Событие'}</b><p><span>${esc(tx)}</span></p></div>`; }
+  return `<div class="${big?'evbig':'l2c'} evx ${rel?'rel':'evt'}" ${big?'':`onclick="l2Zoom('ev:${kind}')"`} title="${esc(tx)}"><b>Событие</b><p><span>${esc(tx)}</span></p></div>`; }
 function fitEvx(){ document.querySelectorAll('.evx p').forEach(p=>{ const sp=p.firstElementChild; if(!sp) return; let s=7.4; p.style.fontSize=s+'cqw'; while(sp.offsetHeight>p.clientHeight&&s>2.5){ s-=.3; p.style.fontSize=s+'cqw'; } }); }
 </script>
 </body></html>
