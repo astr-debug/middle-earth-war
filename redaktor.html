@@ -643,7 +643,7 @@ function cstage(f,i,scale,big){ const F=HED.L.fac[f], c=cget(f,i), h=hedCur(f,i)
   const body=(h.text&&String(h.text).trim())?`<p class="bd" style="width:${c.tw}px;font-size:${c.ts}px;${T(c.bx,c.by)}">${hedEsc(h.text)}</p>`:`<div class="ic bd" style="${T(c.bx,c.by)}">${cicons(+h.sw||0,+h.sh||0,c.is*F.W/525)}</div>`;
   const mk=c.mask?`-webkit-mask-image:url(${c.mask});mask-image:url(${c.mask});-webkit-mask-size:100% 100%;mask-size:100% 100%;`:'';
   return `<div class="cst${F.sk?' sk':''}" style="width:${F.W}px;height:${F.H}px;transform:scale(${scale})" data-f="${hedEsc(f)}" data-i="${i}">
-   <img class="cp" src="${cportrait(f,i)}" style="left:${cx-pw/2}px;top:${cy-ph/2}px;width:${pw}px;height:${ph}px;${c.fl?'transform:scaleX(-1);':''}" alt="">
+   <img class="cp" src="${cportrait(f,i)}" style="left:${cx-pw/2}px;top:${cy-ph/2}px;width:${pw}px;height:auto;${c.fl?'transform:scaleX(-1);':''}" alt="">
    ${big?`<canvas class="cf" width="${F.W*(F.src==='canvas'?2:1)}" height="${F.H*(F.src==='canvas'?2:1)}" style="width:${F.W}px;height:${F.H}px"></canvas>`:`<img class="cf" src="ui/hed/f_${F.code}.webp" style="width:${F.W}px;height:${F.H}px;${mk}" alt="">`}
    <div class="cd" style="left:${c.dx}px;top:${c.dy}px;font-size:${c.ds}px">${+h.str||0}</div><div class="xh" style="left:${c.dx}px;top:${c.dy}px"></div>
    <div class="ct" style="left:${c.tx}px;top:${c.ty}px;width:440px;gap:${c.gap}px"><h1 class="nm" style="font-size:${c.ns}px;${T(c.nx,c.ny)}">${hedEsc(h.name)}</h1>
