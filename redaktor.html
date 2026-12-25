@@ -631,13 +631,14 @@ if(location.hash==='#heroes') setTimeout(()=>hedShow(true),300);
 <script>
 // ===== вид карты: портрет, рамка с вырезкой, цифра силы, текст — всё можно двигать =====
 HED.L=null; HED.fimg={}; HED.icons={};
-async function hedLayout(){ if(HED.L) return; HED.L=await (await fetch('ui/hed/layout.json',{cache:'no-cache'})).json(); }
+async function hedLayout(){ if(HED.L) return; HED.L=await (await fetch('ui/hed/layout.json?t='+Date.now(),{cache:'no-store'})).json(); }
 function cdef(f,i){ const L=HED.L, F=L.fac[f], b=HED.base[f][i], c=L.card[f+'|'+b[0]]||{};
   const W=F.win||[F.W*0.12,F.H*0.06,F.W*0.88,F.H*0.6];
   return {px:c.x??W[0],py:c.y??W[1],pw:c.w??(W[2]-W[0]),ph:c.h??(W[3]-W[1]),ps:1,dx:c.dx??F.dig[0],dy:c.dy??F.dig[1],ds:c.ds??73,tx:c.tx??F.box[4],ty:c.ty??F.box[5],ns:c.ns??37,ts:c.ts??16.5,tw:c.tw??326,is:c.isz??1,gap:c.gap??8,dw:c.dw??300,fl:0,ig:20,nx:0,ny:0,vx:0,vy:0,bx:0,by:0,mask:null}; }
 function cget(f,i){ const e=(HED.edits[f]||{})[i]||{}; return Object.assign(cdef(f,i),e.card||{}); }
 function cput(f,i,obj,save=true){ HED.edits[f]=HED.edits[f]||{}; const e=HED.edits[f][i]=HED.edits[f][i]||{}; const d=cdef(f,i), cur=Object.assign({},e.card||{},obj); for(const k in cur) if(cur[k]===d[k]||cur[k]==null) delete cur[k]; if(Object.keys(cur).length) e.card=cur; else delete e.card; if(save) hedSave(); }
-function cportrait(f,i){ const c=hedCur(f,i); if(c.img) return c.img; const p=(HED.L.card[f+'|'+HED.base[f][i][0]]||{}).p; return p?'ui/hed/p/'+p+'.webp':''; }
+function cportrait(f,i){ const c=hedCur(f,i); if(c.img) return c.img; const p=(HED.L.card[f+'|'+HED.base[f][i][0]]||{}).p; return p?'ui/hed/p/'+p+'.webp'+HV():''; }
+function HV(){ return '?v='+((HED.L&&HED.L.ver)||1); }
 function cicons(sw,sh,k){ let h='';
   if(sw===2) h+=`<img src="ui/hed/swords2.png" style="width:${102*k}px;height:${102*k}px;object-fit:contain">`; else for(let j=0;j<sw;j++) h+=`<img src="ui/hed/sword.png" style="width:${136*k}px;height:${70*k}px;object-fit:contain">`;
   for(let j=0;j<sh;j++) h+=`<img src="ui/hed/shield.png" style="width:${84*k}px;height:${108*k}px;object-fit:contain">`; return h; }
@@ -648,7 +649,7 @@ function cstage(f,i,scale,big){ const F=HED.L.fac[f], c=cget(f,i), h=hedCur(f,i)
   const mk=c.mask?`-webkit-mask-image:url(${c.mask});mask-image:url(${c.mask});-webkit-mask-size:100% 100%;mask-size:100% 100%;`:'';
   return `<div class="cst${F.sk?' sk':''}" style="width:${F.W}px;height:${F.H}px;transform:scale(${scale})" data-f="${hedEsc(f)}" data-i="${i}">
    <img class="cp" src="${cportrait(f,i)}" style="left:${cx-pw/2}px;top:${cy-ph/2}px;width:${pw}px;height:auto;${c.fl?'transform:scaleX(-1);':''}" alt="">
-   ${big?`<canvas class="cf" width="${F.W*(F.src==='canvas'?2:1)}" height="${F.H*(F.src==='canvas'?2:1)}" style="width:${F.W}px;height:${F.H}px"></canvas>`:`<img class="cf" src="ui/hed/f_${F.code}.webp" style="width:${F.W}px;height:${F.H}px;${mk}" alt="">`}
+   ${big?`<canvas class="cf" width="${F.W*(F.src==='canvas'?2:1)}" height="${F.H*(F.src==='canvas'?2:1)}" style="width:${F.W}px;height:${F.H}px"></canvas>`:`<img class="cf" src="ui/hed/f_${F.code}.webp${HV()}" style="width:${F.W}px;height:${F.H}px;${mk}" alt="">`}
    <div class="cd" style="left:${c.dx}px;top:${c.dy}px;font-size:${c.ds}px">${+h.str||0}</div><div class="xh" style="left:${c.dx}px;top:${c.dy}px"></div>
    <div class="ct" style="left:${c.tx}px;top:${c.ty}px;width:440px;gap:${c.gap}px"><h1 class="nm" style="font-size:${c.ns}px;${T(c.nx,c.ny)}">${hedEsc(h.name)}</h1>
     <svg class="dv" viewBox="0 0 400 16" preserveAspectRatio="none" style="${T(c.vx,c.vy)}display:block;width:${c.dw}px;height:${F.sk?12:13.5}px;flex:0 0 auto"><g fill="#D9B800"><rect x="0" y="7" width="178" height="2"/><rect x="222" y="7" width="178" height="2"/><path d="M200 0 L208 8 L200 16 L192 8z"/></g></svg>${body}</div>
@@ -666,7 +667,7 @@ async function cedBuild(){ const f=CED.f,i=CED.i,F=HED.L.fac[f],c=cget(f,i),h=he
   const W=document.getElementById('cedW'); const sc=Math.min((W.clientWidth-20)/F.W,(W.clientHeight-20)/F.H,1.6); CED.sc=sc;
   const box=document.getElementById('cedBox'); box.style.width=F.W*sc+'px'; box.style.height=F.H*sc+'px'; box.innerHTML=cstage(f,i,sc,true);
   const st=box.firstElementChild; CED.st=st;
-  CED.frame=await cedLoadImg('ui/hed/f_'+F.code+'.webp');
+  CED.frame=await cedLoadImg('ui/hed/f_'+F.code+'.webp'+HV());
   // исходная альфа рамки
   const R=CED.R=(F.src==='canvas'?2:1), MW=F.W*R, MH=F.H*R; const b=document.createElement('canvas'); b.width=MW; b.height=MH; { const bx=b.getContext('2d'); bx.drawImage(CED.frame,0,0,MW,MH); bx.globalCompositeOperation='source-in'; bx.fillStyle='#fff'; bx.fillRect(0,0,MW,MH); } CED.base=b;
   const m=document.createElement('canvas'); m.width=MW; m.height=MH; const mx=m.getContext('2d');
