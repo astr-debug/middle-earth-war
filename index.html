@@ -1085,7 +1085,7 @@ function newGame(fnames,off){
      ringUsed:false,idx:0,log:['Игра началась. Раунд 1.'],battle:null,sel:null,winner:null,gate:null,cur:null};
   const homes=new Set(players.map(p=>p.home)); G.off=(off||[]).filter(t=>t>=0&&t<N&&!homes.has(t)); if(!G.off.length) delete G.off; applyOff();
   if(G.off) log(`Карта партии: ${N-G.off.length} из ${N} территорий.`);
-  G.nextRelic=drawRelic(players.length);
+  G.evN=0; G.nextRelic=drawRelic(players.length,EV_TRK_ORDER[0]);
   startPlan();
 }
 
@@ -2035,14 +2035,10 @@ function botHook(){
 // ===== Колода реликвий (треки) и колода событий — по файлу владельца «Игра_3» =====
 // Порядок раунда: Замыслы → Палантир → Приказы → Владычество → Событие (сначала реликвия, потом событие).
 const TRK_NM={ring:'Кольца',palantir:'Палантира',arken:'Аркенстона'};
-const RELICS=(()=>{ const L=[];
-  const up=[[2,1],[3,2],[3,1],[4,3],[5,4],[6,5],[4,2],[5,3],[6,4],[4,1],[5,2],[6,3]];
-  for(const k of ['ring','palantir','arken']){
-    for(const [a,b] of up) L.push({k,from:a,to:b,txt:`Игрок, занимающий ${a}-е место на треке ${TRK_NM[k]}, перемещается на ${b}-е место.`});
-    for(const [a,b] of up) L.push({k,from:b,to:a,txt:`Игрок, занимающий ${b}-е место на треке ${TRK_NM[k]}, опускается на ${a}-е место.`});
-    L.push({k,swap:true,txt:`Игрок занимающий последнее место на треке ${TRK_NM[k]} меняется с местами с игроком занимающим первое место`}); }
-  L.push({cross:true,txt:'Игроки занимающие первое место на треках Аркенстона, палантира и Кольца расставляют других фракции по местам. Владелец Аркенстона на треке Палантира. Владелец Палантира на треке Кольца. Владелец Кольца на треке Аркенстона'});
+const RELICS=(()=>{ const L=[]; // колода событий по файлу владельца «Игра_1»: 5 карт на каждый трек
+  for(const k of ['arken','palantir','ring']) for(let a=2;a<=6;a++) L.push({k,from:a,to:a-1,txt:`Игрок, занимающий ${a}-е место на треке ${TRK_NM[k]}, перемещается на ${a-1}-е место.`});
   return L; })();
+const EV_TRK_ORDER=['palantir','arken','ring']; // события выпадают по кругу: Палантир → Аркенстон → Кольцо
 const EVENTS=[
  {id:'C5',txt:'Атака +1',ord:['A',1]},{id:'C6',txt:'Защита +1',ord:['D',1]},{id:'C7',txt:'Поддержка +1',ord:['S',1]},
  {id:'D5',txt:'Атака -1',ord:['A',-1]},{id:'D6',txt:'Защита -1',ord:['D',-1]},{id:'D7',txt:'Поддержка -1',ord:['S',-1]},
@@ -2081,15 +2077,15 @@ function aliveN(){ return alivePlayers().length; }
 function startEvents(){
   G.phase='event'; G.gate=null; G.cur=null; G.sel=null; G.ready={}; G.evq=[];
   // 1) реликвия: только карты, которые подходят под число игроков
-  const n=aliveN(); const ri=(G.nextRelic!=null&&relicOk(G.nextRelic,n))?G.nextRelic:drawRelic(n); G.relic=ri; G.nextRelic=null; const r=RELICS[ri];
+  const n=aliveN(); const k=EV_TRK_ORDER[(G.evN||0)%3]; const ri=(G.nextRelic!=null&&relicOk(G.nextRelic,n)&&RELICS[G.nextRelic].k===k)?G.nextRelic:drawRelic(n,k); G.relic=ri; G.evN=(G.evN||0)+1; G.nextRelic=null; const r=RELICS[ri];
   log(`Событие: ${r.txt}`);
   if(r.cross){ const fa=G.arken[0], fp=G.palantir[0], fr=G.ring[0];
     G.evq.push({pi:fa,kind:'arrange',k:'palantir'},{pi:fp,kind:'arrange',k:'ring'},{pi:fr,kind:'arrange',k:'arken'}); }
   else applyRelic(r);
   // колода событий (бывшие реликвии) — одна карта за раунд; следующую заранее тянем, её видит Элронд
-  G.event=null; G.evPending=false; G.nextRelic=drawRelic(n); evNext(); }
-function relicOk(i,n){ const r=RELICS[i]; return !!r&&(r.cross||r.swap?n>=2:Math.max(r.from,r.to)<=n); }
-function drawRelic(n){ const ok=RELICS.map((r,i)=>i).filter(i=>relicOk(i,n)); return ok[Math.floor(Math.random()*ok.length)]; }
+  G.event=null; G.evPending=false; G.nextRelic=drawRelic(n,EV_TRK_ORDER[G.evN%3]); evNext(); }
+function relicOk(i,n){ const r=RELICS[i]; return !!r&&Math.max(r.from,r.to)<=n; }
+function drawRelic(n,k){ const ok=RELICS.map((r,i)=>i).filter(i=>relicOk(i,n)&&(!k||RELICS[i].k===k)); return ok[Math.floor(Math.random()*ok.length)]; }
 function applyRelic(r){ const a=G[r.k], n=aliveN();
   if(r.swap){ [a[0],a[n-1]]=[a[n-1],a[0]]; return; }
   const pi=a[r.from-1]; a.splice(r.from-1,1); a.splice(r.to-1,0,pi); }
@@ -2820,7 +2816,7 @@ const RULES=`<ol class="rules">
 <li><b>Цель.</b> Уничтожить всех противников. Число раундов не ограничено.</li>
 <li><b>Старт.</b> У каждой фракции одна родовая земля, на ней 1 пехота, и 3 монеты.</li>
 <li><b>Раунд.</b> Замыслы (тайные приказы) → Палантир → Приказы (атаки) → Владычество (доход, найм, стройка) → Событие. Ходят в порядке трека Аркенстона, каждый выполняет все свои атаки.</li>
-<li><b>Событие.</b> В конце раунда открывается одна карта событий: она меняет места фракций на треках Аркенстона, Палантира и Кольца. Карты, которые называют место, которого нет в партии, не выпадают.</li>
+<li><b>Событие.</b> В конце раунда открывается одна карта событий: игрок с указанного места поднимается на одно место выше. Треки идут по кругу: Палантир → Аркенстон → Кольцо, а карта для трека выпадает случайно. Карты, которые называют место, которого нет в партии, не выпадают.</li>
 <li><b>Доход.</b> +1 за рудник, +1 за замок, +1 за крепость. Первый раунд начинается сразу с фазы замыслов, без покупок: доход и найм появятся только в конце первого раунда.</li>
 <li><b>Войска.</b> Пехота 1 (лимит 10), кавалерия 2 (7), стражи 3 (3), осадное орудие 4 против замка или крепости, иначе 0 (3). Не больше 3 отрядов на территории.</li>
 <li><b>Указы.</b> Во владычество каждый делает до 3 действий (первый на треке Аркенстона — до 4): найм, улучшение, стройка, роспуск отряда и снос своей постройки (бесплатно, но тоже тратят указ).</li>
