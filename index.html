@@ -843,7 +843,7 @@ body.nogame #panel small{color:#a8987a}
 body.nogame #panel .net{border:1px solid #5a4520!important;border-image:none!important;border-radius:6px;background:rgba(0,0,0,.3)!important;box-shadow:none!important;color:#d2c39d;padding:5px 10px}
 body.nogame #panel summary{color:#d9b800}
 #bookov{position:fixed;inset:0;z-index:60;background:#120d07}#bookov iframe{border:0;width:100%;height:100%;display:block}
-#pauseov{position:fixed;inset:0;z-index:55;background:rgba(5,3,1,.72);display:none;align-items:center;justify-content:center}#pauseov .pbox{background:rgba(20,15,9,.97);border:1px solid #8a6d2d;border-radius:12px;padding:20px 30px;text-align:center;box-shadow:0 18px 50px #000;max-width:90vw}#pauseov h3{font:700 24px Cinzel,Georgia,serif;color:#d9b800;margin:0 0 10px}#pauseov p{margin:8px 0}#pauseov button{font:700 15px Georgia,serif;border-image:none;background:#d9b800;color:#1b140c;border:1px solid #d9b800;border-radius:7px;padding:8px 20px;text-shadow:none}
+#pauseov{position:fixed;inset:0;z-index:55;display:none;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(0,0,0,.78),rgba(0,0,0,.95))}#pauseov .pzb{text-align:center;animation:pop .3s ease-out}#pauseov .pzr{width:min(300px,40vh);height:min(300px,40vh);margin:0 auto;background:url(ui/ring_tengwar.png) center/contain no-repeat;display:flex;align-items:center;justify-content:center;animation:spin 40s linear infinite;filter:sepia(1) saturate(3) brightness(1.1)}#pauseov .pzr img{width:50%;height:50%;animation:spin 40s linear infinite reverse;filter:drop-shadow(0 0 22px rgba(255,200,90,.75))}#pauseov .pzt{font-family:Cinzel,serif;font-weight:700;font-size:clamp(54px,11vw,110px);letter-spacing:8px;text-transform:uppercase;color:#ffe7a3;text-shadow:0 0 20px #ffb020,0 0 50px #b37400,0 3px 3px #000;margin-top:4px;line-height:1.05}#pauseov .pzs{font-family:Cinzel,serif;font-size:clamp(15px,2vw,20px);color:#f1e4c4;margin:8px 0 20px;text-shadow:0 2px 4px #000}#pauseov button{font:700 17px Georgia,serif!important;padding:10px 30px!important}#pauseov .ob{justify-content:center}#pauseov .pwait{font:16px Georgia,serif;color:#bfae86}
 </style></head><body><div id="boot"><i></i><b>Загрузка</b></div>
 <div id="menu" style="display:none"></div><div id="app"><div id="mapw"><div id="trk" style="display:none"></div><div id="top"></div><div id="ps" style="display:none"></div><div id="et" style="display:none"></div><div id="pal" style="display:none"></div><div id="rb" style="display:none"></div>
 <svg id="map" viewBox="0 660 5120 3436" preserveAspectRatio="xMidYMid meet"><defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".85"/></filter></defs><g id="cam"><image id="mapimg" href="map_lo.jpg" x="0" y="660" width="5120" height="3436"/><g id="terr"></g><g id="units"></g></g></svg></div>
@@ -1161,7 +1161,7 @@ function newGame(fnames,off){
 }
 
 const P=i=>G.players[i]; const fc=i=>FACTIONS[P(i).f].c;
-function log(s){ G.log.push(s); if(G.log.length>300) G.log.shift(); }
+function log(s){ G.log.push(s); if(G.log.length>600) G.log.shift(); }
 function teamOf(pi){ const T=G&&(G.team||(G.solo&&G.solo.team)); return T?(T[pi]||0):0; }
 // союзы: поддерживать можно только себя и свою команду (если игрок в команде)
 function supOK(pi,side){ const b=G.battle; if(!b||!teamOf(pi)) return true; return allied(pi,side==='a'?b.att:b.def); }
@@ -2579,7 +2579,7 @@ function psBody(){
   if(psTab==='tracks'){ const cols=[['Аркенстон',G.arken],['Палантир',G.palantir],['Кольцо',G.ring]]; const rows=Math.max(...cols.map(c=>c[1].length));
     let h='<table class="tt"><tr><th></th>'+cols.map(c=>'<th>'+c[0]+'</th>').join('')+'</tr>'; for(let r=0;r<rows;r++) h+=`<tr class="${r===0?'top':''}"><td class="n">${r+1}</td>`+cols.map(c=>{ const pi=c[1][r]; return pi==null?'<td></td>':`<td class="${P(pi).alive?'':'gone'}">${crest(pi)}${esc(P(pi).f)}</td>`; }).join('')+'</tr>'; return h+'</table>'; }
   if(psTab==='set') return `<div class="setv">${G&&G.phase!=='over'&&!G.paused&&pauseMe()!=null?btn('⏸ Пауза','uiPause()',false,'main'):''}${musHtml()}${btn('Правила',"psTab='rules';renderHud()")}${btn('Игроки',"psTab='players';renderHud()")}${btn('Журнал',"psTab='log';renderHud()")}${G&&(!NET.on||NET.host)?`<label class="tmset">Время на ход: <select onchange="setTurnSec(this.value)">${TURN_OPTS.map(([v,l])=>`<option value="${v}"${v===turnSec()?' selected':''}>${l}</option>`).join('')}</select></label>`:(G?`<p class="tmset">Время на ход: ${(TURN_OPTS.find(o=>o[0]===turnSec())||[0,turnSec()+' сек'])[1]} (меняет хозяин комнаты)</p>`:'')}${btn('Сохранить партию в файл','saveFile()')}${btn('Сдаться','askSurrender()')}${btn('Новая игра',"uiAsk(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.',resetGame)")}</div>`;
-  if(psTab==='log') return `<div class="log">${G.log.slice().reverse().map(esc).join('<br>')}</div>`;
+  if(psTab==='log') return `<p style="text-align:center">${btn(LOGFULL?'Обычный журнал':'Подробный журнал (все действия)',"LOGFULL=!LOGFULL;renderHud()")} ${btn('Скачать подробный журнал','dlogDownload()')}</p><div class="log">${(LOGFULL?DLOG:G.log).slice().reverse().map(esc).join('<br>')}</div>`;
   if(psTab==='rules') return `<p style="text-align:center">${btn('Как играть — коротко',"psTab=null;window._tut=true;renderHud();renderTut()",false,'main')} ${G?btn('Сохранить партию в файл','saveFile()'):''}</p><p style="text-align:center"><label class="ck"><input type="checkbox" ${document.body.classList.contains('lowfx')?'checked':''} onchange="lowFx(this.checked)">Без эффектов (туман, искры, анимации) — для слабых компьютеров</label><br><label class="ck"><input type="checkbox" ${(()=>{try{return localStorage.getItem('ring_tuton')==='1'}catch(e){return false}})()?'checked':''} onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){};if(this.checked){psTab=null;window._tut=true;renderHud();renderTut()}">Обучение для новичков (подсказки в начале игры)</label>${G&&G.solo?`<br><label class="ck"><input type="checkbox" ${skipBotBattles()?'':'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){};render()">Показывать бои между ботами</label>`:''}</p><p style="text-align:center">${btn('Открыть книгу правил','openBook()',false,'main')}</p>`;
   return ''; }
 function renderHud(){
@@ -3069,7 +3069,7 @@ function fitL2Panel(){ const p=document.getElementById('panel'); if(!p) return; 
   let k=document.body.classList.contains('PH')?1:1.7; kids.forEach(c=>c.style.zoom=k.toFixed(2)); while(p.scrollHeight>p.clientHeight+1&&k>0.45){ k-=0.04; kids.forEach(c=>c.style.zoom=k.toFixed(2)); } }
 (function(){ const _r2=renderL2; renderL2=function(){ _r2.apply(this,arguments); try{ fitL2Panel(); }catch(e){} }; })();
 
-function copyLog(b){ if(!G) return; const tx=G.log.join('\n'); const ok=()=>{ if(b){ b.textContent='Скопировано ✓'; setTimeout(()=>{ b.textContent='Скопировать'; },1500); } };
+function copyLog(b){ if(!G) return; const tx=LOGFULL?dlogText():G.log.join('\n'); const ok=()=>{ if(b){ b.textContent='Скопировано ✓'; setTimeout(()=>{ b.textContent='Скопировать'; },1500); } };
   try{ navigator.clipboard.writeText(tx).then(ok,()=>{ fb(); }); }catch(e){ fb(); }
   function fb(){ const t=document.createElement('textarea'); t.value=tx; document.body.appendChild(t); t.select(); try{ document.execCommand('copy'); ok(); }catch(e){} t.remove(); } }
 
@@ -3104,6 +3104,30 @@ function tmTick(){ try{
   if(Date.now()>G.tdl){ G.tkey=null; G.tdl=null; timeoutAct(); render(); }
   }catch(e){ console.error(e); } }
 setInterval(tmTick,1000);
+// ===== подробный журнал для отладки (для разработчика): все действия, решения, бои, ошибки =====
+const DLOG_KEY='ring_dlog', DLOG_MAX=6000; let DLOG=(()=>{ try{ return JSON.parse(localStorage.getItem(DLOG_KEY)||'[]'); }catch(e){ return []; } })(); let _dlSave=null, _dlDepth=0;
+function dlTerr(t){ return (typeof t==='number'&&t>=0&&t<N&&D.names[t])?D.names[t]:t; }
+function dlArg(v){ try{ if(v==null) return String(v); if(typeof v==='function') return 'fn'; const j=JSON.stringify(v); return j.length>160?j.slice(0,160)+'…':j; }catch(e){ return '?'; } }
+function dl(s){ try{ const c=G?`R${G.round||0} ${G.phase||'-'}${G.cur!=null&&G.players&&G.players[G.cur]?' '+G.players[G.cur].f:''}${G.battle?' бой:'+G.battle.stage:''}`:'меню'; const d=new Date(); DLOG.push(`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}:${String(d.getSeconds()).padStart(2,'0')} [${c}] ${s}`); if(DLOG.length>DLOG_MAX) DLOG.splice(0,DLOG.length-DLOG_MAX); if(!_dlSave) _dlSave=setTimeout(()=>{ _dlSave=null; try{ localStorage.setItem(DLOG_KEY,JSON.stringify(DLOG)); }catch(e){ DLOG.splice(0,Math.floor(DLOG.length/2)); } },800); }catch(e){} }
+const DL_T={setOrder:[0],buyAt:[0],attackPickFrom:[0],attackPickTo:[0],clickT:[0],mapPickClick:[0],retreatAnswer:[0],evPickUnit:[0],evPick:[0]};
+const DL_FN=['applyAct','newGame','botSetup','startPlan','planDone','setOrder','revealOrders','palantirDone','undoAct','startAttacks','nextAttacker','attackPickFrom','attackPickTo','attackGo','attackCancelOrder','afterAttackStep','newBattle','supportChoose','supportDone','pickCard','answer','battleResolve','killAnswer','retreatAnswer','postAnswer','endBattle','trackUp','trackDown','startBuild','buyAt','buildDone','endRound','startEvents','applyRelic','evPick','evPickUnit','evDone','evArrange','evAuto','skipFor','timeoutAct','surrender','declareWin','checkElims','pauseSet','pauseOff','hostStart','claimPlayer','hostLost','joinRoom','hostRoom','loadFile','resetGame'];
+for(const nm of DL_FN){ const f=window[nm]; if(typeof f!=='function') continue; window[nm]=function(...a){ const ti=DL_T[nm]||[]; const as=a.map((v,i)=>ti.includes(i)?`«${dlTerr(v)}»`:dlArg(v)).join(', ');
+    let extra=''; try{ if(nm==='attackGo'&&G&&G.sel) extra=' ход: '+dlArg({из:dlTerr(G.sel.from),в:dlTerr(G.sel.to),отряды:G.sel.take,приказ:G.sel.k}); }catch(e){}
+    dl(`${'  '.repeat(_dlDepth)}${_dlDepth?'↳ ':''}${nm}(${as})${extra}`); const idx=DLOG.length-1, mark=DLOG[idx]; _dlDepth++; let r,err;
+    try{ r=f.apply(this,a); }catch(e){ err=e; } finally{ _dlDepth--; }
+    const tail=err?' ✖ ОШИБКА: '+(err&&err.message||err):(r!=null&&r!==''&&typeof r!=='object'?' → '+String(r).slice(0,120):'');
+    if(tail){ if(DLOG[idx]===mark) DLOG[idx]+=tail; else dl(`${nm}${tail}`); }
+    if(nm==='endBattle'&&G&&G.lastBattle) dl('  итог боя: '+(()=>{ try{ return JSON.stringify(G.lastBattle).slice(0,700); }catch(e){ return '?'; } })());
+    if(nm==='revealOrders'&&G&&G.orders) dl('  приказы: '+G.orders.map((o,t)=>o?`${dlTerr(t)}=${G.players[o.p].f}:${o.k}`:null).filter(Boolean).join('; '));
+    if(err) throw err; return r; }; }
+(function(){ const L=window.log; if(typeof L==='function') window.log=function(s){ dl('  '.repeat(_dlDepth)+'• '+s); return L.apply(this,arguments); }; })();
+addEventListener('error',e=>dl('✖ JS-ошибка: '+(e.message||'')+' @'+(e.filename||'').split('/').pop()+':'+(e.lineno||'')));
+addEventListener('unhandledrejection',e=>dl('✖ промис: '+((e.reason&&e.reason.message)||e.reason)));
+function dlogText(){ return `Битва за Средиземье — подробный журнал\n${new Date().toLocaleString('ru-RU')}\nРежим: ${G?(G.online?(NET.host?'сеть, хост':'сеть, гость'):(G.solo?'с ботами':'одно устройство')):'меню'}\n\n`+DLOG.join('\n'); }
+function dlogDownload(){ const b=new Blob([dlogText()],{type:'text/plain;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download='zhurnal-'+new Date().toISOString().slice(0,16).replace(/[:T]/g,'-')+'.txt'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
+function dlogClear(){ DLOG=[]; try{ localStorage.removeItem(DLOG_KEY); }catch(e){} renderHud(); }
+let LOGFULL=false;
+
 // ---- пауза: снять её может только тот, кто поставил ----
 function pauseSet(pi){ if(!G||G.phase==='over') return 'Игра закончена'; if(pi==null||!P(pi)) return 'Пауза доступна только игрокам'; if(G.paused) return 'Игра уже на паузе'; G.paused={pi,left:G.tdl?Math.max(0,G.tdl-Date.now()):null}; log(`${P(pi).f}${P(pi).name?' ('+P(pi).name+')':''} поставил игру на паузу.`); return null; }
 function pauseOff(pi){ if(!G||!G.paused) return null; if(pi!==G.paused.pi) return 'Снять паузу может только '+P(G.paused.pi).f; const l=G.paused.left; G.paused=null; if(l!=null&&G.tkey) G.tdl=Date.now()+l; log(`${P(pi).f}: пауза снята.`); return null; }
@@ -3111,7 +3135,7 @@ function pauseMe(){ return NET.on?myIndex():(G&&G.solo?G.solo.human:(G&&G.paused
 function uiPause(){ const r=NET.on?doAct('pause',[]):pauseSet(pauseMe()); if(r) msg=r; psTab=null; render(); renderHud(); }
 function uiUnpause(){ const r=NET.on?doAct('unpause',[]):pauseOff(pauseMe()); if(r) msg=r; render(); renderHud(); }
 function renderPause(){ let o=document.getElementById('pauseov'); if(!G||!G.paused){ if(o) o.style.display='none'; return; } if(!o){ o=document.createElement('div'); o.id='pauseov'; document.body.appendChild(o); } o.style.display='flex'; const p=P(G.paused.pi), mine=pauseMe()===G.paused.pi;
-  o.innerHTML=`<div class="pbox"><h3>⏸ Пауза</h3><p>${crest(p.f)}<b>${esc(p.f)}</b>${p.name?' ('+esc(p.name)+')':''} поставил игру на паузу.</p>${mine?`<button class="main" onclick="uiUnpause()">Снять паузу</button>`:'<p><small>Снять паузу может только тот, кто её поставил.</small></p>'}</div>`; }
+  o.innerHTML=`<div class="pzb"><div class="pzr"><img src="${crestF(p.f)}" alt=""></div><div class="pzt">Пауза</div><div class="pzs">${esc(p.f)}${p.name?' ('+esc(p.name)+')':''} поставил игру на паузу</div><div class="ob">${mine?btn('Снять паузу','uiUnpause()',false,'main'):'<span class="pwait">Снять паузу может только тот, кто её поставил</span>'}</div></div>`; }
 function setTurnSec(v){ if(!G) return; G.turnSec=+v; G.tkey=null; G.tdl=null; render(); renderHud(); }
 
 // ===== Режимы — наборы территорий от владельца (20.12) =====
