@@ -1362,7 +1362,7 @@ function runPre(){
     else if(nm==='Саруман'&&sideUnits(o).some(u=>u!=='о')){ return ask(s,'saruman','Саруман: выберите отряд противника, который перейдёт на вашу сторону (кроме осадных орудий).'); }
     else if(nm==='Карш'&&sideUnits(o).some(u=>u!=='о')){ return ask(s,'karsh','Карш: выберите воина противника, которого уничтожить (кроме осадных орудий).'); }
     else if(nm==='Ори'&&!b.oriDone){ b.oriDone=true; const p=P(me); if(b.last[s]&&p.discard.length){ const n=p.discard.length; p.hand=p.hand.concat(p.discard); p.discard=[]; b.notes.push(`Ори: это была последняя карта — все карты (${n}) возвращаются на руку.`); } else if(p.discard.length) return ask(s,'ori','Ори: верните на руку одну карту из своего сброса.'); }
-    else applyAuto(s);
+    else { applyAuto(s); if(b.stage==='choice'&&b.ask) return; }
   }
   b.stage='reveal'; G.gate=null; G.cur=b.att;
 }
