@@ -572,6 +572,7 @@ if(location.hash==='#heroes') setTimeout(()=>hedShow(true),300);
 .cst .xh:before,.cst .xh:after{content:'';position:absolute;background:#ff4d4d}
 .cst .xh:before{left:10px;top:0;width:2px;height:22px}.cst .xh:after{top:10px;left:0;height:2px;width:22px}
 .cst.showx .xh{display:block}
+.cst .cg{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed #4dd2ff;pointer-events:none;display:none}
 .cst .brush{border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000;pointer-events:none;transform:translate(-50%,-50%);display:none}
 #hed .hc .im .thumb{width:120px;border-radius:6px;overflow:hidden;box-shadow:0 2px 8px #000;cursor:pointer;position:relative}
 #hed .hc .im .thumb:hover{box-shadow:0 0 0 2px #d9b800}
@@ -603,6 +604,8 @@ if(location.hash==='#heroes') setTimeout(()=>hedShow(true),300);
  <div class="tl" id="cedTools"><button data-t="move">✥ Двигать</button><button data-t="erase">⌫ Стереть рамку</button><button data-t="restore">✎ Вернуть рамку</button></div>
  <div class="hint" id="cedHint"></div>
  <label class="rg" id="cedBr"><span>Размер кисти</span><input type="range" min="4" max="80" value="24" oninput="CED.br=+this.value;this.nextElementSibling.textContent=this.value"><b>24</b></label>
+ <h4>Выравнивание</h4>
+ <div class="row2"><button class="btn" onclick="cedCenter(false)">↔ Выбранное по центру</button><button class="btn" onclick="cedCenter(true)">↔ Имя, линию и текст по центру</button></div>
  <h4>Размеры</h4>
  <label class="rg"><span>Портрет</span><input id="cedPS" type="range" min="40" max="300" step="1" oninput="cedSet('ps',this.value/100)"><b></b></label>
  <label class="rg"><span>Цифра силы</span><input id="cedDS" type="range" min="30" max="130" step="1" oninput="cedSet('ds',+this.value)"><b></b></label>
@@ -627,7 +630,7 @@ HED.L=null; HED.fimg={}; HED.icons={};
 async function hedLayout(){ if(HED.L) return; HED.L=await (await fetch('ui/hed/layout.json',{cache:'no-cache'})).json(); }
 function cdef(f,i){ const L=HED.L, F=L.fac[f], b=HED.base[f][i], c=L.card[f+'|'+b[0]]||{};
   const W=F.win||[F.W*0.12,F.H*0.06,F.W*0.88,F.H*0.6];
-  return {px:c.x??W[0],py:c.y??W[1],pw:c.w??(W[2]-W[0]),ph:c.h??(W[3]-W[1]),ps:1,dx:c.dx??F.dig[0],dy:c.dy??F.dig[1],ds:c.ds??73,tx:c.tx??F.box[4],ty:c.ty??F.box[5],ns:c.ns??37,ts:c.ts??16.5,tw:c.tw??326,is:c.isz??1,gap:c.gap??8,dw:c.dw??300,fl:0,mask:null}; }
+  return {px:c.x??W[0],py:c.y??W[1],pw:c.w??(W[2]-W[0]),ph:c.h??(W[3]-W[1]),ps:1,dx:c.dx??F.dig[0],dy:c.dy??F.dig[1],ds:c.ds??73,tx:c.tx??F.box[4],ty:c.ty??F.box[5],ns:c.ns??37,ts:c.ts??16.5,tw:c.tw??326,is:c.isz??1,gap:c.gap??8,dw:c.dw??300,fl:0,nx:0,ny:0,vx:0,vy:0,bx:0,by:0,mask:null}; }
 function cget(f,i){ const e=(HED.edits[f]||{})[i]||{}; return Object.assign(cdef(f,i),e.card||{}); }
 function cput(f,i,obj,save=true){ HED.edits[f]=HED.edits[f]||{}; const e=HED.edits[f][i]=HED.edits[f][i]||{}; const d=cdef(f,i), cur=Object.assign({},e.card||{},obj); for(const k in cur) if(cur[k]===d[k]||cur[k]==null) delete cur[k]; if(Object.keys(cur).length) e.card=cur; else delete e.card; if(save) hedSave(); }
 function cportrait(f,i){ const c=hedCur(f,i); if(c.img) return c.img; const p=(HED.L.card[f+'|'+HED.base[f][i][0]]||{}).p; return p?'ui/hed/p/'+p+'.webp':''; }
@@ -636,15 +639,16 @@ function cicons(sw,sh,k){ let h='';
   for(let j=0;j<sh;j++) h+=`<img src="ui/hed/shield.png" style="width:${84*k}px;height:${108*k}px;object-fit:contain">`; return h; }
 function cstage(f,i,scale,big){ const F=HED.L.fac[f], c=cget(f,i), h=hedCur(f,i);
   const pw=c.pw*c.ps, ph=c.ph*c.ps, cx=c.px+c.pw/2, cy=c.py+c.ph/2;
-  const body=(h.text&&String(h.text).trim())?`<p style="width:${c.tw}px;font-size:${c.ts}px">${hedEsc(h.text)}</p>`:`<div class="ic">${cicons(+h.sw||0,+h.sh||0,c.is*F.W/525)}</div>`;
+  const T=(x,y)=>(x||y)?`transform:translate(${x}px,${y}px);`:'';
+  const body=(h.text&&String(h.text).trim())?`<p class="bd" style="width:${c.tw}px;font-size:${c.ts}px;${T(c.bx,c.by)}">${hedEsc(h.text)}</p>`:`<div class="ic bd" style="${T(c.bx,c.by)}">${cicons(+h.sw||0,+h.sh||0,c.is*F.W/525)}</div>`;
   const mk=c.mask?`-webkit-mask-image:url(${c.mask});mask-image:url(${c.mask});-webkit-mask-size:100% 100%;mask-size:100% 100%;`:'';
   return `<div class="cst${F.sk?' sk':''}" style="width:${F.W}px;height:${F.H}px;transform:scale(${scale})" data-f="${hedEsc(f)}" data-i="${i}">
    <img class="cp" src="${cportrait(f,i)}" style="left:${cx-pw/2}px;top:${cy-ph/2}px;width:${pw}px;height:${ph}px;${c.fl?'transform:scaleX(-1);':''}" alt="">
    ${big?`<canvas class="cf" width="${F.W*(F.src==='canvas'?2:1)}" height="${F.H*(F.src==='canvas'?2:1)}" style="width:${F.W}px;height:${F.H}px"></canvas>`:`<img class="cf" src="ui/hed/f_${F.code}.webp" style="width:${F.W}px;height:${F.H}px;${mk}" alt="">`}
    <div class="cd" style="left:${c.dx}px;top:${c.dy}px;font-size:${c.ds}px">${+h.str||0}</div><div class="xh" style="left:${c.dx}px;top:${c.dy}px"></div>
-   <div class="ct" style="left:${c.tx}px;top:${c.ty}px;width:440px;gap:${c.gap}px"><h1 style="font-size:${c.ns}px">${hedEsc(h.name)}</h1>
-    <svg viewBox="0 0 400 16" preserveAspectRatio="none" style="display:block;width:${c.dw}px;height:${F.sk?12:13.5}px;flex:0 0 auto"><g fill="#D9B800"><rect x="0" y="7" width="178" height="2"/><rect x="222" y="7" width="178" height="2"/><path d="M200 0 L208 8 L200 16 L192 8z"/></g></svg>${body}</div>
-   ${big?'<div class="brush"></div>':''}</div>`; }
+   <div class="ct" style="left:${c.tx}px;top:${c.ty}px;width:440px;gap:${c.gap}px"><h1 class="nm" style="font-size:${c.ns}px;${T(c.nx,c.ny)}">${hedEsc(h.name)}</h1>
+    <svg class="dv" viewBox="0 0 400 16" preserveAspectRatio="none" style="${T(c.vx,c.vy)}display:block;width:${c.dw}px;height:${F.sk?12:13.5}px;flex:0 0 auto"><g fill="#D9B800"><rect x="0" y="7" width="178" height="2"/><rect x="222" y="7" width="178" height="2"/><path d="M200 0 L208 8 L200 16 L192 8z"/></g></svg>${body}</div>
+   ${big?'<div class="brush"></div><div class="cg"></div>':''}</div>`; }
 function cthumb(f,i,w){ const F=HED.L.fac[f], k=w/F.W; return `<div class="thumb" style="height:${F.H*k}px" onclick="cedOpen('${f}',${i})" title="Открыть карту: двигать портрет, цифру, текст, вырезку рамки">${cstage(f,i,k,false)}</div>`; }
 
 // --- окно редактора карты ---
@@ -674,15 +678,14 @@ function cedRefresh(){ // перерисовать слои без пересо�
   if(CED.sel) cedMark(CED.sel); }
 function cedTool(t){ CED.t=t; if(t!=='move'&&CED.st) cedMark(null); document.querySelectorAll('#cedTools button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
   document.getElementById('cedBr').style.display=t==='move'?'none':'flex';
-  document.getElementById('cedHint').textContent=t==='move'?'Тяните портрет, цифру силы или блок с именем и текстом. Колесо мыши над портретом — увеличить/уменьшить. Стрелки на клавиатуре — сдвиг выбранного на 1 px (с Shift — на 10).':t==='erase'?'Закрашивайте места, где рамку нужно убрать — там будет виден портрет (например, чтобы герой «выходил» за рамку).':'Закрашивайте места, где нужно вернуть рамку обратно.'; }
+  document.getElementById('cedHint').textContent=t==='move'?'Тяните портрет, цифру силы, имя, линию под ним или текст свойства — каждый двигается отдельно. Shift + перетаскивание по тексту — двигать весь блок сразу. У центра блока элемент сам «прилипает» (синяя линия). Колесо мыши над портретом — масштаб. Стрелки — сдвиг выбранного на 1 px (с Shift — на 10).':t==='erase'?'Закрашивайте места, где рамку нужно убрать — там будет виден портрет (например, чтобы герой «выходил» за рамку).':'Закрашивайте места, где нужно вернуть рамку обратно.'; }
 document.addEventListener('click',e=>{ const b=e.target.closest('#cedTools button'); if(b) cedTool(b.dataset.t); });
 function cedPt(e){ const r=CED.st.getBoundingClientRect(); return {x:(e.clientX-r.left)/CED.sc,y:(e.clientY-r.top)/CED.sc}; }
-function cedHit(p){ const c=cget(CED.f,CED.i); if(Math.hypot(p.x-c.dx,p.y-c.dy)<c.ds*0.6) return 'dig';
-  const t=CED.st.querySelector('.ct'), r=t.getBoundingClientRect(), s=CED.st.getBoundingClientRect(); const L=(r.left-s.left)/CED.sc, T=(r.top-s.top)/CED.sc, Wd=r.width/CED.sc, Hd=r.height/CED.sc;
-  // блок шириной 400 — берём реальную ширину содержимого
-  let mw=0; for(const ch of t.children) mw=Math.max(mw,ch.getBoundingClientRect().width/CED.sc); const cx=L+Wd/2;
-  if(p.x>cx-mw/2-6&&p.x<cx+mw/2+6&&p.y>T-6&&p.y<T+Hd+6) return 'txt'; return 'por'; }
-function cedMark(w){ CED.sel=w; CED.st.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel')); const m={dig:'.cd',txt:'.ct',por:'.cp'}[w]; if(m) CED.st.querySelector(m).classList.add('sel'); CED.st.classList.toggle('showx',w==='dig'); }
+function cedHit(p,shift){ const c=cget(CED.f,CED.i); if(Math.hypot(p.x-c.dx,p.y-c.dy)<c.ds*0.6) return 'dig';
+  const s0=CED.st.getBoundingClientRect(), box=el=>{ const r=el.getBoundingClientRect(); return {l:(r.left-s0.left)/CED.sc,t:(r.top-s0.top)/CED.sc,r:(r.right-s0.left)/CED.sc,b:(r.bottom-s0.top)/CED.sc}; };
+  for(const [w,sel] of [['nm','.nm'],['dv','.dv'],['bd','.bd']]){ const e=CED.st.querySelector(sel); if(!e) continue; const b=box(e); if(p.x>b.l-6&&p.x<b.r+6&&p.y>b.t-5&&p.y<b.b+5) return shift?'txt':w; }
+  return 'por'; }
+function cedMark(w){ CED.sel=w; CED.st.querySelectorAll('.sel').forEach(e=>e.classList.remove('sel')); const m={dig:'.cd',txt:'.ct',por:'.cp',nm:'.nm',dv:'.dv',bd:'.bd'}[w]; if(m) CED.st.querySelector(m).classList.add('sel'); CED.st.classList.toggle('showx',w==='dig'); }
 function cedPaint(p0){ const x=CED.mask.getContext('2d'), R=CED.R||1, r=CED.br/2*R, p={x:p0.x*R,y:p0.y*R};
   if(CED.t==='erase'){ x.save(); x.globalCompositeOperation='destination-out'; const g=x.createRadialGradient(p.x,p.y,r*0.6,p.x,p.y,r); g.addColorStop(0,'rgba(0,0,0,1)'); g.addColorStop(1,'rgba(0,0,0,0)'); x.fillStyle=g; x.beginPath(); x.arc(p.x,p.y,r,0,7); x.fill(); x.restore(); }
   else { x.save(); x.beginPath(); x.arc(p.x,p.y,r,0,7); x.clip(); x.drawImage(CED.base,0,0); x.restore(); }
@@ -692,7 +695,7 @@ function cedSaveMask(){ cput(CED.f,CED.i,{mask:CED.mask.toDataURL('image/png')})
 function cedBind(st){
   const br=st.querySelector('.brush');
   st.onpointerdown=e=>{ e.preventDefault(); st.setPointerCapture(e.pointerId); const p=cedPt(e);
-    if(CED.t==='move'){ const w=cedHit(p); cedMark(w); CED.drag={w,p0:p,c0:cget(CED.f,CED.i)}; }
+    if(CED.t==='move'){ const w=cedHit(p,e.shiftKey); cedMark(w); CED.drag={w,p0:p,c0:cget(CED.f,CED.i)}; }
     else { CED.drag={paint:true,last:p}; cedPaint(p); } };
   st.onpointermove=e=>{ const p=cedPt(e);
     if(CED.t!=='move'){ br.style.display='block'; br.style.left=p.x+'px'; br.style.top=p.y+'px'; br.style.width=br.style.height=CED.br+'px'; }
@@ -700,15 +703,20 @@ function cedBind(st){
     if(d.paint){ cedLine(d.last,p); d.last=p; return; }
     const dx=p.x-d.p0.x, dy=p.y-d.p0.y, c=d.c0;
     if(d.w==='dig') cput(CED.f,CED.i,{dx:Math.round((c.dx+dx)*2)/2,dy:Math.round((c.dy+dy)*2)/2},false);
-    else if(d.w==='txt') cput(CED.f,CED.i,{tx:Math.round(c.tx+dx),ty:Math.round(c.ty+dy)},false);
+    else if(d.w==='txt'){ let nx=Math.round(c.tx+dx); const mid=HED.L.fac[CED.f].W/2; const sn=Math.abs(nx-mid)<5; if(sn) nx=mid; cput(CED.f,CED.i,{tx:nx,ty:Math.round(c.ty+dy)},false); cedGuide(sn?mid:null); }
+    else if(d.w==='nm'||d.w==='dv'||d.w==='bd'){ const K={nm:['nx','ny'],dv:['vx','vy'],bd:['bx','by']}[d.w]; let x=Math.round(c[K[0]]+dx); const sn=Math.abs(x)<5; if(sn) x=0; cput(CED.f,CED.i,{[K[0]]:x,[K[1]]:Math.round(c[K[1]]+dy)},false); cedGuide(sn?c.tx:null); }
     else cput(CED.f,CED.i,{px:Math.round(c.px+dx),py:Math.round(c.py+dy)},false);
     cedRefresh(); };
-  st.onpointerup=st.onpointercancel=e=>{ const d=CED.drag; CED.drag=null; if(!d) return; if(d.paint) cedSaveMask(); else hedSave(); };
+  st.onpointerup=st.onpointercancel=e=>{ const d=CED.drag; CED.drag=null; cedGuide(null); if(!d) return; if(d.paint) cedSaveMask(); else hedSave(); };
   st.onpointerleave=()=>{ br.style.display='none'; };
   st.onwheel=e=>{ if(CED.t!=='move') return; e.preventDefault(); const c=cget(CED.f,CED.i); cput(CED.f,CED.i,{ps:Math.max(0.4,Math.min(3,Math.round((c.ps*(e.deltaY<0?1.03:1/1.03))*1000)/1000))}); cedRefresh(); cedSliders(); }; }
 document.addEventListener('keydown',e=>{ if(!document.getElementById('cedov').classList.contains('on')||!CED.sel||/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   const k={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key]; if(!k) { if(e.key==='Escape') cedClose(); return; } e.preventDefault(); const s=e.shiftKey?10:(CED.sel==='dig'?0.5:1), c=cget(CED.f,CED.i);
-  if(CED.sel==='dig') cput(CED.f,CED.i,{dx:c.dx+k[0]*s,dy:c.dy+k[1]*s}); else if(CED.sel==='txt') cput(CED.f,CED.i,{tx:c.tx+k[0]*s,ty:c.ty+k[1]*s}); else cput(CED.f,CED.i,{px:c.px+k[0]*s,py:c.py+k[1]*s}); cedRefresh(); });
+  const K={nm:['nx','ny'],dv:['vx','vy'],bd:['bx','by']}[CED.sel]; if(K) cput(CED.f,CED.i,{[K[0]]:c[K[0]]+k[0]*s,[K[1]]:c[K[1]]+k[1]*s}); else if(CED.sel==='dig') cput(CED.f,CED.i,{dx:c.dx+k[0]*s,dy:c.dy+k[1]*s}); else if(CED.sel==='txt') cput(CED.f,CED.i,{tx:c.tx+k[0]*s,ty:c.ty+k[1]*s}); else cput(CED.f,CED.i,{px:c.px+k[0]*s,py:c.py+k[1]*s}); cedRefresh(); });
+function cedGuide(x){ const g=CED.st&&CED.st.querySelector('.cg'); if(!g) return; if(x==null){ g.style.display='none'; return; } g.style.display='block'; g.style.left=x+'px'; }
+function cedCenter(all){ const c=cget(CED.f,CED.i), o={};
+  if(all){ o.nx=0; o.vx=0; o.bx=0; } else if(CED.sel==='nm') o.nx=0; else if(CED.sel==='dv') o.vx=0; else if(CED.sel==='bd') o.bx=0; else if(CED.sel==='txt') o.tx=HED.L.fac[CED.f].W/2; else { hedToast('Сначала выберите имя, линию, текст или весь блок (Shift + клик)'); return; }
+  cput(CED.f,CED.i,o); cedRefresh(); }
 function cedResetPos(){ const c=cget(CED.f,CED.i); cput(CED.f,CED.i,Object.assign(cdef(CED.f,CED.i),{mask:c.mask})); cedRefresh(); cedSliders(); }
 function cedResetMask(){ cput(CED.f,CED.i,{mask:null}); const x=CED.mask.getContext('2d'); x.clearRect(0,0,CED.mask.width,CED.mask.height); x.drawImage(CED.base,0,0); cedFrame(); }
 function cedMaskAll(){ if(!confirm('Поставить такую же вырезку рамки на все карты фракции «'+CED.f+'»?')) return; const m=cget(CED.f,CED.i).mask; HED.base[CED.f].forEach((_,j)=>cput(CED.f,j,{mask:m},false)); hedSave(); hedToast('Вырезка применена ко всей фракции'); }
