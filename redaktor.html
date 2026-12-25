@@ -66,11 +66,46 @@ label.ck{display:flex;gap:8px;align-items:center}
 #zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px}
 #zoom button{width:38px;height:38px;padding:0;font-size:20px}
 .file{position:relative;overflow:hidden} .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
-</style></head>
+</style>
+<style>
+#hswitch{display:block;width:100%;margin:8px 0 4px;padding:9px;font-weight:700;font-size:14px;background:#7a5a1a;color:#fff3d0;border:1px solid #d9a441;border-radius:8px;cursor:pointer}
+#hswitch:hover{background:#94701f}
+#hed{position:fixed;inset:0;z-index:50;display:none;background:linear-gradient(#22170e,#1a120a);color:#f1e4c4;font-family:Georgia,serif}
+#hed.on{display:flex}
+#hed .hs{width:300px;flex:none;background:linear-gradient(#2c1e13,#22170e);border-right:2px solid #8a5a2b;padding:14px;overflow:auto;box-sizing:border-box}
+#hed h1{font-size:20px;margin:0 0 2px;color:#f0c96a}
+#hed .sub{font-size:12px;color:#bfae86;margin-bottom:10px}
+#hed h2{font-size:14px;color:#d9b800;margin:14px 0 6px;text-transform:uppercase;letter-spacing:.06em}
+#hed .fl button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:2px 0;padding:6px 8px;background:#1b140c;color:#f1e4c4;border:1px solid #5a4520;border-radius:6px;cursor:pointer;font:14px Georgia,serif}
+#hed .fl button.on{border-color:#d9b800;background:#3a2c12}
+#hed .fl button img{width:24px;height:24px}
+#hed .fl .ch{margin-left:auto;color:#ffb347;font-size:12px}
+#hed .btn{display:block;width:100%;margin:5px 0;padding:8px;background:#1b140c;color:#f1e4c4;border:1px solid #8a6d2d;border-radius:7px;cursor:pointer;font:700 13px Georgia,serif;text-align:center;box-sizing:border-box;position:relative;overflow:hidden}
+#hed .btn.main{background:#d9b800;color:#1b140c;border-color:#d9b800}
+#hed .btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#hed .hm{flex:1;overflow:auto;padding:16px 20px;box-sizing:border-box}
+#hed .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+#hed .hc{display:flex;gap:10px;background:rgba(20,15,9,.9);border:1px solid #8a6d2d;border-radius:10px;padding:10px}
+#hed .hc.chg{border-color:#ffb347;box-shadow:0 0 0 1px #ffb347}
+#hed .hc .im{width:120px;flex:none;position:relative}
+#hed .hc .im img{width:120px;border-radius:6px;display:block;box-shadow:0 2px 8px #000}
+#hed .hc .im .np{position:absolute;left:4px;top:4px;background:#ffb347;color:#1b140c;font:700 11px Georgia;padding:1px 5px;border-radius:4px}
+#hed .hc .f{flex:1;display:flex;flex-direction:column;gap:5px;min-width:0}
+#hed .hc label{font-size:12px;color:#bfae86;display:flex;flex-direction:column;gap:2px}
+#hed .hc input,#hed .hc textarea{font:14px Georgia,serif;color:#f1e4c4;background:#140f09;border:1px solid #8a6d2d;border-radius:6px;padding:5px 7px;box-sizing:border-box;width:100%}
+#hed .hc textarea{min-height:74px;resize:vertical}
+#hed .hc .nums{display:flex;gap:6px}
+#hed .hc .nums label{flex:1}
+#hed .hc .sm{font-size:12px;padding:4px 6px;margin:2px 0}
+#hed .note{font-size:12.5px;color:#bfae86;line-height:1.4}
+#hed .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#3a2c12;border:1px solid #d9b800;color:#ffe7a3;padding:8px 16px;border-radius:8px;display:none;z-index:60}
+</style>
+</head>
 <body>
 <div id="side">
   <h1>Редактор карты</h1>
   <div class="sub">Битва за Средиземье · черновик хранится в этом браузере</div>
+  <button id="hswitch" onclick="hedShow(true)">⚔ Перейти к редактору героев</button>
   <h2>Инструменты</h2>
   <div id="tools">
     <button data-m="sel" onclick="setMode('sel')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 3l14 8-6 2-3 6z"/></svg>Выбор <kbd>1</kbd></button>
@@ -477,5 +512,46 @@ function resetMap(){ if(!confirm('Начать заново с карты, ко�
 window.addEventListener('resize',setVB);
 
 function zoomBy(f){ const cx=view.x+view.w/2, cy=view.y+view.h/2; view.w*=f; view.h*=f; view.x=cx-view.w/2; view.y=cy-view.h/2; setVB(); }
+</script>
+
+<div id="hed"><div class="hs">
+ <h1>Редактор героев</h1><div class="sub">Битва за Средиземье · черновик хранится в этом браузере</div>
+ <button class="btn" onclick="hedShow(false)">🗺 Перейти к редактору территорий</button>
+ <h2>Фракции</h2><div class="fl" id="hedF"></div>
+ <h2>Файл</h2>
+ <button class="btn main" onclick="hedExport()">💾 Скачать файл героев</button>
+ <label class="btn">📂 Загрузить файл героев<input type="file" accept=".json,application/json" onchange="if(this.files[0]) hedImport(this.files[0]); this.value=''"></label>
+ <button class="btn" onclick="if(confirm('Сбросить все правки героев?')) hedReset()">↺ Сбросить все правки</button>
+ <p class="note">Меняйте имя, силу, мечи, щиты и текст свойства. Можно загрузить новый портрет. Изменённые карты подсвечены оранжевым. Когда закончите — скачайте файл и отправьте его.</p>
+</div><div class="hm"><div id="hedT"></div><div class="grid" id="hedG"></div></div><div class="toast" id="hedToast"></div></div>
+<script>
+// ===== редактор героев: данные берутся из игры (igra.html), правки — в этом браузере, итог — файл .json =====
+const HED={base:null,img:null,crest:{},edits:{},f:null};
+const HED_KEY='ring_hero_edits';
+try{ HED.edits=JSON.parse(localStorage.getItem(HED_KEY)||'{}')||{}; }catch(e){ HED.edits={}; }
+function hedSave(){ try{ localStorage.setItem(HED_KEY,JSON.stringify(HED.edits)); }catch(e){ hedToast('Не хватает места в браузере: уменьшите портреты'); } }
+function hedToast(t){ const e=document.getElementById('hedToast'); e.textContent=t; e.style.display='block'; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display='none',2600); }
+function hedEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function hedGrab(src,name){ const i=src.indexOf('const '+name); if(i<0) return null; const j=src.indexOf('{',i); let d=0,k=j,q=null; for(;k<src.length;k++){ const c=src[k]; if(q){ if(c==='\\'){k++;continue;} if(c===q) q=null; continue; } if(c==='"'||c==="'"||c==='`'){ q=c; continue; } if(c==='{') d++; else if(c==='}'){ d--; if(!d) break; } } return (new Function('return ('+src.slice(j,k+1)+')'))(); }
+async function hedLoad(){ if(HED.base) return true; try{ const r=await fetch('igra.html',{cache:'no-cache'}); const t=await r.text(); HED.base=hedGrab(t,'HEROES'); HED.img=hedGrab(t,'CARDIMG='.replace('=',''))||{}; const fx=hedGrab(t,'FACTIONS'); const ck=hedGrab(t,'CK'); if(ck) for(const f in ck) HED.crest[f]='ui/crest_'+ck[f]+'.png'; HED.fac=fx; return !!HED.base; }catch(e){ hedToast('Не удалось загрузить данные игры'); return false; } }
+function hedCur(f,i){ const b=HED.base[f][i], e=(HED.edits[f]||{})[i]||{}; return {name:e.name??b[0],str:e.str??b[1],sw:e.sw??b[2],sh:e.sh??b[3],text:e.text??b[4],img:e.img||null}; }
+function hedChanged(f,i){ const e=(HED.edits[f]||{})[i]; if(!e) return false; const b=HED.base[f][i]; return (e.name!=null&&e.name!==b[0])||(e.str!=null&&+e.str!==b[1])||(e.sw!=null&&+e.sw!==b[2])||(e.sh!=null&&+e.sh!==b[3])||(e.text!=null&&e.text!==b[4])||!!e.img; }
+function hedSet(f,i,k,v){ HED.edits[f]=HED.edits[f]||{}; const e=HED.edits[f][i]=HED.edits[f][i]||{}; e[k]=(k==='str'||k==='sw'||k==='sh')?Math.max(0,Math.min(9,parseInt(v)||0)):v; hedSave(); const c=document.getElementById('hc'+i); if(c) c.classList.toggle('chg',hedChanged(f,i)); hedFL(); }
+function hedFL(){ const L=Object.keys(HED.base).sort((a,b)=>a.localeCompare(b,'ru')); document.getElementById('hedF').innerHTML=L.map(f=>{ const n=HED.base[f].filter((_,i)=>hedChanged(f,i)).length; return `<button class="${f===HED.f?'on':''}" onclick="HED.f='${f}';hedRender()">${HED.crest[f]?`<img src="${HED.crest[f]}" alt="">`:''}${hedEsc(f)}${n?`<span class="ch">изм. ${n}</span>`:''}</button>`; }).join(''); }
+function hedRender(){ if(!HED.base) return; if(!HED.f) HED.f=Object.keys(HED.base).sort((a,b)=>a.localeCompare(b,'ru'))[0]; hedFL(); const f=HED.f;
+  document.getElementById('hedT').innerHTML=`<h2 style="font-size:20px;color:#f0c96a;text-transform:none;margin:0 0 12px">${HED.crest[f]?`<img src="${HED.crest[f]}" style="width:30px;vertical-align:middle;margin-right:8px">`:''}${hedEsc(f)}</h2>`;
+  document.getElementById('hedG').innerHTML=HED.base[f].map((b,i)=>{ const c=hedCur(f,i), im=c.img||('ui/cards/'+(HED.img[f+'|'+b[0]]||'')+'.webp');
+    return `<div class="hc${hedChanged(f,i)?' chg':''}" id="hc${i}"><div class="im"><img src="${im}" alt="">${c.img?'<span class="np">новый портрет</span>':''}<label class="btn sm">🖼 Новый портрет<input type="file" accept="image/*" onchange="if(this.files[0]) hedImg('${f}',${i},this.files[0]); this.value=''"></label>${c.img?`<button class="btn sm" onclick="hedSet('${f}',${i},'img',null);hedRender()">убрать портрет</button>`:''}</div>
+    <div class="f"><label>Имя<input value="${hedEsc(c.name)}" oninput="hedSet('${f}',${i},'name',this.value)"></label>
+    <div class="nums"><label>Сила<input type="number" min="0" max="9" value="${c.str}" oninput="hedSet('${f}',${i},'str',this.value)"></label><label>Мечи<input type="number" min="0" max="9" value="${c.sw}" oninput="hedSet('${f}',${i},'sw',this.value)"></label><label>Щиты<input type="number" min="0" max="9" value="${c.sh}" oninput="hedSet('${f}',${i},'sh',this.value)"></label></div>
+    <label>Свойство<textarea oninput="hedSet('${f}',${i},'text',this.value)">${hedEsc(c.text)}</textarea></label>
+    ${hedChanged(f,i)?`<button class="btn sm" onclick="delete (HED.edits['${f}']||{})[${i}];hedSave();hedRender()">↺ вернуть как было</button>`:''}</div></div>`; }).join(''); }
+function hedImg(f,i,file){ const rd=new FileReader(); rd.onload=()=>{ const im=new Image(); im.onload=()=>{ const k=Math.min(1,1024/Math.max(im.width,im.height)); const c=document.createElement('canvas'); c.width=Math.round(im.width*k); c.height=Math.round(im.height*k); c.getContext('2d').drawImage(im,0,0,c.width,c.height); hedSet(f,i,'img',c.toDataURL('image/jpeg',0.86)); hedRender(); }; im.src=rd.result; }; rd.readAsDataURL(file); }
+function hedExport(){ const out={type:'heroes',game:'Битва за Средиземье',date:new Date().toISOString(),changes:[]}; for(const f of Object.keys(HED.base)) HED.base[f].forEach((b,i)=>{ if(!hedChanged(f,i)) return; const c=hedCur(f,i); out.changes.push({faction:f,index:i,was:{name:b[0],str:b[1],sw:b[2],sh:b[3],text:b[4]},now:{name:c.name,str:+c.str,sw:+c.sw,sh:+c.sh,text:c.text},portrait:c.img||undefined}); });
+  if(!out.changes.length){ hedToast('Правок пока нет'); return; } const bl=new Blob([JSON.stringify(out,null,1)],{type:'application/json'}); const a=document.createElement('a'); a.href=URL.createObjectURL(bl); a.download='geroi-'+new Date().toISOString().slice(0,10)+'.json'; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); hedToast('Файл скачан: правок '+out.changes.length); }
+function hedImport(file){ const rd=new FileReader(); rd.onload=()=>{ try{ const j=JSON.parse(rd.result); if(j.type!=='heroes'||!Array.isArray(j.changes)) throw 0; for(const ch of j.changes){ if(!HED.base[ch.faction]) continue; HED.edits[ch.faction]=HED.edits[ch.faction]||{}; HED.edits[ch.faction][ch.index]={...ch.now,img:ch.portrait||null}; } hedSave(); hedRender(); hedToast('Загружено правок: '+j.changes.length); }catch(e){ hedToast('Это не файл героев'); } }; rd.readAsText(file); }
+function hedReset(){ HED.edits={}; hedSave(); hedRender(); }
+async function hedShow(on){ const e=document.getElementById('hed'); if(!on){ e.classList.remove('on'); location.hash=''; return; } if(!(await hedLoad())) return; e.classList.add('on'); location.hash='heroes'; hedRender(); }
+if(location.hash==='#heroes') setTimeout(()=>hedShow(true),300);
 </script>
 </body></html>
