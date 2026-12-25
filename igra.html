@@ -856,14 +856,14 @@ function hostRoom(room){
   NET.on=true; NET.host=true; NET.room=room||rid(); lsSet('ring_room',NET.room); lsSet('ring_role','host');
   if(!NET.lobby) NET.lobby={players:[]};
   NET.status='Подключение…'; renderAny();
-  if(typeof Peer==='undefined'){ if(NET.peerFailed){ NET.peer=null; hostRelay(NET.room); return; } loadPeer(()=>hostRoom(NET.room)); return; }
+  if(typeof Peer==='undefined'){ if(NET.peerFailed){ NET.peer=null; hostRelay(NET.room); lanAnnounce(); return; } loadPeer(()=>hostRoom(NET.room)); return; }
   NET.peer=new Peer(PEER_PREFIX+NET.room);
   NET.peer.on('open',()=>{ NET.status='Комната открыта'; renderAny(); });
   NET.peer.on('disconnected',()=>{ NET.status='Переподключение к серверу…'; renderAny(); setTimeout(()=>{ try{ NET.peer.reconnect(); }catch(e){} },1500); });
   NET.peer.on('error',e=>{ if(e.type==='unavailable-id'){ if(G&&G.online){ NET.status='Комнату уже ведёт другой игрок — подключаюсь к нему…'; renderAny(); try{NET.peer.destroy();}catch(_){} try{NET.relay&&NET.relay.destroy(); NET.relay=null;}catch(_){} setTimeout(()=>joinRoom(NET.room),500); return; }
       NET.status='Код занят, повтор через 5 с…'; renderAny(); setTimeout(()=>{ try{NET.peer.destroy();}catch(_){} hostRoom(NET.room); },5000); } else { NET.status=NET.relayOk?'Комната открыта (запасной сервер)':'Ошибка сети: '+e.type; renderAny(); } });
   NET.peer.on('connection',hostOnConn);
-  hostRelay(NET.room);
+  hostRelay(NET.room); lanAnnounce();
 }
 function hostOnConn(c){ NET.conns.push(c);
     c.on('open',()=>{ c.send(JSON.stringify(G?{t:'state',G}:{t:'lobby',L:NET.lobby})); });
@@ -887,9 +887,29 @@ function hostRelay(room){ try{ NET.relay&&NET.relay.destroy(); }catch(e){} const
   r.on('open',()=>{ NET.relayOk=true; if(!NET.peer||NET.peer.relay||!NET.peer.open) { NET.status='Комната открыта (запасной сервер)'; renderAny(); } });
   r.on('error',e=>{ NET.relayOk=false; if(e.type==='unavailable-id'&&NET.host&&NET.relay===r) setTimeout(()=>{ if(NET.host&&NET.relay===r) hostRelay(room); },4000); });
   r.on('disconnected',()=>setTimeout(()=>{ if(NET.relay===r) r.reconnect(); },2000)); }
+// ---- комнаты рядом: хост объявляет комнату на сервере связи, гости в той же сети (тот же внешний IP) видят её сразу ----
+const LAN={ip:null,ipTried:false,peer:null,slot:-1,rooms:{},scanAt:0,scanPeer:null};
+function lanIP(cb){ if(LAN.ip||LAN.ipTried){ cb&&cb(LAN.ip); return; } LAN.ipTried=true; try{ fetch('https://api.ipify.org?format=json').then(r=>r.json()).then(j=>{ LAN.ip=j&&j.ip||null; cb&&cb(LAN.ip); }).catch(()=>cb&&cb(null)); }catch(e){ cb&&cb(null); } }
+function lanInfo(){ const L=NET.lobby||{players:[]}; const h=(L.players.find(p=>p.tok===NET.tok)||{}); return {t:'info',room:NET.room,host:h.name||'',n:G?G.players.length:L.players.length,started:!!G,ip:LAN.ip}; }
+function lanAnnounce(){ if(!NET.host||!RELAY_URL) return; if(LAN.peer&&!LAN.peer.destroyed) return; lanIP(()=>lanTry(0)); }
+function lanTry(k){ if(!NET.host||k>=20) return; const r=new RelayPeer('slot-'+k,{room:'LOBBY'}); LAN.peer=r;
+  r.on('open',()=>{ LAN.slot=k; });
+  r.on('error',e=>{ if(LAN.peer!==r) return; try{ r.destroy(); }catch(_){} if(e.type==='unavailable-id') lanTry(k+1); else setTimeout(()=>{ if(NET.host&&LAN.peer===r){ LAN.peer=null; lanAnnounce(); } },15000); });
+  r.on('disconnected',()=>setTimeout(()=>{ if(LAN.peer===r&&NET.host) r.reconnect(); },3000));
+  r.on('connection',c=>{ c.on('data',d=>{ let m; try{ m=JSON.parse(d); }catch(_){ return; } if(m.t==='info?') try{ c.send(JSON.stringify(lanInfo())); }catch(_){} }); }); }
+function lanAnnounceUpd(){}
+function lanStop(){ try{ LAN.peer&&LAN.peer.destroy(); }catch(e){} LAN.peer=null; }
+function lanScan(){ if(!RELAY_URL||NET.on) return; const now=Date.now(); if(now-LAN.scanAt<8000) return; LAN.scanAt=now;
+  lanIP(()=>{ try{ LAN.scanPeer&&LAN.scanPeer.destroy(); }catch(e){} const r=new RelayPeer(null,{room:'LOBBY'}); LAN.scanPeer=r; const found={};
+    r.on('open',()=>{ for(let k=0;k<20;k++){ const c=r.connect('slot-'+k); c.on('open',()=>c.send(JSON.stringify({t:'info?'}))); c.on('data',d=>{ let m; try{ m=JSON.parse(d); }catch(_){ return; } if(m.t==='info'&&m.room) found[m.room]=m; try{ c.close(); }catch(_){} }); } });
+    setTimeout(()=>{ try{ r.destroy(); }catch(e){} if(LAN.scanPeer===r) LAN.scanPeer=null; LAN.rooms=found; if(!NET.on&&!G) renderAny(); },3500); }); }
+function lanRoomsHtml(){ const L=Object.values(LAN.rooms||{}); const mine=L.filter(m=>!LAN.ip||!m.ip||m.ip===LAN.ip);
+  if(!mine.length) return `<p><small>Комнаты в вашей сети появятся здесь сами (обновляется каждые 10 секунд).</small></p>`;
+  return `<h4>Комнаты рядом</h4>`+mine.map(m=>`<div class="pr"><b>${esc(m.room)}</b><span>${esc(m.host||'хост')}</span><span>${m.n} игр.${m.started?' · идёт игра':''}</span><span><button onclick="joinRoom('${esc(m.room)}')">Войти</button></span></div>`).join(''); }
 function hostStart(){
   const L=NET.lobby; if(L.players.length<2){ alert('Нужно минимум 2 игрока'); return; }
   newGame(L.players.map(p=>p.f),L.off||[]); L.players.forEach((p,i)=>{ G.players[i].tok=p.tok; G.players[i].name=p.name; }); if(L.players.some(p=>p.t)){ G.team=L.players.map(p=>p.t||0); const T={}; G.team.forEach((t,i)=>{ if(t) (T[t]=T[t]||[]).push(P(i).f); }); for(const t of Object.keys(T)) log(`${teamName(+t)}: ${T[t].join(', ')}.`); }
+  const bots={}; L.players.forEach((p,i)=>{ if(p.bot){ bots[i]=p.bot; G.players[i].tok='bot-'+i+'-'+rid(); } }); if(Object.keys(bots).length) botSetup(bots,-1,null);
   G.online=true; startPlan(); G.v=1; NET.last=''; render();
 }
 // ---- гость ----
@@ -949,7 +969,7 @@ function netResync(){ if(!NET.on||!G) return; if(NET.host) netSend({t:'state',G}
 
 // ---- кто на связи и пропуск хода через минуту ----
 let SKIP_MS=60000, PRES_MS=20000;
-function online(tok){ if(!NET.on) return true; if(tok===NET.tok) return true; const t=NET.seenTok[tok]; return !!t&&Date.now()-t<PRES_MS; }
+function online(tok){ if(!NET.on) return true; if(tok===NET.tok) return true; if(typeof tok==='string'&&tok.startsWith('bot-')) return true; const t=NET.seenTok[tok]; return !!t&&Date.now()-t<PRES_MS; }
 function playerOnline(pi){ const p=G&&G.players[pi]; return !!p&&online(p.tok); }
 // кто сейчас должен действовать (для последовательных шагов)
 function actorNow(){
@@ -980,7 +1000,7 @@ setInterval(()=>{
   if(!(NET.on&&NET.host&&G&&G.online&&G.phase!=='over')) return;
   const now=Date.now();
   // одновременные фазы: отключившиеся игроки считаются готовыми
-  if((G.phase==='plan'||G.phase==='build')&&G.ready){ for(const pi of alivePlayers()){ if(G.ready[pi]) continue; const p=P(pi); const gone=!online(p.tok); if(gone){ NET.goneAt[pi]=NET.goneAt[pi]||now; if(now-NET.goneAt[pi]>SKIP_MS){ log(`${p.f} не на связи больше минуты — ход пропущен.`); NET.goneAt[pi]=0; if(G.phase==='plan') planDone(pi); else buildDone(pi); renderAny(); return; } } else NET.goneAt[pi]=0; } return; }
+  if(G.phase==='plan'&&G.ready){ for(const pi of alivePlayers()){ if(G.ready[pi]) continue; const p=P(pi); const gone=!online(p.tok); if(gone){ NET.goneAt[pi]=NET.goneAt[pi]||now; if(now-NET.goneAt[pi]>SKIP_MS){ log(`${p.f} не на связи больше минуты — ход пропущен.`); NET.goneAt[pi]=0; if(G.phase==='plan') planDone(pi); else buildDone(pi); renderAny(); return; } } else NET.goneAt[pi]=0; } return; }
   const a=actorNow(); if(a==null) return; const p=P(a);
   if(online(p.tok)){ NET.goneAt[a]=0; return; }
   NET.goneAt[a]=NET.goneAt[a]||now;
@@ -1118,8 +1138,7 @@ function decUsed(pi){ return (G.dec&&G.dec[pi])||0; }
 function startBuild(withIncome){
   G.phase='build'; G.idx=0; G.dec={}; G.ready={}; G.hist={};
   if(withIncome) for(const pi of alivePlayers()){ const inc=income(pi); P(pi).coins+=inc; log(`${P(pi).f}: доход +${inc}.`); }
-  if(simul()){ G.cur=null; G.gate=null; return; }
-  nextBuilder();
+  nextBuilder(); // владычество всегда по очереди, в порядке трека Аркенстона
 }
 function nextBuilder(){
   const list=alivePlayers();
@@ -1127,12 +1146,12 @@ function nextBuilder(){
   startEvents();
 }
 function decreeLimit(pi){ return 3+(alivePlayers()[0]===pi?1:0); } // 3 указа во владычество, первому на Аркенстоне +1
-function buildDone(pi){ if(simul()){ if(pi==null||!P(pi).alive) return; G.ready[pi]=true; G.hist[pi]=[]; log(`${P(pi).f} закончила владычество.`); if(alivePlayers().every(q=>G.ready[q])) startEvents(); return; }
+function buildDone(pi){ if(G.phase!=='build') return; if(pi!=null&&pi!==G.cur) return 'Сейчас владычество другой фракции'; if(G.cur!=null&&P(G.cur)) log(`${P(G.cur).f} закончила владычество.`);
   G.idx++; nextBuilder(); }
 function buyAt(t,what,pi){
   if(pi==null) pi=G.cur; const p=P(pi), u=G.units[t], b=G.bld[t];
   if(G.phase!=='build') return 'Сейчас не владычество';
-  if(G.ready&&G.ready[pi]) return 'Вы уже закончили владычество';
+  if(pi!==G.cur) return 'Сейчас владычество другой фракции';
   if(G.owner[t]!==pi) return 'Это не ваша территория';
   const snap={kind:'buy',t,units:[...u],bld:{...b},owner:G.owner[t],coins:p.coins,dec:decUsed(pi),logLen:G.log.length};
   const pay=c=>{ if(p.coins<c) throw 'Не хватает монет'; p.coins-=c; };
@@ -1664,7 +1683,7 @@ function decider(){
 }
 function botBusy(){
   if(!G||!G.solo||G.phase==='over') return false; const d=decider(); if(!isBot(d)) return false;
-  const b=G.battle; if(b&&b.stage==='reveal'&&(!isBot(b.att)||!isBot(b.def)||!skipBotBattles())) return false; // бой досматривает человек и сам жмёт кнопку
+  const b=G.battle; if(b&&b.stage==='reveal'&&NET.on) return isBot(b.att); if(b&&b.stage==='reveal'&&(!isBot(b.att)||!isBot(b.def)||!skipBotBattles())) return false; // бой досматривает человек и сам жмёт кнопку
   return true;
 }
 
@@ -2025,9 +2044,11 @@ function resultOpen(){ return false; const lb=G&&G.lastBattle; if(!lb||G.battle)
 let botT=null;
 function botHook(){
   if(!G||!G.solo) return;
+  if(NET.on&&!NET.host) return; // в сетевой игре ботами управляет хост
+  if(NET.on&&G.phase==='plan'&&G.online&&!G.battle){ for(const k of Object.keys(G.solo.bots)){ const pi=+k; if(!P(pi).alive||(G.ready&&G.ready[pi])||G.phase!=='plan') continue; try{ botPlan(pi); }catch(e){ console.error('bot plan',e); } if(G.phase==='plan'&&!(G.ready&&G.ready[pi])) try{ planDone(pi); }catch(e){} } if(G.phase==='plan') return; }
   try{ botLearn(); }catch(e){}
   try{ botRing(); }catch(e){}
-  if(resultOpen()&&!skipBotBattles()) return; // ждём, пока человек закроет итог боя
+  if(!NET.on&&resultOpen()&&!skipBotBattles()) return; // ждём, пока человек закроет итог боя
   if(botBusy()&&!botT){ const b=G.battle; const nb=Object.keys(G.solo.bots).length; const d=(nb>3?0.5:1)*(b?(b.stage==='cardA'||b.stage==='cardD'?900:650):(G.phase==='build'?800:600));
     botT=setTimeout(()=>{ botT=null; if(!G||!G.solo) return; botStep(); render(); },d*(window.BOT_SPEED||1)); }
 }
@@ -2389,7 +2410,7 @@ function otok(k,js,dis,cls){ if(G&&G.phase==='plan'&&evOrdBanned(k)) dis=true; r
 function btn(label,js,dis,cls){ return `<button ${dis?'disabled':''} class="${cls||''}" onclick="${js}">${label}</button>`; }
 function act(t,w){ msg=doAct('buy',[t,w])||''; render(); }
 function actor(){ return G?(NET.on?myIndex():G.cur):null; }
-function simPhase(){ return G&&G.online&&(G.phase==='plan'||G.phase==='build'); }
+function simPhase(){ return G&&G.online&&G.phase==='plan'; }
 function doUndo(){ const r=doAct('undo',[]); if(r&&r!=='Нечего отменять') msg=r; render(); }
 addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&(e.key==='z'||e.key==='я'||e.code==='KeyZ')&&G&&!G.battle){ e.preventDefault(); doUndo(); } });
 function renderPanel(){
@@ -2528,7 +2549,8 @@ function renderHud(){
     const stp=L.map(([k,n],i)=>`<span class="tst${i===ci?' on':i<ci?' done':''}"><i>${i<ci?'✓':i+1}</i><em>${n}</em></span>`).join('<span class="tsa">›</span>');
     let ch=''; if(me!=null&&P(me)){ const tot=['п','к','э','о'].reduce((s2,u)=>s2+count(me,u),0), lim=['п','к','э','о'].reduce((s2,u)=>s2+UNIT[u].lim,0);
       ch+=`<span class="tch" data-tip="Монеты"><img src="ui/coin.png" alt="">${P(me).coins}</span>`;
-      if(G.phase==='build') ch+=`<span class="tch" data-tip="Указы: осталось из лимита на этот раунд"><img src="ui/decree.svg" alt="">${decreeLimit(me)-decUsed(me)}<small>/${decreeLimit(me)}</small></span>`;
+      if(G.phase==='build'&&G.cur===me) ch+=`<span class="tch" data-tip="Указы: осталось из лимита на это владычество"><img src="ui/decree.svg" alt="">${decreeLimit(me)-decUsed(me)}<small>/${decreeLimit(me)}</small></span>`;
+      else ch+=`<span class="tch" data-tip="Лимит указов во владычество (первому на треке Аркенстона +1)"><img src="ui/decree.svg" alt="">Указы <b>${decreeLimit(me)}</b></span>`;
       ch+=`<span class="tch wide" data-tip="Пехота ${count(me,'п')}/${UNIT['п'].lim}, кавалерия ${count(me,'к')}/${UNIT['к'].lim}, стражи ${count(me,'э')}/${UNIT['э'].lim}, осадные ${count(me,'о')}/${UNIT['о'].lim}">Войска <b>${tot}</b><small>/${lim}</small></span>`;
       ch+=`<span class="tch wide${bldCount(me,'mine')>=BLD_LIM.mine?' full':''}">Рудники <b>${bldCount(me,'mine')}</b><small>/${BLD_LIM.mine}</small></span><span class="tch wide${bldCount(me,'barracks')>=BLD_LIM.barracks?' full':''}">Казармы <b>${bldCount(me,'barracks')}</b><small>/${BLD_LIM.barracks}</small></span>`; }
     pal.className='tbar'; pal.innerHTML=`<div class="tbw"><img src="${wi}" alt=""><div><b>${esc(wn)}</b><small>Раунд ${G.round}${ws?' · '+ws:''}</small></div></div><div class="tbs">${stp}</div><div class="tbr">${ch}</div>`; }
@@ -2767,9 +2789,10 @@ function coinPickHtml(a){ const b=G.battle, s=a.side, o=OTH(s), me=bp(s), nm=cna
 function trackPickHtml(pi,fn,down){ const T3=[['arken','Аркенстон','t_ark',G.arken],['palantir','Палантир','t_pal',G.palantir],['ring','Кольцо','t_ring',G.ring]];
   return `<div class="trow">`+T3.map(([k,n,ic,list])=>{ const r=list.filter(i=>P(i).alive).indexOf(pi)+1; return `<button class="ttok" onclick="${fn}('${k}');render()"><img src="ui/${ic}.png" alt=""><b>${n}</b><small>${down?(r>=list.filter(i=>P(i).alive).length?'уже последние':'сейчас '+r+'-е место → '+(r+1)+'-е'):(r===1?'вы уже первые':'сейчас '+r+'-е место → 1-е')}</small></button>`; }).join('')+`</div>`; }
 function renderSetup(){
+  lanScan(); if(!LAN.iv) LAN.iv=setInterval(()=>{ if(!NET.on&&!G) lanScan(); },10000);
   const saved=lsGet('ring_room'), role=lsGet('ring_role');
   panel.innerHTML=`<div class="mtitle"><img src="ui/t_ring.png" alt=""><span>Битва за Средиземье</span><img src="ui/t_ring.png" alt=""></div><h3>Онлайн-игра</h3><p>Каждый играет со своего телефона или компьютера. Создайте комнату и отправьте ссылку друзьям.</p>
-  <button class="main" onclick="hostRoom()">Создать комнату</button>
+  <button class="main" onclick="hostRoom()">Создать комнату</button>${lanRoomsHtml()}
   ${saved?`<button onclick="${role==='host'?`hostRoom('${saved}')`:`joinRoom('${saved}')`}">Вернуться в комнату ${saved}</button>`:''}
   <p><input id="jc" placeholder="Код комнаты" style="width:120px;text-transform:uppercase"> <button onclick="const v=document.getElementById('jc').value.trim().toUpperCase();if(v)joinRoom(v)">Войти</button></p>
   <div class="sep"></div>${botSetupHtml()}<div class="sep"></div><h3>На одном устройстве</h3><p>Выберите от 2 до ${Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)} фракций и передавайте устройство друг другу.</p><div class="fs">`+Object.keys(FACTIONS).filter(f=>!MSEL.off.has(homeT(f))).map(f=>`<label class="ck"><input type="checkbox" value="${esc(f)}">${crest(f)}${esc(f)} <small>— ${esc(FACTIONS[f].home)}</small></label>`).join('')+`</div>${mapRowHtml('hot')}<button class="main" onclick="startFromSetup()">Начать</button><div class="sep"></div><p style="text-align:center"><button onclick="loadFile()">Загрузить партию из файла</button></p><details><summary>Правила кратко</summary>${RULES}</details>`;
@@ -2779,14 +2802,17 @@ function renderLobby(){
   const taken=new Set(L.players.filter(p=>p.tok!==NET.tok).map(p=>p.f));
   panel.innerHTML=`<h3>Комната ${NET.room}</h3><div class="net">${esc(NET.status)}</div>
   <p>Ссылка для друзей:</p><input id="lnk" readonly value="${roomLink()}" style="width:100%;box-sizing:border-box;font-size:13px" onclick="this.select()"><button onclick="navigator.clipboard&&navigator.clipboard.writeText('${roomLink()}');this.textContent='Скопировано'">Копировать ссылку</button>
-  <h4>Игроки (${L.players.length}/${Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)})</h4>${L.players.map((p,i)=>`<div class="pr">${crest(p.f)}<b>${esc(p.f)}</b><span>${esc(p.name)}</span><span>${p.tok===NET.tok?'вы':''}</span><span>${NET.host?`<select onchange="lobbyTeam(${i},+this.value)">${[0,1,2,3,4,5,6].map(t=>`<option value="${t}"${(p.t||0)===t?' selected':''}>${t?'Команда '+t:'Без команды'}</option>`).join('')}</select>`:(p.t?'Команда '+p.t:'')}</span></div>`).join('')||'<p>Пока никого.</p>'}${NET.host&&L.players.length>2?'<p><small>Союзы: игроки одной команды видят золото и приказы друг друга до вскрытия и не могут поддерживать чужие команды.</small></p>':''}
+  <h4>Игроки (${L.players.length}/${Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)})</h4>${L.players.map((p,i)=>`<div class="pr">${crest(p.f)}<b>${esc(p.f)}</b><span>${esc(p.name)}</span><span>${p.tok===NET.tok?'вы':p.bot?(NET.host?`<button onclick="lobbyDelBot(${i})">убрать</button>`:'бот'):''}</span><span>${NET.host?`<select onchange="lobbyTeam(${i},+this.value)">${[0,1,2,3,4,5,6].map(t=>`<option value="${t}"${(p.t||0)===t?' selected':''}>${t?'Команда '+t:'Без команды'}</option>`).join('')}</select>`:(p.t?'Команда '+p.t:'')}</span></div>`).join('')||'<p>Пока никого.</p>'}${NET.host&&L.players.length>2?'<p><small>Союзы: игроки одной команды видят золото и приказы друг друга до вскрытия и не могут поддерживать чужие команды.</small></p>':''}
   <h4>${mine?'Изменить':'Выбрать'} фракцию</h4><p><input id="nm" placeholder="Ваше имя" value="${esc(mine?mine.name:(j.name||''))}"></p>
   ${NET.host?mapRowHtml('net'):(L.off&&L.off.length?`<p>Карта партии: <b>${N-L.off.length} из ${N}</b> территорий (выбирает хост)</p>`:'')}
   <select id="fsel">${Object.keys(FACTIONS).filter(f=>!taken.has(f)&&!(NET.host?MSEL.off.has(homeT(f)):(L.off||[]).includes(homeT(f)))).map(f=>`<option ${mine&&mine.f===f?'selected':''}>${esc(f)}</option>`).join('')}</select>
   <button onclick="lobbyJoin()">${mine?'Сохранить':'Присоединиться'}</button>
+  ${NET.host&&L.players.length<Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)?`<h4>Добавить бота</h4><p><select id="bfs">${Object.keys(FACTIONS).filter(f=>!L.players.some(p=>p.f===f)&&!MSEL.off.has(homeT(f))).map(f=>`<option>${esc(f)}</option>`).join('')}</select> <select id="blv"><option value="easy">Лёгкий</option><option value="normal" selected>Нормальный</option><option value="hard">Сложный</option></select> <button onclick="lobbyAddBot()">Добавить</button></p>`:''}
   ${NET.host?`<p><button class="main" onclick="hostStart()" ${L.players.length<2?'disabled':''}>Начать игру</button></p><p><small>Вы — хост. Не закрывайте эту страницу во время игры: через вас идёт связь.</small></p>`:'<p>Ждём, пока хост начнёт игру.</p>'}
   <p><button onclick="leaveOnline()">Выйти из комнаты</button></p><details><summary>Правила кратко</summary>${RULES}</details>`;
 }
+function lobbyAddBot(){ const L=NET.lobby; if(!NET.host||!L) return; const f=(document.getElementById('bfs')||{}).value, lv=(document.getElementById('blv')||{}).value||'normal'; if(!f||L.players.some(p=>p.f===f)) return; if(L.players.length>=Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)) return; L.players.push({tok:'bot-'+rid(),name:'Бот, '+BOT_LV[lv].name,f,bot:lv}); netSend({t:'lobby',L}); lanAnnounceUpd(); render(); }
+function lobbyDelBot(i){ const L=NET.lobby; if(!NET.host||!L||!L.players[i]||!L.players[i].bot) return; L.players.splice(i,1); netSend({t:'lobby',L}); lanAnnounceUpd(); render(); }
 function lobbyTeam(i,t){ const L=NET.lobby; if(!NET.host||!L||!L.players[i]) return; L.players[i].t=t; netSend({t:'lobby',L}); render(); }
 function lobbyJoin(){ const name=(document.getElementById('nm').value||'Игрок').slice(0,20), f=document.getElementById('fsel').value; if(!f) return;
   if(NET.host){ const L=NET.lobby; const ex=L.players.find(p=>p.tok===NET.tok); if(ex){ex.name=name;ex.f=f;} else L.players.push({tok:NET.tok,name,f}); lsSet('ring_join',JSON.stringify({name,f})); netSend({t:'lobby',L}); render(); }
@@ -2981,11 +3007,11 @@ function copyLog(b){ if(!G) return; const tx=G.log.join('\n'); const ok=()=>{ if
 const TURN_OPTS=[[0,'Без ограничения'],[60,'1 минута'],[90,'1,5 минуты'],[120,'2 минуты'],[180,'3 минуты'],[300,'5 минут']];
 function turnSec(){ return G&&G.turnSec!=null?G.turnSec:120; }
 function tmKey(){ if(!G||G.phase==='over'||(G.gate&&!NET.on)) return null; const b=G.battle;
-  if(simul()&&!b&&(G.phase==='plan'||G.phase==='build')) return 'S|'+G.phase+'|'+G.round;
+  if(simul()&&!b&&G.phase==='plan') return 'S|'+G.phase+'|'+G.round;
   const d=decider(); if(d==null||!P(d)||!P(d).alive) return null; if(G.solo&&G.solo.bots&&G.solo.bots[d]) return null; if(b&&!['support','cardA','cardD','repick'].includes(b.stage)) return null; if(!b&&typeof mapPick==='function'&&mapPick()) return null;
   return [G.phase,G.round,d,G.idx,b?(b.id||'b')+'|'+b.stage+'|'+(b.ask?b.ask.kind:'')+'|'+(b.supQ?b.supQ.length:''):''].join('|'); }
 function timeoutAct(){ const b=G.battle;
-  if(simul()&&!b&&(G.phase==='plan'||G.phase==='build')){ const left=alivePlayers().filter(q=>!G.ready[q]); log('Время вышло: '+left.map(q=>P(q).f).join(', ')+' — ход завершён автоматически.'); left.forEach(q=>{ if(G.phase==='plan') planDone(q); else if(G.phase==='build') buildDone(q); }); return; }
+  if(simul()&&!b&&G.phase==='plan'){ const left=alivePlayers().filter(q=>!G.ready[q]); log('Время вышло: '+left.map(q=>P(q).f).join(', ')+' — ход завершён автоматически.'); left.forEach(q=>{ if(G.phase==='plan') planDone(q); else if(G.phase==='build') buildDone(q); }); return; }
   // время вышло: засчитывается только то, что игрок успел; дальше как будто нажата «Готово»
   const d=decider(); if(d==null) return; const nm=P(d).f; focus=null;
   if(b){ if(b.stage==='support'&&b.supQ.length){ log(`${nm}: время вышло — без поддержки.`); supportChoose(null); }
@@ -3057,7 +3083,7 @@ function musPick(){ const i=document.createElement('input'); i.type='file'; i.mu
 async function musReset(){ try{ await MDB.put([]); }catch(e){} musUse([]); musStart(); renderHud(); }
 
 // ===== фаза «Событие»: панель =====
-function evCanAct(q){ if(!q) return false; if(G.solo) return q.pi===G.solo.human; if(NET.on) return q.pi===myIndex(); return !G.gate||G.gate.pi===q.pi; }
+function evCanAct(q){ if(!q) return false; if(NET.on) return q.pi===myIndex(); if(G.solo) return q.pi===G.solo.human; return !G.gate||G.gate.pi===q.pi; }
 function elrondSees(){ const v=viewer(); return v!=null&&G&&G.nextRelic!=null&&RELICS[G.nextRelic]&&P(v)&&P(v).alive&&inHand(v,'Элронд'); }
 function evShow(){ const e=G.event?EVMAP[G.event]:null, r=G.relic!=null?RELICS[G.relic]:null; msg=(r?'Событие: '+r.txt:'Событий ещё не было.')+(elrondSees()?'\nЭлронд (на руке): следующее событие — '+RELICS[G.nextRelic].txt:''); renderAlert(); }
 function evPanelHtml(){ const q=G.evq[0], p=P(q.pi), e=EVMAP[G.event]; let h=`<h3>Событие</h3><p><b>${esc(e.txt)}</b></p><h4>${esc(EVQ_MSG[q.kind](q))}</h4>`;
