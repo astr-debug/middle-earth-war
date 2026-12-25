@@ -591,6 +591,8 @@ if(location.hash==='#heroes') setTimeout(()=>hedShow(true),300);
 #cedov label.rg{display:flex;align-items:center;gap:8px;font-size:13px;margin:5px 0}
 #cedov label.rg span{width:110px;flex:none;color:#bfae86}
 #cedov label.rg input{flex:1;accent-color:#d9b800}
+#cedov label.rg input.pt{flex:none;width:80px;font:14px Georgia,serif;color:#f1e4c4;background:#140f09;border:1px solid #8a6d2d;border-radius:6px;padding:4px 6px}
+#cedov label.rg span{width:150px}
 #cedov label.rg b{width:34px;text-align:right;font-weight:400}
 #cedov .hint{font-size:12.5px;color:#bfae86;line-height:1.4;margin:6px 0}
 #cedov .btn{display:block;width:100%;margin:5px 0;padding:8px;background:#1b140c;color:#f1e4c4;border:1px solid #8a6d2d;border-radius:7px;cursor:pointer;font:700 13px Georgia,serif;text-align:center;box-sizing:border-box;position:relative;overflow:hidden}
@@ -609,9 +611,9 @@ if(location.hash==='#heroes') setTimeout(()=>hedShow(true),300);
  <div class="row2"><button class="btn" onclick="cedCenter(false)">↔ Выбранное по центру</button><button class="btn" onclick="cedCenter(true)">↔ Имя, линию и текст по центру</button></div>
  <h4>Размеры</h4>
  <label class="rg"><span>Портрет</span><input id="cedPS" type="range" min="40" max="300" step="1" oninput="cedSet('ps',this.value/100)"><b></b></label>
- <label class="rg"><span>Цифра силы</span><input id="cedDS" type="range" min="30" max="130" step="1" oninput="cedSet('ds',+this.value)"><b></b></label>
- <label class="rg"><span>Имя</span><input id="cedNS" type="range" min="18" max="60" step="0.5" oninput="cedSet('ns',+this.value)"><b></b></label>
- <label class="rg"><span>Текст свойства</span><input id="cedTS" type="range" min="10" max="26" step="0.5" oninput="cedSet('ts',+this.value)"><b></b></label>
+ <label class="rg"><span>Имя, пт</span><input id="cedNS" class="pt" type="number" min="5" max="30" step="0.5" oninput="cedPtSet('ns',this.value,1)" onchange="cedPtSet('ns',this.value)"></label>
+ <label class="rg"><span>Текст свойства, пт</span><input id="cedTS" class="pt" type="number" min="3" max="15" step="0.5" oninput="cedPtSet('ts',this.value,1)" onchange="cedPtSet('ts',this.value)"></label>
+ <button class="btn" onclick="cedSizeAll()">Эти размеры текста — на все карты фракции</button>
  <label class="rg"><span>Ширина текста</span><input id="cedTW" type="range" min="180" max="470" step="1" oninput="cedSet('tw',+this.value)"><b></b></label>
  <label class="rg"><span>Между значками</span><input id="cedIG" type="range" min="-80" max="60" step="1" oninput="cedSet('ig',+this.value)"><b></b></label>
  
@@ -672,7 +674,10 @@ async function cedBuild(){ const f=CED.f,i=CED.i,F=HED.L.fac[f],c=cget(f,i),h=he
   CED.mask=m; cedFrame(); cedSliders(); cedBind(st); }
 function cedFrame(){ const cv=CED.st.querySelector('canvas.cf'), x=cv.getContext('2d'); x.globalCompositeOperation='source-over'; x.clearRect(0,0,cv.width,cv.height); x.drawImage(CED.frame,0,0,cv.width,cv.height); x.globalCompositeOperation='destination-in'; x.drawImage(CED.mask,0,0,cv.width,cv.height); x.globalCompositeOperation='source-over'; }
 function cedSliders(){ const c=cget(CED.f,CED.i); const S=(id,v,t)=>{ const e=document.getElementById(id); e.value=v; e.nextElementSibling.textContent=t; };
-  S('cedPS',Math.round(c.ps*100),Math.round(c.ps*100)+'%'); S('cedDS',c.ds,c.ds); S('cedNS',c.ns,c.ns); S('cedTS',c.ts,c.ts); S('cedTW',c.tw,c.tw); S('cedIG',c.ig,c.ig); }
+  S('cedPS',Math.round(c.ps*100),Math.round(c.ps*100)+'%'); document.getElementById('cedNS').value=PX2PT(c.ns); document.getElementById('cedTS').value=PX2PT(c.ts); S('cedTW',c.tw,c.tw); S('cedIG',c.ig,c.ig); }
+const PT=180/525; function PX2PT(px){ return Math.round(px*PT*10)/10; }
+function cedPtSet(k,v,live){ const n=parseFloat(String(v).replace(',','.')); if(!(n>0)){ if(!live) cedSliders(); return; } cput(CED.f,CED.i,{[k]:Math.round(n/PT*100)/100}); cedRefresh(); if(!live) cedSliders(); }
+function cedSizeAll(){ const c=cget(CED.f,CED.i); HED.base[CED.f].forEach((_,j)=>cput(CED.f,j,{ns:c.ns,ts:c.ts},false)); hedSave(); hedToast('Имя '+PX2PT(c.ns)+' пт и текст '+PX2PT(c.ts)+' пт — на всех картах фракции «'+CED.f+'»'); }
 function cedSet(k,v){ cput(CED.f,CED.i,{[k]:v}); cedRefresh(); cedSliders(); }
 function cedRefresh(){ // перерисовать слои без пересоздания рамки
   const f=CED.f,i=CED.i,F=HED.L.fac[f]; const tmp=document.createElement('div'); tmp.innerHTML=cstage(f,i,CED.sc,true); const n=tmp.firstElementChild;
