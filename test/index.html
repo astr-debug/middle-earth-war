@@ -2334,7 +2334,8 @@ function renderTracks(){
   for(let r=0;r<rows;r++){ h+=`<tr class="${r===0?'top':''}"><td class="n">${r+1}</td>`+cols.map(c=>{ const pi=c[1][r]; return pi==null?'<td></td>':`<td>${crest(pi)}${esc(P(pi).f)}</td>`; }).join('')+'</tr>'; }
   el.innerHTML=h+'</table>'; el.style.display='block';
 }
-function render(){
+function fixOldState(){ if(!G) return; if(G.relic!=null&&!RELICS[G.relic]) G.relic=null; if(G.nextRelic!=null&&!RELICS[G.nextRelic]) G.nextRelic=null; if(G.event) G.event=null; }
+function render(){ fixOldState();
   document.body.classList.toggle('nogame',!G); applyOff(); document.body.classList.toggle('msel',!G&&MSEL.on);
   renderTracks();
   if(G&&NET.on&&G.gate&&G.gate.pi===myIndex()){ G.gate=null; focus=null; }
