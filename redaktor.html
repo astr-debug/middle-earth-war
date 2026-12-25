@@ -612,6 +612,7 @@ if(location.hash==='#heroes') setTimeout(()=>hedShow(true),300);
  <label class="rg"><span>Значки</span><input id="cedIS" type="range" min="40" max="160" step="1" oninput="cedSet('is',this.value/100)"><b></b></label>
  <h4>Портрет</h4>
  <label class="btn">🖼 Заменить изображение<input type="file" accept="image/*" onchange="if(this.files[0]) cedNewImg(this.files[0]); this.value=''"></label>
+ <button class="btn" onclick="cedSet('fl',cget(CED.f,CED.i).fl?0:1)">⇋ Отзеркалить изображение</button>
  <h4>Сброс</h4>
  <div class="row2"><button class="btn" onclick="cedResetPos()">↺ Положение</button><button class="btn" onclick="cedResetMask()">↺ Вырезка</button></div>
  <button class="btn" onclick="cedMaskAll()">Вырезку этой карты — на все карты фракции</button>
@@ -626,7 +627,7 @@ HED.L=null; HED.fimg={}; HED.icons={};
 async function hedLayout(){ if(HED.L) return; HED.L=await (await fetch('ui/hed/layout.json',{cache:'no-cache'})).json(); }
 function cdef(f,i){ const L=HED.L, F=L.fac[f], b=HED.base[f][i], c=L.card[f+'|'+b[0]]||{};
   const W=F.win||[F.W*0.12,F.H*0.06,F.W*0.88,F.H*0.6];
-  return {px:c.x??W[0],py:c.y??W[1],pw:c.w??(W[2]-W[0]),ph:c.h??(W[3]-W[1]),ps:1,dx:c.dx??F.dig[0],dy:c.dy??F.dig[1],ds:c.ds??73,tx:c.tx??F.box[4],ty:c.ty??F.box[5],ns:c.ns??37,ts:c.ts??16.5,tw:c.tw??326,is:c.isz??1,gap:c.gap??8,dw:c.dw??300,mask:null}; }
+  return {px:c.x??W[0],py:c.y??W[1],pw:c.w??(W[2]-W[0]),ph:c.h??(W[3]-W[1]),ps:1,dx:c.dx??F.dig[0],dy:c.dy??F.dig[1],ds:c.ds??73,tx:c.tx??F.box[4],ty:c.ty??F.box[5],ns:c.ns??37,ts:c.ts??16.5,tw:c.tw??326,is:c.isz??1,gap:c.gap??8,dw:c.dw??300,fl:0,mask:null}; }
 function cget(f,i){ const e=(HED.edits[f]||{})[i]||{}; return Object.assign(cdef(f,i),e.card||{}); }
 function cput(f,i,obj,save=true){ HED.edits[f]=HED.edits[f]||{}; const e=HED.edits[f][i]=HED.edits[f][i]||{}; const d=cdef(f,i), cur=Object.assign({},e.card||{},obj); for(const k in cur) if(cur[k]===d[k]||cur[k]==null) delete cur[k]; if(Object.keys(cur).length) e.card=cur; else delete e.card; if(save) hedSave(); }
 function cportrait(f,i){ const c=hedCur(f,i); if(c.img) return c.img; const p=(HED.L.card[f+'|'+HED.base[f][i][0]]||{}).p; return p?'ui/hed/p/'+p+'.webp':''; }
@@ -638,7 +639,7 @@ function cstage(f,i,scale,big){ const F=HED.L.fac[f], c=cget(f,i), h=hedCur(f,i)
   const body=(h.text&&String(h.text).trim())?`<p style="width:${c.tw}px;font-size:${c.ts}px">${hedEsc(h.text)}</p>`:`<div class="ic">${cicons(+h.sw||0,+h.sh||0,c.is*F.W/525)}</div>`;
   const mk=c.mask?`-webkit-mask-image:url(${c.mask});mask-image:url(${c.mask});-webkit-mask-size:100% 100%;mask-size:100% 100%;`:'';
   return `<div class="cst${F.sk?' sk':''}" style="width:${F.W}px;height:${F.H}px;transform:scale(${scale})" data-f="${hedEsc(f)}" data-i="${i}">
-   <img class="cp" src="${cportrait(f,i)}" style="left:${cx-pw/2}px;top:${cy-ph/2}px;width:${pw}px;height:${ph}px" alt="">
+   <img class="cp" src="${cportrait(f,i)}" style="left:${cx-pw/2}px;top:${cy-ph/2}px;width:${pw}px;height:${ph}px;${c.fl?'transform:scaleX(-1);':''}" alt="">
    ${big?`<canvas class="cf" width="${F.W*(F.src==='canvas'?2:1)}" height="${F.H*(F.src==='canvas'?2:1)}" style="width:${F.W}px;height:${F.H}px"></canvas>`:`<img class="cf" src="ui/hed/f_${F.code}.webp" style="width:${F.W}px;height:${F.H}px;${mk}" alt="">`}
    <div class="cd" style="left:${c.dx}px;top:${c.dy}px;font-size:${c.ds}px">${+h.str||0}</div><div class="xh" style="left:${c.dx}px;top:${c.dy}px"></div>
    <div class="ct" style="left:${c.tx}px;top:${c.ty}px;width:440px;gap:${c.gap}px"><h1 style="font-size:${c.ns}px">${hedEsc(h.name)}</h1>
