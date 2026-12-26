@@ -25,11 +25,11 @@ for f in code_files:
     s = rd(f)
     for name, tag in assets.items(): s = re.sub(re.escape(name) + r'\?v=[0-9a-z]+', f'{name}?v={tag}', s)
     wr(f, s)
-wr('data/cards.js', re.sub(r"const CARDV=[^;]*;", f"const CARDV='{h(glob.glob('ui/cards/*'))}';", rd('data/cards.js')))
+wr('data/cards.js', re.sub(r"const CARDV\s*=[^;]*;", f"const CARDV='{h(glob.glob('ui/cards/*'))}';", rd('data/cards.js')))
 
 # 2. номер сборки
 for f in ['js/update.js', 'js/editor/update.js', 'rules/index.html']:
-    wr(f, re.sub(r"const BUILD='[^']*';", f"const BUILD='{build}';", rd(f)))
+    wr(f, re.sub(r"const BUILD\s*=\s*'[^']*';", f"const BUILD = '{build}';", rd(f)))
 json.dump({'v': build}, open('version.json', 'w'))
 
 # 3. метки версий у скриптов и стилей игры, страниц книги

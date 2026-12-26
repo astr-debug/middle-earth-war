@@ -21,39 +21,84 @@ const COMMANDS = {
   setTurnSec: { who: 'any', run: (pi, [v]) => setTurnSecRule(v) },
 
   // бой
-  answer: { who: 'decider', run: (pi, [v]) => answer(v) },
-  pickCard: { who: 'decider', run: (pi, [i]) => pickCard(cmdInt(i)) },
-  supportChoose: { who: 'decider', run: (pi, [side]) => supportChoose(cmdSide(side)) },
-  supportPreset: { who: 'decider', run: (pi, [picks]) => supportPreset(pi, cmdObj(picks)) },
-  supOfferAnswer: { who: 'decider', run: (pi, [yes]) => supOfferAnswer(!!yes) },
+  answer: { who: 'decider', when: () => battleStage('choice'), run: (pi, [v]) => answer(v) },
+  pickCard: {
+    who: 'decider',
+    when: () => battleStage('cardA', 'cardD', 'repick'),
+    run: (pi, [i]) => pickCard(cmdInt(i))
+  },
+  supportChoose: {
+    who: 'decider',
+    when: () => battleStage('support'),
+    run: (pi, [side]) => supportChoose(cmdSide(side))
+  },
+  supportPreset: {
+    who: 'decider',
+    when: () => battleStage('support'),
+    run: (pi, [picks]) => supportPreset(pi, cmdObj(picks))
+  },
+  supOfferAnswer: {
+    who: 'decider',
+    when: () => battleStage('support'),
+    run: (pi, [yes]) => supOfferAnswer(!!yes)
+  },
   battleResolve: {
     who: 'decider',
-    when: () => G.battle && G.battle.stage === 'reveal',
+    when: () => battleStage('reveal'),
     run: () => battleResolve()
   },
-  killAnswer: { who: 'decider', run: (pi, [idx]) => killAnswer(cmdArr(idx).map(cmdInt)) },
-  retreatAnswer: { who: 'decider', run: (pi, [dest, per]) => retreatAnswer(dest, per) },
-  postAnswer: { who: 'decider', run: (pi, [v]) => postAnswer(v) },
+  killAnswer: {
+    who: 'decider',
+    when: () => battleStage('kill'),
+    run: (pi, [idx]) => killAnswer(cmdArr(idx).map(cmdInt))
+  },
+  retreatAnswer: {
+    who: 'decider',
+    when: () => battleStage('retreat'),
+    run: (pi, [dest, per]) => retreatAnswer(dest, per)
+  },
+  postAnswer: { who: 'decider', when: () => battleStage('post'), run: (pi, [v]) => postAnswer(v) },
 
   // поход
-  attackPickFrom: { who: 'attacker', run: (pi, [t]) => attackPickFrom(cmdInt(t)) },
-  attackPickTo: { who: 'attacker', run: (pi, [t]) => attackPickTo(cmdInt(t)) },
-  attackGo: { who: 'attacker', run: () => attackGo() },
-  attackCancelOrder: { who: 'attacker', run: () => attackCancelOrder() },
-  attackBack: { who: 'attacker', run: () => attackBack() },
-  attackSetTake: { who: 'attacker', run: (pi, [i, v]) => attackSetTake(cmdInt(i), v) },
+  attackPickFrom: {
+    who: 'attacker',
+    when: () => selStage('from'),
+    run: (pi, [t]) => attackPickFrom(cmdInt(t))
+  },
+  attackPickTo: {
+    who: 'attacker',
+    when: () => selStage('to', 'units'),
+    run: (pi, [t]) => attackPickTo(cmdInt(t))
+  },
+  attackGo: { who: 'attacker', when: () => selStage('units'), run: () => attackGo() },
+  attackCancelOrder: { who: 'attacker', when: () => selStage('to', 'units'), run: () => attackCancelOrder() },
+  attackBack: { who: 'attacker', when: () => selStage('units'), run: () => attackBack() },
+  attackSetTake: {
+    who: 'attacker',
+    when: () => selStage('units'),
+    run: (pi, [i, v]) => attackSetTake(cmdInt(i), v)
+  },
 
   // Палантир
   setOrder: { who: 'palantir', run: (pi, [t, k]) => setOrder(cmdInt(t), String(k), pi) },
   palantirDone: { who: 'palantir', run: () => palantirDone() },
 
   // события
-  evPick: { who: 'event', run: (pi, [t]) => evPick(cmdInt(t)) },
+  evPick: { who: 'event', when: () => !G.battle, run: (pi, [t]) => evPick(cmdInt(t)) },
   evPickUnit: { who: 'event', run: (pi, [i]) => evPickUnit(cmdInt(i)) },
   evArrange: { who: 'event', run: (pi, [order]) => evArrange(cmdArr(order)) },
   evSkip: { who: 'event', run: () => evSkip() },
   evNext: { who: 'event', run: () => evNext() }
 };
+
+// Сейчас идёт бой в одной из этих стадий
+function battleStage(...stages) {
+  return !!(G.battle && stages.includes(G.battle.stage));
+}
+// Поход: выбор в одной из этих стадий
+function selStage(...stages) {
+  return !!(G.sel && stages.includes(G.sel.stage));
+}
 
 // Простые проверки аргументов: всё, что пришло по сети, — недоверенное
 function cmdInt(v) {

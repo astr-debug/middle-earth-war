@@ -143,7 +143,8 @@ export class RoomLogic {
       err = this.E.runCommand(pi, String(m.name), Array.isArray(m.args) ? m.args : []);
     } catch (e) {
       this.E.G = JSON.parse(before); // ошибка в правилах не должна портить партию
-      err = 'Не получилось: ' + (e && e.message ? e.message : 'ошибка');
+      err = 'Это действие сейчас недоступно';
+      console.error('command', m.name, e);
     }
     if (JSON.stringify(this.G) !== before) this.changed(now);
     return this.reply(m, err);

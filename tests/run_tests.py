@@ -34,6 +34,9 @@ def game_tests(pg, errs):
     ev = pg.evaluate
     check('страница игры загружается без ошибок', not errs, errs[:2])
     check('основная версия играет в своих комнатах', ev("ROOM_SCOPE==='main'&&!window.TEST_BUILD"))
+    ver = json.load(open(os.path.join(ROOT, 'version.json')))['v']
+    check('номер сборки на странице совпадает с version.json (иначе страница всё время «обновляется»)',
+          ev("BUILD") == ver, (ev("BUILD"), ver))
     check('17 фракций', ev("Object.keys(FACTIONS).length") == 17)
     check('у каждой фракции 7 героев', ev("Object.values(HEROES).every(h=>h.length===7)"))
     check('у каждого героя есть картинка карты', ev("Object.entries(HEROES).every(([f,h])=>h.every(x=>CARDIMG[f+'|'+x[0]]))"))
