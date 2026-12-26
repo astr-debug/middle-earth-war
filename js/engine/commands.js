@@ -62,7 +62,7 @@ const COMMANDS = {
   // поход
   attackPickFrom: {
     who: 'attacker',
-    when: () => selStage('from'),
+    when: () => selStage('from', 'to', 'units'),
     run: (pi, [t]) => attackPickFrom(cmdInt(t))
   },
   attackPickTo: {
