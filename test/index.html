@@ -855,7 +855,7 @@ body.nogame #panel summary{color:#d9b800}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),v=localStorage.getItem(k);if(v&&v.indexOf('Нуминор')>=0)localStorage.setItem(k,v.split('Нуминор').join('Нуменор'));}}catch(e){}</script>
 <script>// ===== Автообновление: сравниваем версию страницы с version.json на сайте =====
-const BUILD='20261226221021';
+const BUILD='20261226224245';
 (function(){
   let shown=false;
   function inGame(){ try{ return typeof G!=='undefined'&&G&&G.phase&&G.phase!=='over'&&!(document.getElementById('menu')&&getComputedStyle(document.getElementById('menu')).display!=='none'); }catch(e){ return false; } }
@@ -3085,7 +3085,7 @@ function _renderL2(){
       row(uic('э'),'Страж',count(me,'э'),UNIT['э'].lim-count(me,'э'))+row(uic('о'),'Осадные орудия',count(me,'о'),UNIT['о'].lim-count(me,'о'))+
       row('⛏ ','Рудник',bldCount(me,'mine'),BLD_LIM.mine-bldCount(me,'mine'))+row('⛺ ','Казармы',bldCount(me,'barracks'),BLD_LIM.barracks-bldCount(me,'barracks'))+row('🏰 ','Крепость',fort,Math.max(0,1-fort))+
       `<tr class="gold"><td><img src="ui/coin.png" alt="">Золото <b>${pm.coins}</b></td><td colspan="2">Захвачено территорий: <b>${terrCount(me)}</b></td></tr>`+
-      row('<img src="ui/ord_A1.png" alt="">','Приказы',used,tot-used)+`</table></div>`; }
+      row('<img src="ui/ord_A1.png" alt="">','Приказы',used,tot-used)+(()=>{ const dl=decreeLimit(me), du=G.phase==='build'?Math.min(dl,decUsed(me)):0; return `<tr title="Лимит указов во владычество: ${dl} (первому на треке Аркенстона +1)"><td><img src="ui/decree.svg" alt="">Указы <small>(лимит ${dl})</small></td><td>${du}</td><td>${dl-du}</td></tr>`; })()+`</table></div>`; }
   l2Box('l2right').innerHTML=h;
   // 12–13: фазы и ход игры
   const L=[['plan','Замыслы'],['palantir','Палантир'],['attack','Приказы'],['build','Владычество']];
