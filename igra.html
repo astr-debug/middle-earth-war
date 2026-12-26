@@ -852,15 +852,15 @@ body.nogame #panel summary{color:#d9b800}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),v=localStorage.getItem(k);if(v&&v.indexOf('Нуминор')>=0)localStorage.setItem(k,v.split('Нуминор').join('Нуменор'));}}catch(e){}</script>
 <script>// ===== Автообновление: сравниваем версию страницы с version.json на сайте =====
-const BUILD='20261226225812';
+const BUILD='20261226230912';
 (function(){
   let shown=false;
   function inGame(){ try{ return typeof G!=='undefined'&&G&&G.phase&&G.phase!=='over'&&!(document.getElementById('menu')&&getComputedStyle(document.getElementById('menu')).display!=='none'); }catch(e){ return false; } }
-  function go(v){ const u=new URL(location.href); if(u.searchParams.get('v')===v){ banner(v); return; } u.searchParams.set('v',v); location.replace(u.toString()); }
+  function go(v,force){ try{ if(window.uiSnap) uiSnap(); }catch(e){} const u=new URL(location.href); if(!force&&u.searchParams.get('v')===v){ banner(v); return; } u.searchParams.set('v',v); location.replace(u.toString()); }
   function banner(v){ if(shown) return; shown=true; const d=document.createElement('div'); d.id='updbar';
     d.style.cssText='position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:99990;background:#3d2e09;border:1px solid #d9b800;color:#fff3c4;font:600 14px Georgia,serif;padding:8px 14px;border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.6);display:flex;gap:10px;align-items:center';
     d.innerHTML='Вышло обновление игры <button style="font:600 14px Georgia,serif;padding:4px 12px;border-radius:8px;border:1px solid #d9b800;background:#6b5212;color:#fff;cursor:pointer">Обновить</button><span style="cursor:pointer;opacity:.7">✕</span>';
-    d.querySelector('button').onclick=()=>{ try{ if(typeof save==='function') save(); }catch(e){} go(v); };
+    d.querySelector('button').onclick=()=>{ try{ if(typeof save==='function') save(); }catch(e){} go(v,true); };
     d.querySelector('span').onclick=()=>d.remove(); document.body.appendChild(d); }
   async function check(){ try{ const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'}); if(!r.ok) return; const j=await r.json();
       if(j&&j.v&&j.v!==BUILD){ if(inGame()) banner(j.v); else go(j.v); } }catch(e){} }
@@ -879,10 +879,10 @@ const PEER_PREFIX='me-war-ring-';
 function rid(){ const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s=''; for(let i=0;i<5;i++) s+=a[Math.floor(Math.random()*a.length)]; return s; }
 function roomLink(){ return location.origin+location.pathname+'#room='+NET.room; }
 
-function netSend(msg){ const s=JSON.stringify(msg);
+function netSend(msg){ if(window._SIM) return; const s=JSON.stringify(msg);
   if(NET.host){ for(const c of NET.conns) if(c.open) try{ c.send(s); }catch(e){} }
   else if(NET.hostConn&&NET.hostConn.open) try{ NET.hostConn.send(s); }catch(e){} }
-function netPushState(){
+function netPushState(){ if(window._SIM) return;
   if(!NET.on||!G) return; const s=JSON.stringify(G); if(s===NET.last) return; NET.last=s;
   netSend({t:'state',G});
 }
@@ -1166,7 +1166,7 @@ const COST = { 'п':1, 'о':1, up:1, mine:1, barracks:1, fort:3 };
 // ===== Состояние =====
 let G=null; const LS='ringgame_v3';
 function lsKey(){ return (typeof NET!=='undefined'&&NET.on)?'ringgame_room_'+NET.room:LS; }
-function save(){ try{ localStorage.setItem(lsKey(), JSON.stringify(G)); }catch(e){} }
+function save(){ if(window._SIM) return; try{ localStorage.setItem(lsKey(), JSON.stringify(G)); }catch(e){} }
 function load(){ try{ const s=localStorage.getItem(lsKey()); const g=s?JSON.parse(s):null; return g&&g.units&&g.units.length===N?g:null; /* сохранение от другой карты не открываем */ }catch(e){ return null; } }
 
 function newGame(fnames,off){
@@ -1731,11 +1731,13 @@ function endBattle(){ const att=G.battle.att; G.battle=null; G.cur=att; checkEli
 // ===== Бот (игра против компьютера на одном устройстве) =====
 // G.solo = {human, bots:{pi:'easy'|'normal'|'hard'}, style:{aggr,def,hold}, seenB, rec}
 const BOT_LV={
-  easy:  {name:'лёгкий',     ag:0.8, maxA:1, maxD:1, noise:2.4, best:0.4,  thr:0.7,  ring:0.35, sup:0.4, hold:0.15, learn:0,   opp:0},
-  normal:{name:'нормальный', ag:1.0, maxA:2, maxD:2, noise:0.5, best:0.85, thr:0.3, ring:0.9,  sup:0.5, hold:0.35, learn:0.5, opp:0.25},
-  hard:  {name:'сложный',    ag:1.1, maxA:3, maxD:2, noise:0.2, best:1,    thr:0.25, ring:1,    sup:0.6, hold:0.45, learn:1,   opp:0.5, v2:true},
+  simMe: {name:'sim', ag:1.0, maxA:3, maxD:2, noise:0.3, best:1, thr:0.3, ring:1, sup:0.5, hold:0.4, learn:0, opp:0, v2:true, K:1},
+  simOpp:{name:'sim', ag:1.0, maxA:2, maxD:2, noise:0.6, best:1, thr:0.3, ring:1, sup:0.5, hold:0.4, learn:0, opp:0, v2:true, K:1},
+  easy:  {name:'лёгкий',     ag:0.9, maxA:2, maxD:1, noise:1.0, best:0.75, thr:0.5,  ring:0.6,  sup:0.45,hold:0.25, learn:0,   opp:0,    v2:true, K:3, S:1, ms:250},
+  normal:{name:'нормальный', ag:1.0, maxA:3, maxD:2, noise:0.4, best:0.95, thr:0.3, ring:0.95, sup:0.55,hold:0.4,  learn:0.5, opp:0.25, v2:true, K:6, S:2, ms:450},
+  hard:  {name:'сложный',    ag:1.1, maxA:3, maxD:2, noise:0.2, best:1,    thr:0.25, ring:1,    sup:0.6, hold:0.45, learn:1,   opp:0.5,  v2:true, K:10, S:3, ms:650},
 };
-BOT_LV.hardOld={...BOT_LV.hard,v2:false,name:'сложный (старый)'};
+BOT_LV.hardOld={...BOT_LV.hard,v2:false,K:1,noise:0.2,name:'сложный (старый)'}; BOT_LV.normalOld={name:'нормальный (старый)', ag:1.0, maxA:2, maxD:2, noise:0.5, best:0.85, thr:0.3, ring:0.9, sup:0.5, hold:0.35, learn:0.5, opp:0.25, K:1};
 const BOTMEM_KEY='ring_bot_mem';
 function botMem(){ try{ return JSON.parse(localStorage.getItem(BOTMEM_KEY))||{}; }catch(e){ return {}; } }
 function botMemSave(m){ try{ localStorage.setItem(BOTMEM_KEY,JSON.stringify(m)); }catch(e){} }
@@ -1743,7 +1745,7 @@ function isBot(pi){ return !!(G&&pi!=null&&pi>=0&&((G.solo&&G.solo.bots[pi])||wi
 function botLv(pi){ return BOT_LV[(G.solo&&G.solo.bots[pi])]||BOT_LV.normal; }
 function botStyle(){ return (G.solo&&G.solo.style)||{aggr:1,def:1,hold:1}; }
 const rnd=()=>Math.random();
-function botNoise(pi){ return (rnd()-0.5)*botLv(pi).noise; }
+function botNoise(pi){ return (rnd()-0.5)*botLv(pi).noise*(window._NOISEK??1); }
 
 function botSetup(bots,human,team){
   const m=botMem(); const st=m.style||{aggr:1,def:1,hold:1};
@@ -1824,6 +1826,9 @@ function distMap(pi){ const d=Array(N).fill(99), q=[]; for(let t=0;t<N;t++) if(G
   for(let k=0;k<q.length;k++){ const t=q[k]; for(const n of ADJ[t]) if(d[n]>d[t]+1){ d[n]=d[t]+1; q.push(n); } } return d; }
 // ---------- замыслы ----------
 function botPlan(pi){
+  if(!window._SIM&&botLv(pi).K>1){ try{ if(botPlanSearch(pi)) return planDone(pi); }catch(e){ console.error('bot search',e); } }
+  botPlanCore(pi); planDone(pi); }
+function botPlanCore(pi){
   const lv=botLv(pi), st=botStyle(), ag=aggrEff(pi), dm=distMap(pi), foc=teamFocus(pi), relax=Math.min(0.6,stall()*0.15);
   const mine=[]; for(let t=0;t<N;t++) if(G.owner[t]===pi&&(G.units[t].length||hasBuildings(t))) mine.push(t);
   const cands=[];
@@ -1857,7 +1862,6 @@ function botPlan(pi){
   const sK=['S1','S0']; sups.slice(0,2).forEach((x,i)=>setOrder(x.t,sK[i],pi,true));
   // оставшиеся защиты — на самые ценные земли
   for(const x of thr){ if(di>=lv.maxD) break; if(G.orders[x.t]) continue; setOrder(x.t,dK[di++],pi,true); }
-  planDone(pi);
 }
 function botPalantir(pi){
   const lv=botLv(pi);
@@ -1868,6 +1872,33 @@ function botPalantir(pi){
       if(best!=null) setOrder(best,freeD,pi,true); } }
   palantirDone();
 }
+
+// ---------- поиск: перебор вариантов приказов с проигрыванием раунда вперёд ----------
+// Как в современных ботах для «Дипломатии» (SearchBot): кандидаты берутся из эвристической политики,
+// каждый проверяется симуляцией раунда, где соперники ходят по своей политике; выбирается лучший по оценке позиции.
+function posValue(i){ if(!P(i).alive) return -30; let v=0; for(let t=0;t<N;t++) if(G.owner[t]===i){ v+=1+(CASTLE.has(t)?3:0); const h=homeOwner(t); if(h===i) v+=3; else if(h>=0) v+=2; const b=G.bld[t]; if(b.mine) v+=0.6; if(b.barracks) v+=0.3; if(b.fort) v+=1; v+=strength(G.units[t],false)*0.55; }
+  v+=Math.min(P(i).coins,12)*0.08; v+=P(i).hand.length*0.15; const n=G.players.length;
+  for(const k of ['arken','palantir','ring']){ const r=G[k].indexOf(i); if(r>=0) v+=(n-r)/n*0.8; } return v; }
+function relValue(pi){ const en=enemiesOf(pi); const my=posValue(pi); if(!en.length) return my+50; const ev=en.map(posValue); const mean=ev.reduce((a,b)=>a+b,0)/ev.length, mx=Math.max(...ev);
+  return my-0.6*mean-0.4*mx; }
+function simWith(fn){ const sv=G, svN=window._SIM; window._SIM=true; G=JSON.parse(JSON.stringify(sv)); try{ return fn(); } finally{ G=sv; window._SIM=svN; } }
+function simPrep(pi){ // в копии все становятся ботами среднего уровня, приказы соперников этого раунда скрыты
+  const S=G.solo||{bots:{},style:{aggr:1,def:1,hold:1}}; G.solo=S; S.bots={}; G.players.forEach((p,i)=>{ if(p.alive) S.bots[i]=i===pi?'simMe':'simOpp'; }); S.human=-1; S.team=S.team||null; G.online=false; G.paused=false;
+  G.orders=G.orders.map(o=>o&&allied(pi,o.p)&&o.p!==pi?o:null); }
+function simRound(pi,orders){ return simWith(()=>{ simPrep(pi); const r0=G.round;
+  const pl=alivePlayers(); for(const q of pl){ if(q===pi){ orders.forEach(([t,k])=>{ G.orders[t]={p:pi,k}; }); continue; } if(G.orders.some(o=>o&&o.p===q)) continue; botPlanCore(q); }
+  G.ready={}; pl.forEach(q=>G.ready[q]=true); revealOrders();
+  let n=0; while(G.phase!=='over'&&G.round===r0&&n<6000){ botStep(); n++; }
+  return relValue(pi); }); }
+function botPlanSearch(pi){ const lv=botLv(pi); if(G.phase!=='plan') return false; const t0=performance.now(), budget=lv.ms||500;
+  const cands=[], seen=new Set();
+  for(let k=0;k<lv.K*3&&cands.length<lv.K;k++){ const o=simWith(()=>{ simPrep(pi); G.orders=G.orders.map(x=>x&&x.p===pi?null:x); const nk=window._NOISEK; window._NOISEK=k===0?0:0.8+k*0.35; try{ botPlanCore(pi); } finally{ window._NOISEK=nk; } return G.orders.map((x,t)=>x&&x.p===pi?[t,x.k]:null).filter(Boolean); });
+    const key=JSON.stringify(o); if(seen.has(key)) continue; seen.add(key); cands.push({o,sum:0,n:0}); }
+  if(cands.length<2) return false;
+  // раунды оценки: каждому кандидату по одной симуляции, пока есть время
+  for(let s=0;s<lv.S;s++){ for(const c of cands){ if(s>0&&performance.now()-t0>budget) break; c.sum+=simRound(pi,c.o); c.n++; } if(performance.now()-t0>budget) break; }
+  let best=null,bv=-1e9; for(const c of cands){ if(!c.n) continue; const v=c.sum/c.n+(c===cands[0]?0.15:0); if(v>bv){ bv=v; best=c; } }
+  if(!best) return false; G.orders=G.orders.map(x=>x&&x.p===pi?null:x); for(const [t,k] of best.o) setOrder(t,k,pi,true); return true; }
 
 // ---------- атаки ----------
 function chooseMove(pi,from){
@@ -2307,7 +2338,7 @@ function focusSet(f){ let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9,n=0;
   s=Math.max(1,Math.min(2.2,Math.min(rw/(bw*1.5),rh/(bh*1.5))));
   tx=(a.x+b.x)/2-s*(x0+x1)/2; ty=(a.y+b.y)/2-s*(y0+y1)/2; clamp(); applyCam(); }
 let lastFocusKey=null;
-function autoFocus(){ if(!G||G.phase==='over'||G.battle) return; if(G.gate&&!NET.on) return; const pi=viewer(); if(pi==null) return; const k=(NET.on?'n':'h')+pi; if(k===lastFocusKey) return; lastFocusKey=k; focusMine(pi); }
+function autoFocus(){ if(!G||G.phase==='over'||G.battle) return; if(G.gate&&!NET.on) return; const pi=viewer(); if(pi==null) return; const k=(NET.on?'n':'h')+pi; if(k===lastFocusKey) return; lastFocusKey=k; if(window._viewRestored){ window._viewRestored=false; clamp(); applyCam(); return; } focusMine(pi); }
 function clamp(){ tx=Math.min(0,Math.max(VW-VW*s,tx)); ty=Math.min(VY0-VY0*s,Math.max(VY1-VY1*s,ty)); }
 function toSvg(cx,cy){ const pt=svg.createSVGPoint(); pt.x=cx; pt.y=cy; return pt.matrixTransform(svg.getScreenCTM().inverse()); }
 function zoomAt(cx,cy,k){ const p=toSvg(cx,cy); const ns=Math.min(8,Math.max(1,s*k)); k=ns/s; tx=p.x-(p.x-tx)*k; ty=p.y-(p.y-ty)*k; s=ns; clamp(); applyCam(); }
@@ -2459,7 +2490,7 @@ function renderTracks(){
   el.innerHTML=h+'</table>'; el.style.display='block';
 }
 function fixOldState(){ if(!G) return; if(G.relic!=null&&!RELICS[G.relic]) G.relic=null; if(G.event&&!EVMAP[G.event]) G.event=null; if(G.nextEv&&((G.nextEv.t==='r'&&!RELICS[G.nextEv.i])||(G.nextEv.t==='e'&&!EVMAP[G.nextEv.id]))) G.nextEv=null; }
-function render(){ fixOldState(); if(G) menuShow(false); try{ renderPause(); }catch(e){} try{ evFullCheck(); }catch(e){}
+function render(){ if(window._SIM) return; fixOldState(); if(G) menuShow(false); try{ renderPause(); }catch(e){} try{ evFullCheck(); }catch(e){}
   document.body.classList.toggle('nogame',!G); applyOff(); document.body.classList.toggle('msel',!G&&MSEL.on);
   renderTracks();
   if(G&&NET.on&&G.gate&&G.gate.pi===myIndex()){ G.gate=null; focus=null; }
@@ -2982,12 +3013,21 @@ const RULES=`<ol class="rules">
 <li><b>Карты героев.</b> Сначала атакующий, потом защитник втайну выбирают по одной карте с руки. Сыгранная карта уходит в сброс; когда рука пустеет, в руку возвращаются все карты из сброса, кроме последней сыгранной — она остаётся в сбросе. Карты на руке показаны по убыванию силы.</li>
 <li><b>Кольцо.</b> При равенстве сил побеждает тот, кто выше на треке Кольца. Первый на треке может добавить +1 только в одном бою за фазу приказов.</li>
 <li><b>Контроль.</b> Ушли все войска — территория ничья, если на ней нет ваших построек. Родовая земля всегда остаётся за своей фракцией: даже пустую её можно взять только боем, а если захватчик уйдёт из неё, она вернётся владельцу.</li></ol>`;
+// ---- при автообновлении сохраняем, что было открыто у игрока, и возвращаем после перезагрузки ----
+function uiSnap(){ const bo=document.getElementById('bookov'); const st={MENU,psTab,focus,battleMin,LOGFULL,L2Z,view:[s,tx,ty],book:!!(bo&&bo.style.display!=='none'),t:Date.now()};
+  try{ sessionStorage.setItem('ui_resume',JSON.stringify(st)); }catch(e){} }
+function uiRestore(){ let st=null; try{ st=JSON.parse(sessionStorage.getItem('ui_resume')); sessionStorage.removeItem('ui_resume'); }catch(e){} if(!st||Date.now()-st.t>120000) return;
+  if(st.view){ [s,tx,ty]=st.view; window._viewRestored=true; }
+  for(const f of [()=>{MENU=st.MENU??MENU},()=>{psTab=st.psTab??psTab},()=>{focus=st.focus??focus},()=>{battleMin=!!st.battleMin}]) try{ f(); }catch(e){}
+  setTimeout(()=>{ try{ LOGFULL=!!st.LOGFULL; }catch(e){} try{ L2Z=st.L2Z??null; }catch(e){} try{ render(); }catch(e){} },0);
+  if(st.book) setTimeout(()=>{ try{ openBook(); }catch(e){} },50); }
 (function boot(){
   const m=location.hash.match(/room=([A-Z0-9]+)/i);
   if(m){ const room=m[1].toUpperCase(); if(lsGet('ring_role')==='host'&&lsGet('ring_room')===room){ NET.on=true; NET.room=room; G=load(); if(G&&G.round===1&&G.phase==='build') startPlan(); hostRoom(room); } else { NET.on=true; NET.room=room; G=load(); joinRoom(room); } }
   else { G=load(); }
   // старые сохранения: первый раунд начинался с покупок — переводим сразу в приказы
   if(G&&G.round===1&&G.phase==='build'&&(!NET.on||NET.host)) startPlan();
+  uiRestore();
   render();
 })();
 // хост пишет ссылку в адресную строку
