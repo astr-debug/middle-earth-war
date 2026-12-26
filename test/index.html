@@ -810,6 +810,7 @@ body.nogame.menuon.menuclosed #panel{display:none!important}
 #panel .mx{position:absolute;right:16px;top:12px;min-width:0;padding:2px 10px!important;font-size:16px;z-index:2}
 @media (max-width:760px){ #menu .mbin{padding:10px 12px;gap:6px} #menu .mbin button{min-width:0;flex:1 1 40%;font-size:13px;padding:8px 10px} #menu .mlogo{top:4vh} #menu .mlogo .r span{font-size:16px;letter-spacing:3px} #menu .mlogo .r img{width:30px} body.nogame.menuon #panel{max-height:calc(100vh - 190px)!important;top:calc(50% - 70px)!important} }
 @media (max-height:560px){ #menu .mlogo .t{font-size:min(7vw,52px)} #menu .mlogo .r{display:none} #menu .mbar{padding:16px 8px 6px} #menu .mbin{flex-wrap:nowrap;gap:5px;padding:8px 10px} #menu .mbin button{padding:6px 8px;font-size:12px;min-width:0;flex:1 1 auto} #menu.win .mbar{display:none} body.nogame.menuon #panel{max-height:calc(100vh - 16px)!important;top:50%!important} }
+#evfull{position:fixed;inset:0;z-index:60;background:rgba(5,3,1,.93);backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2vh;padding:2vh;box-sizing:border-box;animation:evIn .35s ease}@keyframes evIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}#evfull h2{margin:0;color:#f0c96a;font:400 clamp(18px,4.5vh,40px)/1.1 Tk,Georgia,serif;text-shadow:0 2px 6px #000;text-align:center}#evfull .evwrap{height:62vh;display:flex;justify-content:center}#evfull .evx{height:100%;width:auto;cursor:default}#evfull .evtx{max-width:min(92vw,760px);color:#f3e4c0;font:clamp(15px,2.8vh,24px)/1.35 Georgia,serif;text-align:center;text-shadow:0 1px 3px #000}#evfull button{font:600 clamp(15px,2.6vh,22px) Georgia,serif;padding:.5em 2.2em;border-radius:10px;border:1px solid #d9b800;background:linear-gradient(#6b5212,#3d2e09);color:#fff3c4;cursor:pointer}
 </style><link rel="preload" as="image" href="map_lo.jpg?v=2612b" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg"><style>
 #boot{position:fixed;inset:0;z-index:99999;background:radial-gradient(ellipse at center,#1a120a 0,#050403 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;transition:opacity .45s}
 #boot i{width:74px;height:74px;border-radius:50%;border:3px solid rgba(232,196,106,.18);border-top-color:#f0c45c;border-right-color:#f0c45c;animation:bootspin 1s linear infinite;box-shadow:0 0 22px rgba(255,190,80,.25)}
@@ -2427,7 +2428,7 @@ function renderTracks(){
   el.innerHTML=h+'</table>'; el.style.display='block';
 }
 function fixOldState(){ if(!G) return; if(G.relic!=null&&!RELICS[G.relic]) G.relic=null; if(G.event&&!EVMAP[G.event]) G.event=null; if(G.nextEv&&((G.nextEv.t==='r'&&!RELICS[G.nextEv.i])||(G.nextEv.t==='e'&&!EVMAP[G.nextEv.id]))) G.nextEv=null; }
-function render(){ fixOldState(); if(G) menuShow(false); try{ renderPause(); }catch(e){}
+function render(){ fixOldState(); if(G) menuShow(false); try{ renderPause(); }catch(e){} try{ evFullCheck(); }catch(e){}
   document.body.classList.toggle('nogame',!G); applyOff(); document.body.classList.toggle('msel',!G&&MSEL.on);
   renderTracks();
   if(G&&NET.on&&G.gate&&G.gate.pi===myIndex()){ G.gate=null; focus=null; }
@@ -3228,6 +3229,14 @@ let EVAR=null;
 
 function evCardHtml(kind,big){ const nx=kind==='next'; const rel=nx?G.nextEv.t==='r':kind==='rel'; const tx=nx?evNextTxt(G.nextEv):rel?RELICS[G.relic].txt:EVMAP[G.event].txt;
   return `<div class="${big?'evbig':'l2c'} evx ${rel?'rel':'evt'}" ${big?'':`onclick="l2Zoom('ev:${kind}')"`} title="${esc(tx)}"><b>${nx?'Следующее':'Событие'}</b><p><span>${esc(tx)}</span></p></div>`; }
+let EV_SEEN=null; try{ EV_SEEN=sessionStorage.getItem('evseen'); }catch(e){}
+function evFullCheck(){ if(!G||!G.evN||(G.relic==null&&!G.event)||G.phase==='over'){ evFullHide(); return; }
+  const key=(G.gid||(G.gid=Math.random().toString(36).slice(2,9)))+':'+G.round+':'+G.evN; if(key===EV_SEEN) return; let el=document.getElementById('evfull'); if(el&&el.dataset.k===key) return;
+  if(!el){ el=document.createElement('div'); el.id='evfull'; document.body.appendChild(el); }
+  el.dataset.k=key; const rel=G.relic!=null; const tx=rel?RELICS[G.relic].txt:EVMAP[G.event].txt;
+  el.innerHTML=`<h2>${rel?'Событие: трек '+esc(TRK_NM[RELICS[G.relic].k]||''):'Событие раунда'}</h2><div class="evwrap">${evCardHtml(rel?'rel':'ev',true)}</div><div class="evtx">${esc(tx)}</div><button onclick="evFullHide(true)">Понятно</button>`;
+  try{ fitEvx(); }catch(e){} }
+function evFullHide(seen){ const el=document.getElementById('evfull'); if(!el) return; if(seen){ EV_SEEN=el.dataset.k; try{ sessionStorage.setItem('evseen',EV_SEEN); }catch(e){} } el.remove(); }
 function fitEvx(){ document.querySelectorAll('.evx p').forEach(p=>{ const sp=p.firstElementChild; if(!sp) return; let s=7.4; p.style.fontSize=s+'cqw'; while(sp.offsetHeight>p.clientHeight&&s>2.5){ s-=.3; p.style.fontSize=s+'cqw'; } }); }
 </script>
 <div id="testbadge" style="position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99999;background:#c0392b;color:#fff;font:bold 13px sans-serif;padding:3px 12px;border-radius:10px;pointer-events:none;opacity:.9">ТЕСТОВАЯ ВЕРСИЯ</div><div id="devgate" style="position:fixed;inset:0;z-index:100000;background:#0d0a07;display:flex;align-items:center;justify-content:center;font-family:serif;color:#f1e3c8"><div style="text-align:center"><h2 style="color:#e8c36a">Тестовая версия — только для разработчиков</h2><p>Введите пароль</p><input id="devpw" type="password" style="font-size:18px;padding:6px 10px;border-radius:8px;border:1px solid #7a5530;background:#1c140c;color:#fff"> <button id="devgo" style="font-size:16px;padding:6px 14px;border-radius:8px">Войти</button><p id="deverr" style="color:#ff6a5a;min-height:1em"></p></div></div>
