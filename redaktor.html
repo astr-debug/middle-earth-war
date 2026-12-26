@@ -504,7 +504,7 @@ function importFile(f){ const r=new FileReader(); r.onload=()=>{ try{ const d=JS
       const ids=S.terr.map(t=>t.id); S.adjAdd=(d.manual&&d.manual.add||[]).map(([a,b])=>[ids[a],ids[b]]); S.adjDel=(d.manual&&d.manual.del||[]).map(([a,b])=>[ids[a],ids[b]]);
       if(d.background&&d.background.data){ BG=d.background; idbSet('bg',BG); } applyBG(); selT=null; commit('Файл карты открыт'); }catch(e){ alert('Это не файл редактора карты.'); } }; r.readAsText(f); }
 function blankMap(){ if(!confirm('Убрать все территории и рисовать карту с нуля? Останется только картинка Средиземья. Вернуть можно кнопкой «Отменить» или «Начать с карты игры».')) return; begin(); S={v:1,nodes:[],terr:[],adjAdd:[],adjDel:[]}; selT=null; selN=null; mode='draw'; tmp=null; commit('Чистая карта — обводите территории инструментом «Нарисовать»'); fitView(); }
-async function openOld(){ if(!confirm('Открыть старую карту игры (88 территорий)? Текущий черновик заменится, вернуть можно кнопкой «Отменить».')) return; try{ const r=await fetch('tools/map/old/karta-staraya.json'); if(!r.ok) throw 0; const f=new File([await r.text()],'old.json'); importFile(f); }catch(e){ alert('Не получилось загрузить старую карту'); } }
+async function openOld(){ if(!confirm('Открыть старую карту игры (88 территорий)? Текущий черновик заменится, вернуть можно кнопкой «Отменить».')) return; try{ const r=await fetch('tools/map-old/karta-staraya.json'); if(!r.ok) throw 0; const f=new File([await r.text()],'old.json'); importFile(f); }catch(e){ alert('Не получилось загрузить старую карту'); } }
 function resetMap(){ if(!confirm('Начать заново с карты, которая сейчас в игре? Текущий черновик пропадёт (отменить можно кнопкой «Отменить»).')) return; begin(); UID=1; S=fromInit(); selT=null; commit('Загружена карта из игры'); }
 
 // ---------- старт ----------
@@ -528,7 +528,7 @@ function zoomBy(f){ const cx=view.x+view.w/2, cy=view.y+view.h/2; view.w*=f; vie
  <p class="note">Меняйте имя, силу, мечи, щиты и текст свойства. Нажмите на карту — откроется её вид: там можно двигать портрет, цифру силы и текст, менять размеры, заменять изображение и вырезать рамку кистью. Изменённые карты подсвечены оранжевым. Когда закончите — скачайте файл и отправьте его.</p>
 </div><div class="hm"><div id="hedT"></div><div class="grid" id="hedG"></div></div><div class="toast" id="hedToast"></div></div>
 <script>
-// ===== редактор героев: данные берутся из игры (igra.html), правки — в этом браузере, итог — файл .json =====
+// ===== редактор героев: данные берутся из файлов игры (data/factions.js, data/heroes.js, data/cards.js), правки — в этом браузере, итог — файл .json =====
 const HED={base:null,img:null,crest:{},edits:{},f:null};
 const HED_KEY='ring_hero_edits';
 try{ HED.edits=JSON.parse(localStorage.getItem(HED_KEY)||'{}')||{}; }catch(e){ HED.edits={}; }
@@ -536,7 +536,7 @@ function hedSave(){ try{ localStorage.setItem(HED_KEY,JSON.stringify(HED.edits))
 function hedToast(t){ const e=document.getElementById('hedToast'); e.textContent=t; e.style.display='block'; clearTimeout(e._t); e._t=setTimeout(()=>e.style.display='none',2600); }
 function hedEsc(s){ return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
 function hedGrab(src,name){ const i=src.indexOf('const '+name); if(i<0) return null; const j=src.indexOf('{',i); let d=0,k=j,q=null; for(;k<src.length;k++){ const c=src[k]; if(q){ if(c==='\\'){k++;continue;} if(c===q) q=null; continue; } if(c==='"'||c==="'"||c==='`'){ q=c; continue; } if(c==='{') d++; else if(c==='}'){ d--; if(!d) break; } } return (new Function('return ('+src.slice(j,k+1)+')'))(); }
-async function hedLoad(){ if(HED.base) return true; try{ const r=await fetch('igra.html',{cache:'no-cache'}); const t=await r.text(); HED.base=hedGrab(t,'HEROES'); HED.img=hedGrab(t,'CARDIMG='.replace('=',''))||{}; HED.trk0=hedGrab(t,'TRACK_START_ALL'); const fx=hedGrab(t,'FACTIONS'); const ck=hedGrab(t,'CK'); if(ck) for(const f in ck) HED.crest[f]='ui/crest_'+ck[f]+'.png'; HED.fac=fx; return !!HED.base; }catch(e){ hedToast('Не удалось загрузить данные игры'); return false; } }
+async function hedLoad(){ if(HED.base) return true; try{ const t=(await Promise.all(['data/factions.js','data/heroes.js','data/cards.js'].map(f=>fetch(f+'?t='+Date.now(),{cache:'no-store'}).then(x=>x.text())))).join('\n'); HED.base=hedGrab(t,'HEROES'); HED.img=hedGrab(t,'CARDIMG='.replace('=',''))||{}; HED.trk0=hedGrab(t,'TRACK_START_ALL'); const fx=hedGrab(t,'FACTIONS'); const ck=hedGrab(t,'CK'); if(ck) for(const f in ck) HED.crest[f]='ui/crest_'+ck[f]+'.png'; HED.fac=fx; return !!HED.base; }catch(e){ hedToast('Не удалось загрузить данные игры'); return false; } }
 function hedCur(f,i){ const b=HED.base[f][i], e=(HED.edits[f]||{})[i]||{}; return {name:e.name??b[0],str:e.str??b[1],sw:e.sw??b[2],sh:e.sh??b[3],text:e.text??b[4],img:e.img||null}; }
 function hedChanged(f,i){ const e=(HED.edits[f]||{})[i]; if(!e) return false; const b=HED.base[f][i]; return (e.name!=null&&e.name!==b[0])||(e.str!=null&&+e.str!==b[1])||(e.sw!=null&&+e.sw!==b[2])||(e.sh!=null&&+e.sh!==b[3])||(e.text!=null&&e.text!==b[4])||!!e.img||!!e.card; }
 function hedSet(f,i,k,v){ HED.edits[f]=HED.edits[f]||{}; const e=HED.edits[f][i]=HED.edits[f][i]||{}; e[k]=(k==='str'||k==='sw'||k==='sh')?Math.max(0,Math.min(9,parseInt(v)||0)):v; hedSave(); const c=document.getElementById('hc'+i); if(c){ c.classList.toggle('chg',hedChanged(f,i)); const t=c.querySelector('.thumb'); if(t&&HED.L&&k!=='img') t.outerHTML=cthumb(f,i,120); } hedFL(); }
@@ -754,7 +754,7 @@ window.addEventListener('resize',()=>{ if(document.getElementById('cedov').class
 </script>
 
 <script>// ===== Автообновление: сравниваем версию страницы с version.json на сайте =====
-const BUILD='20261226230912';
+const BUILD='20261226232705';
 (function(){
   let shown=false;
   function inGame(){ try{ return typeof G!=='undefined'&&G&&G.phase&&G.phase!=='over'&&!(document.getElementById('menu')&&getComputedStyle(document.getElementById('menu')).display!=='none'); }catch(e){ return false; } }

@@ -1,0 +1,50 @@
+#!/usr/bin/env python3
+"""Сборка перед выкладкой. Запуск: python3 tools/build.py
+1) метки версий у картинок и файлов (?v=<хэш содержимого>) — браузер берёт новое, только когда файл изменился;
+2) номер сборки BUILD и version.json — по ним у игроков само срабатывает обновление;
+3) index.html и тестовая копия test/index.html собираются из igra.html (тестовая — с паролем и отдельными комнатами)."""
+import re, os, time, json, hashlib, glob
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+os.chdir(ROOT)
+
+def rd(p): return open(p, encoding='utf-8').read()
+def wr(p, s):
+    if not os.path.exists(p) or rd(p) != s: open(p, 'w', encoding='utf-8').write(s)
+def h(paths):
+    m = hashlib.md5()
+    for p in sorted(paths): m.update(p.encode()); m.update(open(p, 'rb').read())
+    return m.hexdigest()[:8]
+
+build = time.strftime('%Y%m%d%H%M%S')
+assets = {'map.jpg': h(['map.jpg']), 'map_lo.jpg': h(['map_lo.jpg']), 'ui/map_blur.jpg': h(['ui/map_blur.jpg'])}
+code_files = ['igra.html', 'redaktor.html', 'css/game.css'] + glob.glob('js/**/*.js', recursive=True) + glob.glob('data/*.js')
+
+# 1. картинки с метками версий
+for f in code_files:
+    s = rd(f)
+    for name, tag in assets.items(): s = re.sub(re.escape(name) + r'\?v=[0-9a-z]+', f'{name}?v={tag}', s)
+    wr(f, s)
+wr('data/cards.js', re.sub(r"const CARDV=[^;]*;", f"const CARDV='{h(glob.glob('ui/cards/*'))}';", rd('data/cards.js')))
+
+# 2. номер сборки
+for f in ['js/update.js', 'redaktor.html', 'rules/index.html']:
+    wr(f, re.sub(r"const BUILD='[^']*';", f"const BUILD='{build}';", rd(f)))
+json.dump({'v': build}, open('version.json', 'w'))
+
+# 3. метки версий у скриптов и стилей игры, страниц книги
+s = rd('igra.html')
+s = re.sub(r'<script src="((?:js|data)/[^"?]+)(\?v=[0-9a-z]+)?"', lambda m: f'<script src="{m.group(1)}?v={h([m.group(1)])}"', s)
+s = re.sub(r'<link rel="stylesheet" href="(css/[^"?]+)(\?v=[0-9a-z]+)?"', lambda m: f'<link rel="stylesheet" href="{m.group(1)}?v={h([m.group(1)])}"', s)
+wr('igra.html', s)
+r = rd('rules/index.html')
+r = re.sub(r'src="p/(\d+)\.html(\?v=[0-9a-z]+)?"', lambda m: f'src="p/{m.group(1)}.html?v={h(["rules/p/" + m.group(1) + ".html"])}"', r)
+wr('rules/index.html', r)
+
+# 4. копии страницы игры
+wr('index.html', s)
+t = s.replace('<head>', '<head>\n' + rd('tools/test-page/head.html').rstrip(), 1)
+t = t.replace('<title>Битва за Средиземье</title>', '<title>[ТЕСТ] Битва за Средиземье</title>', 1)
+t = t.replace('</body></html>', rd('tools/test-page/tail.html').rstrip() + '\n</body></html>', 1)
+os.makedirs('test', exist_ok=True); wr('test/index.html', t)
+print('Сборка', build, '— готово.')
