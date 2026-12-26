@@ -60,27 +60,75 @@ function lobbyJoin(){ const name=(document.getElementById('nm').value||'Игро
   else guestJoin(name,f); }
 function hotRandom(){ const n=+(document.getElementById('hrn')||{}).value||2; const box=[...panel.querySelectorAll('.fs input')]; box.forEach(i=>i.checked=false); box.sort(()=>Math.random()-0.5).slice(0,n).forEach(i=>i.checked=true); }
 function startFromSetup(){ const f=[...panel.querySelectorAll('.fs input:checked')].map(i=>i.value); if(f.length<2||f.length>Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)){ alert('Нужно от 2 до '+Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)+' фракций'); return; } focus=null; newGame(f,[...MSEL.off]); render(); }
-let BS=(()=>{ try{ const v=JSON.parse(localStorage.getItem('ring_bs')); if(v&&v.me&&v.bots){ v.me.f=fixF(v.me.f); v.bots.forEach(b=>b.f=fixF(b.f)); return v; } }catch(e){} return {me:{f:'Гондор',t:0},bots:[{lv:'normal',f:'Мордор',t:0}]}; })();
+// Настройки игры с ботами (хранятся в браузере).
+// watch=true — человек только смотрит: его место тоже занимает бот (уровень me.lv).
+let BS=(()=>{
+  try{
+    const v=JSON.parse(localStorage.getItem('ring_bs'));
+    if(v&&v.me&&v.bots){ v.me.f=fixF(v.me.f); v.bots.forEach(b=>b.f=fixF(b.f)); return v; }
+  }catch(e){}
+  return {me:{f:'Гондор',t:0},bots:[{lv:'normal',f:'Мордор',t:0}]};
+})();
 function bsSave(){ try{ localStorage.setItem('ring_bs',JSON.stringify(BS)); }catch(e){} }
+const BOT_LEVEL_OPTS=[['easy','Лёгкий бот'],['normal','Нормальный бот'],['hard','Сложный бот']];
+const TEAM_OPTS=[[0,'Нет'],...[1,2,3,4,5,6].map(t=>[t,'Команда '+t])];
+// Выпадающий список: val — выбранное значение, opts — [[значение, подпись]], js — код при смене
+function selHtml(val,opts,js){
+  const o=opts.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(l)}</option>`).join('');
+  return `<select onchange="${js}">${o}</select>`;
+}
+// Сколько ботов можно добавить в список (без строки «Вы»)
+function botSlots(){ return MAX_PLAYERS-1; }
 function botSetupHtml(){
-  if(BS.bots.length>MAX_PLAYERS-1) BS.bots=BS.bots.slice(0,MAX_PLAYERS-1);
-  const FL=FABC(), sel=(val,opts,js,st)=>`<select onchange="${js}" style="${st||''}">${opts.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(l)}</option>`).join('')}</select>`;
-  const used=[BS.me.f,...BS.bots.map(b=>b.f)], fo=(own)=>FL.filter(f=>f===own||(!used.includes(f)&&!MSEL.off.has(homeT(f)))).map(f=>[f,f]), team=[[0,'Нет'],...[1,2,3,4,5,6].map(t=>[t,'Команда '+t])], lv=[['easy','Лёгкий бот'],['normal','Нормальный бот'],['hard','Сложный бот']];
-  let h=`<h3>Игра с ботами</h3><p>Вы против компьютера: от 1 до 5 ботов. Можно собрать команды: союзники не нападают друг на друга, а побеждают вместе, когда противников не останется. Боты учатся на ваших партиях в этом браузере.</p>
-  <table class="bst" style="width:100%;border-collapse:collapse"><tr><th>Игрок</th><th>Фракция</th><th>Команда</th><th></th></tr>
-  <tr><td><b>Вы</b></td><td>${sel(BS.me.f,[['?','🎲 Случайная'],...fo(BS.me.f)],"BS.me.f=this.value;bsSave();renderSetup()")}</td><td>${sel(BS.me.t,team,"BS.me.t=+this.value;bsSave()")}</td><td></td></tr>`;
-  BS.bots.forEach((b,i)=>{ h+=`<tr><td>${sel(b.lv,lv,`BS.bots[${i}].lv=this.value;bsSave()`)}</td><td>${sel(b.f,[['?','Случайная'],...fo(b.f)],`BS.bots[${i}].f=this.value;bsSave();renderSetup()`)}</td><td>${sel(b.t,team,`BS.bots[${i}].t=+this.value;bsSave()`)}</td><td>${BS.bots.length>1?`<button onclick="BS.bots.splice(${i},1);bsSave();renderSetup()" title="Убрать бота">✕</button>`:''}</td></tr>`; });
-  h+=`</table><p>${BS.bots.length<MAX_PLAYERS-1?`${BS.bots.length<FL.length-1?`<button onclick="BS.bots.push({lv:'normal',f:'?',t:0});bsSave();renderSetup()">+ Добавить бота</button>`:''}`:''} <small>Ботов: ${BS.bots.length} из ${MAX_PLAYERS-1}</small></p>${mapRowHtml('bots')}<p><label class="ck"><input type="checkbox" ${skipBotBattles()?'':'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){}">Показывать бои между ботами (кто какую карту сыграл, итог) — дальше по кнопке</label></p><button class="main" onclick="startBot()">Играть с ботами</button>`;
-  return h; }
+  if(BS.bots.length>botSlots()) BS.bots=BS.bots.slice(0,botSlots());
+  const FL=FABC(), watch=!!BS.watch;
+  const used=[BS.me.f,...BS.bots.map(b=>b.f)];
+  // фракции, доступные для строки: своя + не занятые другими и не выключенные на карте
+  const factionOpts=own=>FL.filter(f=>f===own||(!used.includes(f)&&!MSEL.off.has(homeT(f)))).map(f=>[f,f]);
+  const total=BS.bots.length+(watch?1:0);
+  let h=`<h3>Игра с ботами</h3>
+  <p>${watch?`Играют только боты (от 2 до ${MAX_PLAYERS}), а вы смотрите. Пауза — в настройках.`:`Вы против компьютера: от 1 до ${botSlots()} ботов.`} Можно собрать команды: союзники не нападают друг на друга, а побеждают вместе, когда противников не останется. Боты учатся на ваших партиях в этом браузере.</p>
+  <p><label class="ck"><input type="checkbox" ${watch?'checked':''} onchange="BS.watch=this.checked;bsSave();renderSetup()">Я только смотрю — вместо меня тоже играет бот</label></p>
+  <table class="bst" style="width:100%;border-collapse:collapse"><tr><th>Игрок</th><th>Фракция</th><th>Команда</th><th></th></tr>`;
+  // первая строка: вы или бот вместо вас
+  const meWho=watch?selHtml(BS.me.lv||'normal',BOT_LEVEL_OPTS,"BS.me.lv=this.value;bsSave()"):'<b>Вы</b>';
+  const meF=selHtml(BS.me.f,[['?',watch?'Случайная':'🎲 Случайная'],...factionOpts(BS.me.f)],"BS.me.f=this.value;bsSave();renderSetup()");
+  h+=`<tr><td>${meWho}</td><td>${meF}</td><td>${selHtml(BS.me.t,TEAM_OPTS,"BS.me.t=+this.value;bsSave()")}</td><td></td></tr>`;
+  BS.bots.forEach((b,i)=>{
+    const del=BS.bots.length>1?`<button onclick="BS.bots.splice(${i},1);bsSave();renderSetup()" title="Убрать бота">✕</button>`:'';
+    h+=`<tr><td>${selHtml(b.lv,BOT_LEVEL_OPTS,`BS.bots[${i}].lv=this.value;bsSave()`)}</td>`
+      +`<td>${selHtml(b.f,[['?','Случайная'],...factionOpts(b.f)],`BS.bots[${i}].f=this.value;bsSave();renderSetup()`)}</td>`
+      +`<td>${selHtml(b.t,TEAM_OPTS,`BS.bots[${i}].t=+this.value;bsSave()`)}</td><td>${del}</td></tr>`;
+  });
+  const canAdd=BS.bots.length<botSlots()&&BS.bots.length<FL.length-1;
+  const add=canAdd?`<button onclick="BS.bots.push({lv:'normal',f:'?',t:0});bsSave();renderSetup()">+ Добавить бота</button>`:'';
+  const count=watch?`Ботов: ${total} из ${MAX_PLAYERS}`:`Ботов: ${BS.bots.length} из ${botSlots()}`;
+  const showBattles=`<p><label class="ck"><input type="checkbox" ${skipBotBattles()?'':'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){}">Показывать бои между ботами (кто какую карту сыграл, итог) — дальше по кнопке</label></p>`;
+  h+=`</table><p>${add} <small>${count}</small></p>${mapRowHtml('bots')}${showBattles}`;
+  h+=`<button class="main" onclick="startBot()">${watch?'Смотреть игру ботов':'Играть с ботами'}</button>`;
+  return h;
+}
+// Раздаёт фракции (случайные — из свободных) и запускает игру с ботами
 function startBot(){
   const FL=Object.keys(FACTIONS), fs=[BS.me.f], taken=new Set(fs.filter(f=>f!=='?'));
-  for(const b of BS.bots){ if(b.f==='?') continue; if(taken.has(b.f)){ alert('Фракция «'+b.f+'» выбрана дважды. У каждого игрока должна быть своя.'); return; } taken.add(b.f); }
+  for(const b of BS.bots){
+    if(b.f==='?') continue;
+    if(taken.has(b.f)){ alert('Фракция «'+b.f+'» выбрана дважды. У каждого игрока должна быть своя.'); return; }
+    taken.add(b.f);
+  }
   const free=FL.filter(f=>!taken.has(f)&&!MSEL.off.has(homeT(f))).sort(()=>Math.random()-0.5);
   if(fs[0]==='?') fs[0]=free.shift();
   for(const b of BS.bots) fs.push(b.f==='?'?free.shift():b.f);
   const teams=[BS.me.t,...BS.bots.map(b=>b.t)];
   if(teams[0]&&teams.every(t=>t===teams[0])){ alert('Все игроки в одной команде — не с кем воевать. Поставьте хотя бы одного бота в другую команду или «Нет».'); return; }
-  focus=null; newGame(fs,[...MSEL.off]); const bots={}; BS.bots.forEach((b,i)=>bots[i+1]=b.lv); botSetup(bots,0,teams.some(t=>t)?teams:null); render(); }
+  focus=null;
+  newGame(fs,[...MSEL.off]);
+  const bots={};
+  if(BS.watch) bots[0]=BS.me.lv||'normal';
+  BS.bots.forEach((b,i)=>bots[i+1]=b.lv);
+  botSetup(bots,BS.watch?null:0,teams.some(t=>t)?teams:null,!!BS.watch);
+  render();
+}
 function resetGame(){ psTab=null; askQ=null; try{ renderHud(); }catch(e){} ['gover','bres','battle','pickm'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display='none'; }); document.body.classList.remove('govr'); window._overSeen=null; L2Z=null; if(NET.on){ leaveOnline(); return; } G=null; try{localStorage.removeItem(LS);}catch(e){} focus=null; render(); }
 const RULES=`<ol class="rules">
 <li><b>Цель.</b> Уничтожить всех противников. Число раундов не ограничено.</li>

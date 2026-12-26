@@ -1,5 +1,5 @@
 // ===== Автообновление: сравниваем версию страницы с version.json на сайте =====
-const BUILD='20261226232705';
+const BUILD='20261226233034';
 (function(){
   let shown=false;
   function inGame(){ try{ return typeof G!=='undefined'&&G&&G.phase&&G.phase!=='over'&&!(document.getElementById('menu')&&getComputedStyle(document.getElementById('menu')).display!=='none'); }catch(e){ return false; } }

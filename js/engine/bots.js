@@ -18,11 +18,12 @@ function botStyle(){ return (G.solo&&G.solo.style)||{aggr:1,def:1,hold:1}; }
 const rnd=()=>Math.random();
 function botNoise(pi){ return (rnd()-0.5)*botLv(pi).noise*(window._NOISEK??1); }
 
-function botSetup(bots,human,team){
+// bots: {номер игрока: уровень}; human: номер человека (null — только смотрит); watch: режим наблюдателя
+function botSetup(bots,human,team,watch){
   const m=botMem(); const st=m.style||{aggr:1,def:1,hold:1};
   const lvMax=Math.max(...Object.values(bots).map(l=>BOT_LV[l].learn));
   const jit=k=>lvMax?Math.min(1.6,Math.max(0.6,st[k]+(rnd()-0.5)*0.2)):1;
-  G.solo={human:human==null?0:human,bots,team:team||null,style:{aggr:jit('aggr'),def:jit('def'),hold:jit('hold')},seenB:null,rec:false};
+  G.solo={human:watch?null:(human==null?0:human),watch:!!watch,bots,team:team||null,style:{aggr:jit('aggr'),def:jit('def'),hold:jit('hold')},seenB:null,rec:false};
   for(const pi of Object.keys(bots)){ P(+pi).name='Бот, '+BOT_LV[bots[pi]].name; }
   log(`Боты: ${Object.keys(bots).map(pi=>P(+pi).f+' — '+BOT_LV[bots[pi]].name).join(', ')}.`);
   if(team){ const T={}; team.forEach((t,i)=>{ if(t) (T[t]=T[t]||[]).push(P(i).f); }); for(const t of Object.keys(T)) log(`${teamName(+t)}: ${T[t].join(', ')}.`); }

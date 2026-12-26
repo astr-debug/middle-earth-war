@@ -61,6 +61,18 @@ def game_tests(pg, errs):
            newGame(pick); const lv=['easy','normal','hard']; const bots={}; pick.forEach((_,i)=>bots[i]=lv[(i+g)%3]); botSetup(bots,99,null);
            let n=0; while(G.phase!=='over'&&G.round<=10&&n<60000){ botStep(); n++; } return {round:G.round,n,phase:G.phase}; }""", g)
         check(f'партия ботов #{g + 1} доходит до 10-го раунда', (r['round'] > 10 or r['phase'] == 'over') and len(errs) == e0, (r, errs[e0:e0 + 2]))
+    # режим наблюдателя: играют 6 ботов, человек только смотрит
+    e0 = len(errs)
+    r = ev("""()=>{ MSEL.off=new Set(); BS.watch=true; BS.me={f:'?',t:0,lv:'easy'};
+       BS.bots=[1,2,3,4,5].map(()=>({lv:'easy',f:'?',t:0})); startBot();
+       const allBots=G.players.every((_,i)=>isBot(i));
+       uiPause(); const pausedBy=G.paused&&G.paused.pi; const shown=document.getElementById('pauseov').style.display; uiUnpause();
+       let n=0; while(G.phase!=='over'&&G.round<=3&&n<30000){ botStep(); if(n%200===0) render(); n++; }
+       const res={players:G.players.length,allBots,human:G.solo.human,pausedBy,shown,unpaused:!G.paused,round:G.round,phase:G.phase};
+       BS.watch=false; resetGame(); return res; }""")
+    check('наблюдатель: 6 ботов играют без человека', r['players'] == 6 and r['allBots'] and r['human'] is None
+          and (r['round'] > 3 or r['phase'] == 'over') and len(errs) == e0, (r, errs[e0:e0 + 2]))
+    check('наблюдатель может поставить и снять паузу', r['pausedBy'] == -1 and r['shown'] == 'flex' and r['unpaused'], r)
     # автообновление: сохранение вида
     ev("newGame(['Гондор','Мордор']); save(); render(); s=3; tx=-2000; ty=-1500; clamp(); applyCam(); uiSnap();")
     pg.reload(); pg.wait_for_timeout(1500)

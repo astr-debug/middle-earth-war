@@ -24,11 +24,49 @@ function dlogClear(){ DLOG=[]; try{ localStorage.removeItem(DLOG_KEY); }catch(e)
 let LOGFULL=false;
 
 // ---- пауза: снять её может только тот, кто поставил ----
-function pauseSet(pi){ if(!G||G.phase==='over') return 'Игра закончена'; if(pi==null||!P(pi)) return 'Пауза доступна только игрокам'; if(G.paused) return 'Игра уже на паузе'; G.paused={pi,left:G.tdl?Math.max(0,G.tdl-Date.now()):null}; log(`${P(pi).f}${P(pi).name?' ('+P(pi).name+')':''} поставил игру на паузу.`); return null; }
-function pauseOff(pi){ if(!G||!G.paused) return null; if(pi!==G.paused.pi) return 'Снять паузу может только '+P(G.paused.pi).f; const l=G.paused.left; G.paused=null; if(l!=null&&G.tkey) G.tdl=Date.now()+l; log(`${P(pi).f}: пауза снята.`); return null; }
-function pauseMe(){ return NET.on?myIndex():(G&&G.solo?G.solo.human:(G&&G.paused?G.paused.pi:G&&G.cur)); }
+// --- пауза ---
+// Наблюдатель (игра одних ботов) ставит паузу под особым номером WATCHER.
+const WATCHER=-1;
+function isWatching(){ return !!(G&&G.solo&&G.solo.watch&&!NET.on); }
+// Кто поставил паузу — для текста
+function pauseWho(pi){
+  if(pi===WATCHER) return 'Наблюдатель';
+  const p=P(pi);
+  return p.f+(p.name?' ('+p.name+')':'');
+}
+function pauseSet(pi){
+  if(!G||G.phase==='over') return 'Игра закончена';
+  if(pi==null||(pi!==WATCHER&&!P(pi))) return 'Пауза доступна только игрокам';
+  if(G.paused) return 'Игра уже на паузе';
+  G.paused={pi,left:G.tdl?Math.max(0,G.tdl-Date.now()):null};
+  log(`${pauseWho(pi)} поставил игру на паузу.`);
+  return null;
+}
+function pauseOff(pi){
+  if(!G||!G.paused) return null;
+  if(pi!==G.paused.pi) return 'Снять паузу может только '+pauseWho(G.paused.pi);
+  const l=G.paused.left;
+  G.paused=null;
+  if(l!=null&&G.tkey) G.tdl=Date.now()+l;
+  log(`${pauseWho(pi)}: пауза снята.`);
+  return null;
+}
+function pauseMe(){
+  if(NET.on) return myIndex();
+  if(isWatching()) return WATCHER;
+  if(G&&G.solo) return G.solo.human;
+  return G&&G.paused?G.paused.pi:G&&G.cur;
+}
 function uiPause(){ const r=NET.on?doAct('pause',[]):pauseSet(pauseMe()); if(r) msg=r; psTab=null; render(); renderHud(); }
 function uiUnpause(){ const r=NET.on?doAct('unpause',[]):pauseOff(pauseMe()); if(r) msg=r; render(); renderHud(); }
-function renderPause(){ let o=document.getElementById('pauseov'); if(!G||!G.paused){ if(o) o.style.display='none'; return; } if(!o){ o=document.createElement('div'); o.id='pauseov'; document.body.appendChild(o); } o.style.display='flex'; const p=P(G.paused.pi), mine=pauseMe()===G.paused.pi;
-  o.innerHTML=`<div class="pzb"><div class="pzr"><img src="${crestF(p.f)}" alt=""></div><div class="pzt">Пауза</div><div class="pzs">${esc(p.f)}${p.name?' ('+esc(p.name)+')':''} поставил игру на паузу</div><div class="ob">${mine?btn('Снять паузу','uiUnpause()',false,'main'):'<span class="pwait">Снять паузу может только тот, кто её поставил</span>'}</div></div>`; }
+function renderPause(){
+  let o=document.getElementById('pauseov');
+  if(!G||!G.paused){ if(o) o.style.display='none'; return; }
+  if(!o){ o=document.createElement('div'); o.id='pauseov'; document.body.appendChild(o); }
+  o.style.display='flex';
+  const pi=G.paused.pi, mine=pauseMe()===pi;
+  const crest=pi===WATCHER?'':`<img src="${crestF(P(pi).f)}" alt="">`;
+  const unpause=mine?btn('Снять паузу','uiUnpause()',false,'main'):'<span class="pwait">Снять паузу может только тот, кто её поставил</span>';
+  o.innerHTML=`<div class="pzb"><div class="pzr">${crest}</div><div class="pzt">Пауза</div><div class="pzs">${esc(pauseWho(pi))} поставил игру на паузу</div><div class="ob">${unpause}</div></div>`;
+}
 function setTurnSec(v){ if(!G) return; G.turnSec=+v; G.tkey=null; G.tdl=null; render(); renderHud(); }
