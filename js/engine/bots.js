@@ -189,7 +189,7 @@ function botBusy() {
   const d = decider();
   if (!isBot(d)) return false;
   const b = G.battle;
-  if (b && b.stage === 'reveal' && NET.on) return isBot(b.att);
+  if (b && b.stage === 'reveal' && G.online) return isBot(b.att);
   if (b && b.stage === 'reveal' && (!isBot(b.att) || !isBot(b.def) || !skipBotBattles())) return false; // бой досматривает человек и сам жмёт кнопку
   return true;
 }
@@ -1526,7 +1526,7 @@ function resultOpen() {
 let botT = null;
 function botHook() {
   if (!G || !G.solo || G.paused) return;
-  if (NET.on && !NET.host) return; // в сетевой игре ботами управляет хост
+  if (G.online) return; // в сетевой игре ботами управляет сервер
   if (NET.on && G.phase === 'plan' && G.online && !G.battle) {
     for (const k of Object.keys(G.solo.bots)) {
       const pi = +k;

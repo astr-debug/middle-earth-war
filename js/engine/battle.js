@@ -499,6 +499,8 @@ function calcCore() {
 }
 // подсчёт силы + понятные пояснения, что дало каждое свойство героя
 function battleCalc() {
+  // в сетевой игре силу считает сервер по полной партии (с картами на руке соперника)
+  if (G.battle && G.battle.calc) return G.battle.calc;
   const b = G.battle,
     res = calcCore();
   res.fx = [];

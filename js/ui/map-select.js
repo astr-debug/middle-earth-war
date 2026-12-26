@@ -1,6 +1,5 @@
 // Выбор территорий партии перед игрой
 // ===== карта партии: выбор территорий перед игрой =====
-const homeT = f => T(FACTIONS[f].home);
 const MSEL = {
   on: false,
   ctx: null,
@@ -118,7 +117,7 @@ function mselDone(ok) {
   mselSave();
   if (ok && MSEL.ctx === 'net' && NET.host && NET.lobby) {
     NET.lobby.off = [...MSEL.off];
-    netSend({ t: 'lobby', L: NET.lobby });
+    lobbyOp('off', { off: [...MSEL.off] });
   }
   render();
 }

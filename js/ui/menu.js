@@ -106,7 +106,6 @@ function renderSetup() {
     return;
   }
   const saved = lsGet('ring_room'),
-    role = lsGet('ring_role'),
     X = `<button class="mx" onclick="MENU=null;render()" title="Закрыть">✕</button>`;
   const tuton = (() => {
     try {
@@ -117,9 +116,9 @@ function renderSetup() {
   })();
   let h = '';
   if (MENU === 'net')
-    h = `<h3>Мультиплеер</h3><p>Каждый играет со своего телефона или компьютера. Создайте комнату — игроки в той же сети Wi‑Fi увидят её в списке сами, остальным отправьте ссылку или код.</p>
+    h = `<h3>Мультиплеер</h3><p>Каждый играет со своего телефона или компьютера. Создайте комнату — игроки в той же сети Wi‑Fi увидят её в списке сами, остальным отправьте ссылку или код. Игру ведёт сервер, поэтому никто не может подкрутить партию.</p>
   <button class="main" onclick="hostRoom()">Создать комнату</button>${lanRoomsHtml()}
-  ${saved ? `<button onclick="${role === 'host' ? `hostRoom('${saved}')` : `joinRoom('${saved}')`}">Вернуться в комнату ${saved}</button>` : ''}
+  ${saved ? `<button onclick="joinRoom('${saved}')">Вернуться в комнату ${saved}</button>` : ''}
   <p><input id="jc" placeholder="Код комнаты" style="width:120px;text-transform:uppercase"> <button onclick="const v=document.getElementById('jc').value.trim().toUpperCase();if(v)joinRoom(v)">Войти по коду</button></p>`;
   else if (MENU === 'solo') h = botSetupHtml();
   else if (MENU === 'hot')
@@ -160,7 +159,7 @@ function renderLobby() {
   <p>Ссылка для друзей:</p><input id="lnk" readonly value="${roomLink()}" style="width:100%;box-sizing:border-box;font-size:13px" onclick="this.select()"><button onclick="navigator.clipboard&&navigator.clipboard.writeText('${roomLink()}');this.textContent='Скопировано'">Копировать ссылку</button>
   <h4>Игроки (${L.players.length}/${Math.min(MAX_PLAYERS, Object.keys(FACTIONS).length)})</h4>${L.players.map((p, i) => `<div class="pr">${crest(p.f)}<b>${esc(fName(p.f))}</b><span>${esc(p.name)}</span><span>${p.tok === NET.tok ? 'вы' : p.bot ? (NET.host ? `<button onclick="lobbyDelBot(${i})">убрать</button>` : 'бот') : ''}</span><span>${NET.host ? `<select onchange="lobbyTeam(${i},+this.value)">${[0, 1, 2, 3, 4, 5, 6].map(t => `<option value="${t}"${(p.t || 0) === t ? ' selected' : ''}>${t ? 'Команда ' + t : 'Без команды'}</option>`).join('')}</select>` : p.t ? 'Команда ' + p.t : ''}</span></div>`).join('') || '<p>Пока никого.</p>'}${NET.host && L.players.length > 2 ? '<p><small>Союзы: игроки одной команды видят золото и приказы друг друга до вскрытия и не могут поддерживать чужие команды.</small></p>' : ''}
   <h4>${mine ? 'Изменить' : 'Выбрать'} фракцию</h4><p><input id="nm" placeholder="Ваше имя" value="${esc(mine ? mine.name : j.name || '')}"></p>
-  ${NET.host ? mapRowHtml('net') : L.off && L.off.length ? `<p>Карта партии: <b>${N - L.off.length} из ${N}</b> территорий (выбирает хост)</p>` : ''}
+  ${NET.host ? mapRowHtml('net') : L.off && L.off.length ? `<p>Карта партии: <b>${N - L.off.length} из ${N}</b> территорий (выбирает создатель комнаты)</p>` : ''}
   <select id="fsel"><option value="?" ${mine && mine.f === '?' ? 'selected' : ''}>🎲 Случайная фракция</option>${FABC()
     .filter(f => !taken.has(f) && !(NET.host ? MSEL.off.has(homeT(f)) : (L.off || []).includes(homeT(f))))
     .map(f => `<option ${mine && mine.f === f ? 'selected' : ''}>${esc(f)}</option>`)
@@ -176,51 +175,30 @@ function renderLobby() {
           )}</select> <select id="blv"><option value="easy">Лёгкий</option><option value="normal" selected>Нормальный</option><option value="hard">Сложный</option></select> <button onclick="lobbyAddBot()">Добавить</button></p>`
       : ''
   }
-  ${NET.host ? `<p><button class="main" onclick="hostStart()" ${L.players.length < 2 ? 'disabled' : ''}>Начать игру</button></p><p><small>Вы — хост. Не закрывайте эту страницу во время игры: через вас идёт связь.</small></p>` : '<p>Ждём, пока хост начнёт игру.</p>'}
+  ${NET.host ? `<p><button class="main" onclick="hostStart()" ${L.players.length < 2 ? 'disabled' : ''}>Начать игру</button></p><p><small>Вы создали комнату: вы выбираете карту и ботов и начинаете игру. Игру ведёт сервер — если вы закроете страницу, игра не прервётся.</small></p>` : '<p>Ждём, пока создатель комнаты начнёт игру.</p>'}
   <p><button onclick="openBook()">Книга правил</button> <button onclick="leaveOnline()">Выйти из комнаты</button></p>`;
 }
+// Лобби меняет только сервер: здесь мы лишь отправляем просьбу
 function lobbyAddBot() {
-  const L = NET.lobby;
-  if (!NET.host || !L) return;
+  if (!NET.host) return;
   const f = (document.getElementById('bfs') || {}).value,
     lv = (document.getElementById('blv') || {}).value || 'normal';
-  if (!f || (f !== '?' && L.players.some(p => p.f === f))) return;
-  if (L.players.length >= Math.min(MAX_PLAYERS, Object.keys(FACTIONS).length)) return;
-  L.players.push({ tok: 'bot-' + rid(), name: 'Бот, ' + BOT_LV[lv].name, f, bot: lv });
-  netSend({ t: 'lobby', L });
-  lanAnnounceUpd();
-  render();
+  if (!f) return;
+  const r = lobbyOp('addBot', { f, lv });
+  if (r) msg = r;
 }
 function lobbyDelBot(i) {
-  const L = NET.lobby;
-  if (!NET.host || !L || !L.players[i] || !L.players[i].bot) return;
-  L.players.splice(i, 1);
-  netSend({ t: 'lobby', L });
-  lanAnnounceUpd();
-  render();
+  if (NET.host) lobbyOp('delBot', { i });
 }
 function lobbyTeam(i, t) {
-  const L = NET.lobby;
-  if (!NET.host || !L || !L.players[i]) return;
-  L.players[i].t = t;
-  netSend({ t: 'lobby', L });
-  render();
+  if (NET.host) lobbyOp('team', { i, team: t });
 }
 function lobbyJoin() {
   const name = (document.getElementById('nm').value || 'Игрок').slice(0, 20),
     f = document.getElementById('fsel').value;
   if (!f) return;
-  if (NET.host) {
-    const L = NET.lobby;
-    const ex = L.players.find(p => p.tok === NET.tok);
-    if (ex) {
-      ex.name = name;
-      ex.f = f;
-    } else L.players.push({ tok: NET.tok, name, f });
-    lsSet('ring_join', JSON.stringify({ name, f }));
-    netSend({ t: 'lobby', L });
-    render();
-  } else guestJoin(name, f);
+  const r = guestJoin(name, f);
+  if (r) alert(r);
 }
 function hotRandom() {
   const n = +(document.getElementById('hrn') || {}).value || 2;

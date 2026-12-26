@@ -270,7 +270,7 @@ function l2Send() {
   const _r = render;
   render = function () {
     try {
-      if (G && (!NET.on || NET.host)) {
+      if (G && !NET.on) {
         migrateNames();
         migrateTracks();
       }
@@ -290,7 +290,7 @@ function l2Send() {
     } catch (e) {}
   });
   try {
-    if (G && (!NET.on || NET.host) && migrateNames() | migrateTracks()) render();
+    if (G && !NET.on && migrateNames() | migrateTracks()) render();
   } catch (e) {
     console.error(e);
   }

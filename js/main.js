@@ -65,34 +65,21 @@ function uiRestore() {
 }
 (function boot() {
   const m = location.hash.match(/room=([A-Z0-9]+)/i);
+  wrapUiCommands();
   if (m) {
-    const room = m[1].toUpperCase();
-    if (lsGet('ring_role') === 'host' && lsGet('ring_room') === room) {
-      NET.on = true;
-      NET.room = room;
-      G = load();
-      if (G && G.round === 1 && G.phase === 'build') startPlan();
-      hostRoom(room);
-    } else {
-      NET.on = true;
-      NET.room = room;
-      G = load();
-      joinRoom(room);
-    }
+    // сетевая игра: последнее, что мы видели, покажем сразу, а свежее пришлёт сервер
+    NET.on = true;
+    NET.room = m[1].toUpperCase();
+    G = load();
+    joinRoom(NET.room);
   } else {
     G = load();
   }
   // старые сохранения: первый раунд начинался с покупок — переводим сразу в приказы
-  if (G && G.round === 1 && G.phase === 'build' && (!NET.on || NET.host)) startPlan();
+  if (G && G.round === 1 && G.phase === 'build' && !NET.on) startPlan();
   uiRestore();
   render();
 })();
-// хост пишет ссылку в адресную строку
-const _hostRoom = hostRoom;
-hostRoom = function (r) {
-  _hostRoom(r);
-  if (!location.hash.includes(NET.room)) history.replaceState(null, '', '#room=' + NET.room);
-};
 
 // ---- показываем всё разом: ждём карту, рамки, значки и шрифты ----
 (function waitAssets() {
@@ -173,6 +160,4 @@ hostRoom = function (r) {
   };
   Promise.all(all).then(show);
   setTimeout(show, 4000);
-  // сетевая библиотека — в фоне, после показа
-  setTimeout(() => loadPeer(), 300);
 })();

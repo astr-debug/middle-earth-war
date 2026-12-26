@@ -1,0 +1,60 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>Поддельный игровой сервер для тестов</title>
+<script type="module">
+// Тот же код комнаты, что на Cloudflare (relay/src), только соединения — через BroadcastChannel
+import { makeEngine } from '../../relay/src/engine.gen.js';
+import { RoomLogic } from '../../relay/src/room-logic.js';
+
+const ch = new BroadcastChannel('fake-ws');
+const rooms = {};
+const conns = {}; // cid -> {room, tok}
+
+function room(name) {
+  if (!rooms[name]) {
+    const r = { name, due: null };
+    r.logic = new RoomLogic(makeEngine(), (tok, m) => sendTok(r, tok, m));
+    rooms[name] = r;
+  }
+  return rooms[name];
+}
+function sendTok(r, tok, m) {
+  for (const [cid, c] of Object.entries(conns))
+    if (c.room === r.name && c.tok === tok) ch.postMessage({ k: 'msg', cid, data: JSON.stringify(m) });
+}
+function settle(r) {
+  r.due = r.logic.tick(Date.now());
+  if (r.logic.dirty) r.logic.broadcast();
+}
+ch.onmessage = e => {
+  const m = e.data;
+  if (m.k === 'open') {
+    const r = room(m.room);
+    conns[m.cid] = { room: m.room, tok: m.tok };
+    if (!r.logic.connect(m.tok)) ch.postMessage({ k: 'close', cid: m.cid });
+    settle(r);
+  } else if (m.k === 'msg') {
+    const c = conns[m.cid];
+    if (!c) return;
+    const r = room(c.room);
+    let d;
+    try { d = JSON.parse(m.data); } catch (x) { return; }
+    if (d.t === 'ping') return ch.postMessage({ k: 'msg', cid: m.cid, data: '{"t":"pong"}' });
+    const reply = r.logic.onMessage(c.tok, d, Date.now());
+    if (reply) ch.postMessage({ k: 'msg', cid: m.cid, data: JSON.stringify(reply) });
+    settle(r);
+  } else if (m.k === 'close') {
+    const c = conns[m.cid];
+    if (!c) return;
+    delete conns[m.cid];
+    const still = Object.values(conns).some(o => o.room === c.room && o.tok === c.tok);
+    if (!still) room(c.room).logic.disconnect(c.tok);
+    settle(room(c.room));
+  }
+};
+setInterval(() => {
+  for (const r of Object.values(rooms)) if (r.due != null && Date.now() >= r.due) settle(r);
+}, 50);
+window.ROOMS = rooms;
+window.READY = true;
+</script>

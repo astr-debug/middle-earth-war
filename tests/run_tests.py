@@ -13,6 +13,7 @@ def serve():
         def log_message(self, *a): pass
     h = functools.partial(Quiet, directory=ROOT)
     s = socketserver.ThreadingTCPServer(('127.0.0.1', 0), h); s.daemon_threads = True
+    s.handle_error = lambda *a: None  # браузер закрыл соединение раньше времени — это не ошибка теста
     threading.Thread(target=s.serve_forever, daemon=True).start()
     return s, f'http://127.0.0.1:{s.server_address[1]}/'
 
@@ -32,7 +33,7 @@ def open_page(br, url, errs):
 def game_tests(pg, errs):
     ev = pg.evaluate
     check('страница игры загружается без ошибок', not errs, errs[:2])
-    check('основная версия играет в своих комнатах', ev("PEER_PREFIX==='me-war-ring-'&&!window.TEST_BUILD"))
+    check('основная версия играет в своих комнатах', ev("ROOM_SCOPE==='main'&&!window.TEST_BUILD"))
     check('17 фракций', ev("Object.keys(FACTIONS).length") == 17)
     check('у каждой фракции 7 героев', ev("Object.values(HEROES).every(h=>h.length===7)"))
     check('у каждого героя есть картинка карты', ev("Object.entries(HEROES).every(([f,h])=>h.every(x=>CARDIMG[f+'|'+x[0]]))"))
@@ -93,6 +94,131 @@ def editor_tests(br, base):
     check('редактор рисует карту героя', 'Эльрос' in html)
     pg.close()
 
+# «Человек» в сетевом тесте: ставит приказ атаки у границы, нападает, отвечает на вопросы боя.
+# Всё — обычными функциями интерфейса, которые в сетевой игре уходят командами на сервер.
+DRIVE_JS = """() => {
+  if (!G || G.phase === 'over' || NET.you == null || !P(NET.you).alive) return;
+  const me = NET.you, b = G.battle, d = decider();
+  const enemy = n => G.owner[n] >= 0 && G.owner[n] !== me && !allied(me, G.owner[n]);
+  if (G.phase === 'plan' && !b && G.ready && !G.ready[me]) {
+    const t = G.units.findIndex((u, t) => G.owner[t] === me && u.length && [...ADJ[t]].some(enemy));
+    const any = G.units.findIndex((u, t) => G.owner[t] === me && u.length);
+    if (t >= 0 || any >= 0) doAct('order', [t >= 0 ? t : any, 'A1']);
+    doAct('plandone');
+    return;
+  }
+  if (G.phase === 'attack' && !b && G.cur === me && G.sel) {
+    if (G.sel.stage === 'from') {
+      const t = G.orders.findIndex((o, t) => o && o.p === me && atkOrd(t, me));
+      if (t >= 0) attackPickFrom(t);
+    } else if (G.sel.stage === 'to') {
+      const adj = [...ADJ[G.sel.from]];
+      const tg = adj.find(enemy) ?? adj.find(n => G.owner[n] !== me && G.owner[n] < 0);
+      if (tg != null) attackPickTo(tg); else attackCancelOrder();
+    } else if (G.sel.stage === 'units') attackGo();
+    return;
+  }
+  if (!b || d !== me) return;
+  if (b.stage === 'kill') killAnswer([...Array(b.ask.n).keys()]);
+  else if (b.stage === 'retreat') retreatAnswer(b.ask.opts[0]);
+  else if (b.stage === 'post') postAnswer(null);
+  else if (b.stage === 'choice') answer(null);
+  else if (b.stage === 'reveal' && b.att === me) battleResolve();
+}"""
+
+SRV_STATE = """(()=>{const R=ROOMS['main:E2ETEST'].logic, G=R.G, E=R.E, b=G.battle;
+  return {round:G.round, phase:G.phase, battles:!!G.lastBattle, cur:G.cur, decider:E.decider(), sel:G.sel,
+    stage:b&&b.stage, ask:b&&b.ask&&b.ask.kind, online:[...R.online].length, tkey:G.tkey, turnSec:G.turnSec,
+    paused:G.paused, log:G.log.slice(-3)}})()"""
+
+# Что игрок видит лишнего прямо сейчас (должно быть пусто) и что видел скрытым (для уверенности, что проверка работала)
+LEAK_JS = """() => {
+  const out = { leak: [], hidOrders: 0, hidCards: 0 };
+  if (!G || NET.you == null) return out;
+  const me = NET.you, b = G.battle;
+  if (G.phase === 'plan')
+    G.orders.forEach(o => { if (!o || o.p === me || allied(o.p, me)) return; if (o.hid) out.hidOrders++; else out.leak.push('приказ'); });
+  if (b && ['cardA', 'cardD', 'repick'].includes(b.stage))
+    for (const s of ['a', 'd']) { const c = b.card[s], own = s === 'a' ? b.att : b.def;
+      if (c && own !== me) { if (c.hid) out.hidCards++; else out.leak.push('карта в бою'); } }
+  if (G.nextEv && !handHas(me, 'seesNextEvent')) out.leak.push('следующее событие');
+  G.players.forEach((p, i) => { if (i !== me && p.hand.some(x => x >= 0)) out.leak.push('чужая рука'); });
+  return out;
+}"""
+
+def online_tests(br, base):
+    """Сетевая игра: два человека и бот через поддельный сервер с настоящим кодом комнаты (relay/src)."""
+    ctx = br.new_context(viewport={'width': 1300, 'height': 760})
+    ctx.add_init_script(path=os.path.join(ROOT, 'tests/online/fake-ws.js'))
+    ctx.route('**/*', lambda r: r.abort() if not r.request.url.startswith('http://127.0.0.1') or 'version.json' in r.request.url else r.continue_())
+    errs = {'A': [], 'B': [], 'S': []}
+    srv = ctx.new_page(); srv.on('pageerror', lambda e: errs['S'].append(str(e)[:300]))
+    srv.on('console', lambda m: m.type == 'error' and errs['S'].append(m.text[:300]))
+    srv.goto(base + 'tests/online/fake-server.html'); srv.wait_for_function('window.READY')
+    def player(name, tok, hash_=''):
+        pg = ctx.new_page()
+        pg.on('pageerror', lambda e: errs[name].append(str(e)[:300]))
+        pg.add_init_script(f"localStorage.setItem('ring_tok','{tok}');localStorage.removeItem('ring_join');")
+        pg.goto(base + 'igra.html' + hash_); pg.wait_for_timeout(700)
+        return pg
+    A = player('A', 'tokAndreyAAAA1')
+    A.evaluate("hostRoom('E2ETEST')"); A.wait_for_timeout(300)
+    A.evaluate("guestJoin('Андрей','Хоббиты')")
+    B = player('B', 'tokLenaBBBBBB2', '#room=E2ETEST'); B.wait_for_timeout(300)
+    B.evaluate("guestJoin('Лена','Хоббиты')"); B.wait_for_timeout(300)
+    busy = B.evaluate("msg")
+    B.evaluate("guestJoin('Лена','Чернолесье')")
+    A.evaluate("lobbyOp('addBot',{f:'Изенгард',lv:'hard'})"); A.wait_for_timeout(300)
+    lob = B.evaluate("[NET.lobby.players.length, NET.host, NET.lobby.players.filter(p=>p.tok===NET.tok).length]")
+    check('сеть: лобби у второго игрока — 3 участника, он не создатель', lob == [3, False, 1], lob)
+    check('сеть: занятую фракцию выбрать нельзя', 'занята' in (busy or ''), busy)
+    B.evaluate("hostStart=hostStart; netRequest({t:'start'})"); B.wait_for_timeout(300)
+    check('сеть: начать игру может только создатель', B.evaluate("!G") and 'создатель' in (B.evaluate("msg") or ''))
+    A.evaluate("hostStart()"); A.wait_for_timeout(800)
+    va = A.evaluate("[NET.you, G.players[NET.you].hand.every(i=>i>=0), G.players[1-NET.you].hand.every(i=>i===-1), G.players[1-NET.you].tok]")
+    check('сеть: свои карты видны, чужие скрыты, чужой ключ скрыт', va[1] and va[2] and va[3].startswith('player-'), va)
+    v0 = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.v")
+    B.evaluate("netSend({t:'state', G:Object.assign({}, G, {round: 99})})"); B.wait_for_timeout(300)
+    rnd = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.round")
+    check('сеть: присланное игроком состояние партии сервер не принимает', rnd != 99, rnd)
+    # чужой ход: игрок, который сейчас не решает, не может закончить фазу Палантира
+    B.evaluate("msg=''; netCommand('palantirDone',[])"); B.wait_for_timeout(300)
+    check('сеть: ход вне очереди отклонён', 'не ваш ход' in (B.evaluate("msg") or ''), B.evaluate("msg"))
+    # дальше игра идёт сама: время на ход 1 секунда, боты ходят, страницы всё показывают
+    A.evaluate("runUiCommand('setTurnSec',[1])")
+    srv.evaluate("ROOMS['main:E2ETEST'].logic.offlineSkipMs = 3000; ROOMS['main:E2ETEST'].logic.botPace = 0.15")
+    t_end = time.time() + 120
+    seen = {'leak': set(), 'hidOrders': 0, 'hidCards': 0}
+    while time.time() < t_end:
+        for pg in (A, B):
+            pg.evaluate(DRIVE_JS)
+            r = pg.evaluate(LEAK_JS)
+            seen['leak'] |= set(r['leak']); seen['hidOrders'] += r['hidOrders']; seen['hidCards'] += r['hidCards']
+        A.wait_for_timeout(300)
+        if srv.evaluate("(G => G.phase==='over' || (G.round >= 3 && !!G.lastBattle))(ROOMS['main:E2ETEST'].logic.G)"): break
+    g = srv.evaluate(SRV_STATE)
+    check('сеть: партия идёт (раунд 3+ или конец), были бои', (g['round'] >= 3 or g['phase'] == 'over') and g['battles'], g)
+    check('сеть: секреты не утекают ни в один момент партии', not seen['leak'] and seen['hidOrders'] > 0, seen)
+    check('сеть: у игроков нет ошибок на экране', not errs['A'] and not errs['B'], (errs['A'] + errs['B'])[:3])
+    check('сеть: на сервере нет ошибок', not errs['S'], errs['S'][:3])
+    # пауза: партия замирает, и у обоих игроков одна и та же версия партии, что и на сервере
+    A.evaluate("doAct('pause')"); A.wait_for_timeout(700)
+    vs = [A.evaluate("G.v"), B.evaluate("G.v"), srv.evaluate("ROOMS['main:E2ETEST'].logic.G.v")]
+    paused = B.evaluate("!!G.paused")
+    B.evaluate("msg=''; doAct('unpause')"); A.wait_for_timeout(300)
+    only_owner = 'Снять паузу может только' in (B.evaluate("msg") or '')
+    A.evaluate("doAct('unpause')"); A.wait_for_timeout(300)
+    check('сеть: оба игрока видят одну и ту же партию', vs[0] == vs[1] == vs[2] and vs[0] > v0, vs)
+    check('сеть: пауза видна всем, снять её может только поставивший', paused and only_owner and not A.evaluate("!!G.paused"))
+    # второй игрок пропал: через 3 секунды (в тесте) его ход пропускается, партия не стоит
+    B.close(run_before_unload=True); A.wait_for_timeout(5000)
+    v1 = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.v"); A.wait_for_timeout(6000)
+    v2 = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.v")
+    check('сеть: без пропавшего игрока партия продолжается', v2 > v1, (v1, v2, srv.evaluate(SRV_STATE)))
+    B = player('B', 'tokLenaBBBBBB2', '#room=E2ETEST'); B.wait_for_timeout(800)
+    check('сеть: вернувшийся игрок снова на своём месте', B.evaluate("NET.you") == 1 - va[0] and B.evaluate("G.players[NET.you].hand.every(i=>i>=0)"))
+    ctx.close()
+
 def book_tests(br, base):
     errs = []; pg = open_page(br, base + 'rules/index.html', errs)
     n = pg.evaluate("document.querySelectorAll('.pw iframe').length")
@@ -105,8 +231,9 @@ def main():
         print('Игра'); pg = open_page(br, base + 'igra.html', errs); game_tests(pg, errs); pg.close()
         print('Тестовая копия'); e2 = []; pg = open_page(br, base + 'test/index.html', e2)
         check('тестовая копия открывается', not e2 and pg.evaluate("typeof newGame==='function'"), e2[:2])
-        check('тестовая копия: пароль и отдельные комнаты', pg.evaluate("!!document.getElementById('devgate')&&PEER_PREFIX==='me-war-test-'")); pg.close()
+        check('тестовая копия: пароль и отдельные комнаты', pg.evaluate("!!document.getElementById('devgate')&&ROOM_SCOPE==='test'")); pg.close()
         print('Редактор'); editor_tests(br, base)
+        print('Сетевая игра'); online_tests(br, base)
         print('Книга правил'); book_tests(br, base)
         br.close()
     srv.shutdown(); bad = [r for r in results if not r[1]]

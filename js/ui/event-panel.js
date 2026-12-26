@@ -73,7 +73,7 @@ function evPanelHtml() {
     T.map(t => btn(esc(D.names[t]), `evPick(${t});render()`)).join('') +
     `</div>`;
   if (q.kind === 'add' || q.kind === 'bplus' || q.kind === 'upg')
-    ET = { label: 'Пропустить', js: 'G.evq.shift();evNext();render()' };
+    ET = { label: 'Пропустить', js: 'evSkip();render()' };
   return h;
 }
 let EVAR = null;

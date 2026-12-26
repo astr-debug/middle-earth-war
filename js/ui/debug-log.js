@@ -105,7 +105,6 @@ const DL_FN = [
   'pauseOff',
   'hostStart',
   'claimPlayer',
-  'hostLost',
   'joinRoom',
   'hostRoom',
   'loadFile',
@@ -184,7 +183,7 @@ addEventListener('error', e =>
 addEventListener('unhandledrejection', e => dl('✖ промис: ' + ((e.reason && e.reason.message) || e.reason)));
 function dlogText() {
   return (
-    `Битва за Средиземье — подробный журнал\n${new Date().toLocaleString('ru-RU')}\nРежим: ${G ? (G.online ? (NET.host ? 'сеть, хост' : 'сеть, гость') : G.solo ? 'с ботами' : 'одно устройство') : 'меню'}\n\n` +
+    `Битва за Средиземье — подробный журнал\n${new Date().toLocaleString('ru-RU')}\nРежим: ${G ? (G.online ? (NET.host ? 'сеть, создатель комнаты' : 'сеть') : G.solo ? 'с ботами' : 'одно устройство') : 'меню'}\n\n` +
     DLOG.join('\n')
   );
 }
@@ -209,35 +208,9 @@ function dlogClear() {
 }
 let LOGFULL = false;
 
-// ---- пауза: снять её может только тот, кто поставил ----
-// --- пауза ---
-// Наблюдатель (игра одних ботов) ставит паузу под особым номером WATCHER.
-const WATCHER = -1;
+// ---- пауза (правила — в js/engine/session.js) ----
 function isWatching() {
   return !!(G && G.solo && G.solo.watch && !NET.on);
-}
-// Кто поставил паузу — для текста
-function pauseWho(pi) {
-  if (pi === WATCHER) return 'Наблюдатель';
-  const p = P(pi);
-  return p.f + (p.name ? ' (' + p.name + ')' : '');
-}
-function pauseSet(pi) {
-  if (!G || G.phase === 'over') return 'Игра закончена';
-  if (pi == null || (pi !== WATCHER && !P(pi))) return 'Пауза доступна только игрокам';
-  if (G.paused) return 'Игра уже на паузе';
-  G.paused = { pi, left: G.tdl ? Math.max(0, G.tdl - Date.now()) : null };
-  log(`${pauseWho(pi)} поставил игру на паузу.`);
-  return null;
-}
-function pauseOff(pi) {
-  if (!G || !G.paused) return null;
-  if (pi !== G.paused.pi) return 'Снять паузу может только ' + pauseWho(G.paused.pi);
-  const l = G.paused.left;
-  G.paused = null;
-  if (l != null && G.tkey) G.tdl = Date.now() + l;
-  log(`${pauseWho(pi)}: пауза снята.`);
-  return null;
 }
 function pauseMe() {
   if (NET.on) return myIndex();
@@ -280,9 +253,8 @@ function renderPause() {
 }
 function setTurnSec(v) {
   if (!G) return;
-  G.turnSec = +v;
-  G.tkey = null;
-  G.tdl = null;
+  const r = runUiCommand('setTurnSec', [v]);
+  if (r) msg = r;
   render();
   renderHud();
 }

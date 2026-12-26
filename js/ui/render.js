@@ -291,16 +291,24 @@ function mapPick() {
   }
   return { kind, opts, pi };
 }
+// Сторона, которую игрок решил поддержать в текущем бою (только в интерфейсе)
+let SUPSIDE = { key: null, map: {} };
+function supSideMap() {
+  const b = G.battle,
+    key = [G.round, b.att, b.from, b.to].join('|');
+  if (SUPSIDE.key !== key) SUPSIDE = { key, map: {} };
+  return SUPSIDE.map;
+}
 function supSideOf(pi) {
   const b = G.battle;
   if (pi === b.att) return 'a';
   if (pi === b.def) return 'd';
-  return b.supSide && pi in b.supSide ? b.supSide[pi] : undefined;
+  const m = supSideMap();
+  return pi in m ? m[pi] : undefined;
 }
 function setSupSide(pi, v) {
-  const b = G.battle;
-  b.supSide = b.supSide || {};
-  b.supSide[pi] = v;
+  // выбранная сторона — пока только в интерфейсе; в партию уходит по «Готово»
+  supSideMap()[pi] = v;
   if (v == null) {
     MPK.sel = [];
     supportDone();
@@ -312,28 +320,14 @@ function setSupSide(pi, v) {
   pickFocus();
 }
 function supportDone() {
-  const b = G.battle,
-    mp = mapPick();
+  const mp = mapPick();
   if (!mp || mp.kind !== 'support') return;
   const side = supSideOf(mp.pi) || null;
-  b.supPre = b.supPre || {};
-  for (const t of mp.opts) b.supPre[t] = side && MPK.sel.includes(t) ? side : null;
-  applySupPre();
+  const picks = {};
+  for (const t of mp.opts) picks[t] = side && MPK.sel.includes(t) ? side : null;
+  const r = runUiCommand('supportPreset', [picks]);
+  if (r) msg = r;
   render();
-}
-function applySupPre() {
-  const b = G && G.battle;
-  let g = 0;
-  while (
-    b &&
-    G.battle === b &&
-    b.stage === 'support' &&
-    b.supQ.length &&
-    b.supPre &&
-    b.supQ[0] in b.supPre &&
-    g++ < 20
-  )
-    supportChoose(b.supPre[b.supQ[0]]);
 }
 function mapPickHtml(mp) {
   const b = G.battle,
@@ -653,14 +647,6 @@ const crest = (pi, cls) =>
     ? `<span class="crest ${cls || ''}" style="display:inline-block;text-align:center">🎲</span>`
     : `<img class="crest ${cls || ''}" src="${crestF(typeof pi === 'string' ? pi : P(pi).f)}" alt="">`;
 const fName = f => (f === '?' ? 'Случайная фракция' : f);
-// случайные фракции: заменить «?» на свободные фракции
-function resolveRandom(fs, off) {
-  const taken = new Set(fs.filter(f => f !== '?'));
-  const free = Object.keys(FACTIONS)
-    .filter(f => !taken.has(f) && !(off || []).includes(homeT(f)))
-    .sort(() => Math.random() - 0.5);
-  return fs.map(f => (f === '?' ? free.shift() : f));
-}
 function img(attrs) {
   const e = el('image', attrs);
   e.setAttributeNS('http://www.w3.org/1999/xlink', 'href', attrs.href);
@@ -741,25 +727,11 @@ function render() {
   applyOff();
   document.body.classList.toggle('msel', !G && MSEL.on);
   renderTracks();
-  if (G && NET.on && G.gate && G.gate.pi === myIndex()) {
-    G.gate = null;
-    focus = null;
-  }
   if (G && G.solo && G.gate) {
     G.gate = null;
   }
-  if (G) {
-    save();
-    if (NET.on) {
-      const s0 = JSON.stringify(G);
-      if (s0 !== NET.last) {
-        G.v = (G.v || 0) + 1;
-        save();
-        netPushState();
-      }
-    }
-  }
-  if (G && G.battle && G.battle.supPre) applySupPre();
+  // партию на этом устройстве сохраняем только в своей игре: сетевую хранит сервер
+  if (G && !NET.on) save();
   if (G && G.battle && G.battle.supOffer) supOfferAsk();
   const MPC = G ? mapPick() : null;
   const MS = !G && MSEL.on ? mselState() : null;
@@ -1236,7 +1208,7 @@ function renderPanel() {
         G.units[sl.from]
           .map((u, i) =>
             i < movable(sl.from)
-              ? `<label class="ck"><input type="checkbox" ${sl.take[i] ? 'checked' : ''} onchange="G.sel.take[${i}]=this.checked">${UNIT[u].name}</label>`
+              ? `<label class="ck"><input type="checkbox" ${sl.take[i] ? 'checked' : ''} onchange="attackSetTake(${i},this.checked)">${UNIT[u].name}</label>`
               : `<label class="ck" style="opacity:.5"><input type="checkbox" disabled>${UNIT[u].name} — уже ходил в этом раунде</label>`
           )
           .join('') +
@@ -1245,7 +1217,7 @@ function renderPanel() {
           : '') +
         `<div class="ob">` +
         btn('В поход', "msg=attackGo()||'';render()", false, 'main') +
-        btn('Другая цель', "G.sel.stage='to';render()") +
+        btn('Другая цель', 'attackBack();render()') +
         `</div>`;
     }
   }
@@ -1335,10 +1307,6 @@ function lowFx(on) {
 try {
   if (localStorage.getItem('ring_lowfx2') === '1') document.body.classList.add('lowfx');
 } catch (e) {}
-function byStr(f, L) {
-  const H = HEROES[f];
-  return [...L].sort((a, b) => H[b][1] - H[a][1] || a - b);
-}
 // выбор отрядов фигурками (Карш, Гульматар, Гольфимбул, Алатар, Салеме, потери после боя) с пересчётом силы
 let UP = null;
 function upCfg(kind) {
@@ -1796,12 +1764,13 @@ function askAns(y) {
   if (y && q) q.fn();
   else if (!y && q && q.no) q.no();
 }
-function supOfferAns(y) {
-  const b = G && G.battle,
-    o = b && b.supOffer;
-  if (!o) return;
-  b.supOffer = null;
-  supportChoose(y ? o.side : null);
+function uiUseRing() {
+  const r = runUiCommand('useRing', []);
+  if (r) msg = r;
+  render();
+}
+function uiSupOffer(yes) {
+  runUiCommand('supOfferAnswer', [yes]);
   render();
 }
 function supOfferAsk() {
@@ -1813,8 +1782,8 @@ function supOfferAsk() {
   const pw = strength(G.units[o.t], vsW) + (od ? ORD[od.k].b : 0);
   askQ = {
     text: `${P(o.from).f} (бот) предлагает поддержку в бою за «${D.names[b.to]}» из «${D.names[o.t]}»: +${pw} к вашей силе. Принять?`,
-    fn: () => supOfferAns(true),
-    no: () => supOfferAns(false),
+    fn: () => uiSupOffer(true),
+    no: () => uiSupOffer(false),
     yes: 'Принять',
     noL: 'Отказаться',
     keep: true
@@ -2166,8 +2135,8 @@ function battlePanel(ro, noHead) {
     return (
       head +
       `<p>${esc(P(o.from).f)} (бот) предлагает вам поддержку из «${esc(D.names[o.t])}».</p><div class="ob">` +
-      btn('Принять', 'supOfferAns(true)', false, 'main') +
-      btn('Отказаться', 'supOfferAns(false)') +
+      btn('Принять', 'uiSupOffer(true)', false, 'main') +
+      btn('Отказаться', 'uiSupOffer(false)') +
       `</div>`
     );
   }
@@ -2406,7 +2375,7 @@ function battlePanel(ro, noHead) {
       head +
       revealV2(r) +
       (canRing
-        ? `<div class="ringbtn"><button onclick="G.battle.ring='${rt === b.att ? 'a' : 'd'}';render()"><img src="ui/t_ring.png" alt="">Использовать Кольцо <small>+1, ${esc(P(rt).f)}</small></button></div>`
+        ? `<div class="ringbtn"><button onclick="uiUseRing()"><img src="ui/t_ring.png" alt="">Использовать Кольцо <small>+1, ${esc(P(rt).f)}</small></button></div>`
         : '') +
       `${r.fx.length ? `<div class="fxl"><b>Сработали свойства:</b>${r.fx.map(x => `<div>✦ ${esc(x)}</div>`).join('')}</div>` : ''}${b.notes.length ? `<p class="bnotes">${b.notes.map(esc).join(' ')}</p>` : ''}
     <div class="ob">${NET.on && me !== b.att ? '<small>Бой завершает атакующий</small>' : G.solo && isBot(b.att) && isBot(b.def) ? btn('Дальше', 'battleResolve();render()', false, 'main') : btn('Завершить бой', 'battleResolve();render()', false, 'main')}</div>`
@@ -2414,7 +2383,7 @@ function battlePanel(ro, noHead) {
   return (
     head +
     (canRing
-      ? `<div class="ringbtn"><button onclick="G.battle.ring='${rt === b.att ? 'a' : 'd'}';render()"><img src="ui/t_ring.png" alt="">Использовать Кольцо <small>+1, ${esc(P(rt).f)}</small></button></div>`
+      ? `<div class="ringbtn"><button onclick="uiUseRing()"><img src="ui/t_ring.png" alt="">Использовать Кольцо <small>+1, ${esc(P(rt).f)}</small></button></div>`
       : '') +
     `<table class="bt"><tr><th></th><th style="color:${fc(b.att)}">${esc(fA)}</th><th style="color:${fc(b.def)}">${esc(fD)}</th></tr>
   ${row('Войска', r.a.units, r.d.units)}${row('Приказ', r.a.order, r.d.order)}${row(G.units[b.to].length ? 'Замок / крепость' : 'Пустая территория', '', r.d.walls)}${row('Поддержка', r.a.support, r.d.support)}${row('Герой', r.a.card, r.d.card)}${r.a.extra || r.d.extra ? row('Свойства героев', r.a.extra, r.d.extra) : ''}${row('Кольцо', r.a.ring, r.d.ring)}
