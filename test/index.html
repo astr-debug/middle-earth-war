@@ -855,7 +855,7 @@ body.nogame #panel summary{color:#d9b800}
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),v=localStorage.getItem(k);if(v&&v.indexOf('Нуминор')>=0)localStorage.setItem(k,v.split('Нуминор').join('Нуменор'));}}catch(e){}</script>
 <script>// ===== Автообновление: сравниваем версию страницы с version.json на сайте =====
-const BUILD='20261226224245';
+const BUILD='20261226225812';
 (function(){
   let shown=false;
   function inGame(){ try{ return typeof G!=='undefined'&&G&&G.phase&&G.phase!=='over'&&!(document.getElementById('menu')&&getComputedStyle(document.getElementById('menu')).display!=='none'); }catch(e){ return false; } }
@@ -1736,8 +1736,9 @@ function endBattle(){ const att=G.battle.att; G.battle=null; G.cur=att; checkEli
 const BOT_LV={
   easy:  {name:'лёгкий',     ag:0.8, maxA:1, maxD:1, noise:2.4, best:0.4,  thr:0.7,  ring:0.35, sup:0.4, hold:0.15, learn:0,   opp:0},
   normal:{name:'нормальный', ag:1.0, maxA:2, maxD:2, noise:0.5, best:0.85, thr:0.3, ring:0.9,  sup:0.5, hold:0.35, learn:0.5, opp:0.25},
-  hard:  {name:'сложный',    ag:1.1, maxA:3, maxD:2, noise:0.2, best:1,    thr:0.25, ring:1,    sup:0.6, hold:0.45, learn:1,   opp:0.5},
+  hard:  {name:'сложный',    ag:1.1, maxA:3, maxD:2, noise:0.2, best:1,    thr:0.25, ring:1,    sup:0.6, hold:0.45, learn:1,   opp:0.5, v2:true},
 };
+BOT_LV.hardOld={...BOT_LV.hard,v2:false,name:'сложный (старый)'};
 const BOTMEM_KEY='ring_bot_mem';
 function botMem(){ try{ return JSON.parse(localStorage.getItem(BOTMEM_KEY))||{}; }catch(e){ return {}; } }
 function botMemSave(m){ try{ localStorage.setItem(BOTMEM_KEY,JSON.stringify(m)); }catch(e){} }
@@ -1821,7 +1822,7 @@ function endBoost(pi){ const en=enemiesOf(pi); let k=1+Math.min(1.2,stall()*0.3)
 function army(pi){ let v=0; for(let t=0;t<N;t++) if(G.owner[t]===pi) v+=strength(G.units[t],false); return v; }
 function enemiesOf(pi){ return G.players.map((_,i)=>i).filter(i=>!allied(pi,i)&&P(i).alive); }
 function aggrEff(pi){ const en=enemiesOf(pi); const ea=Math.max(1,Math.max(0,...en.map(army))); const pres=Math.min(2,Math.max(0.5,army(pi)/ea));
-  return botLv(pi).ag*botStyle().aggr*(0.75+0.35*pres)*(1+Math.min(0.6,G.round*0.015))*endBoost(pi); }
+  return botLv(pi).ag*(botLv(pi).v2?(window._V2AG||1.25):1)*botStyle().aggr*(0.75+0.35*pres)*(1+Math.min(0.6,G.round*0.015))*endBoost(pi); }
 function distMap(pi){ const d=Array(N).fill(99), q=[]; for(let t=0;t<N;t++) if(G.owner[t]>=0&&!allied(pi,G.owner[t])&&P(G.owner[t]).alive){ d[t]=0; q.push(t); }
   for(let k=0;k<q.length;k++){ const t=q[k]; for(const n of ADJ[t]) if(d[n]>d[t]+1){ d[n]=d[t]+1; q.push(n); } } return d; }
 // ---------- замыслы ----------
@@ -1839,7 +1840,7 @@ function botPlan(pi){
       if(o<0&&G.units[n].length) continue;
       const eb=o>=0?1.5:0;
       if(free) sc=(tValue(n,pi)+eb)*0.9*ag-leave*0.7;
-      else { battle=true; const p=estAttack(pi,t,n,G.units[t],false,1); sc=p*(tValue(n,pi)*1.3+eb+0.4*G.units[n].length)*ag-(1-p)*(1.2+0.5*G.units[t].length)-leave; if(n===foc) sc+=0.8*(1+stall()*0.3); }
+      else { battle=true; const p=estAttack(pi,t,n,G.units[t],false,1); sc=p*(tValue(n,pi)*1.3+eb+0.4*G.units[n].length)*ag*foePri(pi,o)-(1-p)*(1.2+0.5*G.units[t].length)-leave; if(n===foc) sc+=0.8*(1+stall()*0.3); }
       cands.push({t,n,sc:sc+botNoise(pi),battle}); } }
   cands.sort((a,b)=>b.sc-a.sc);
   const used=new Set(), tgt=new Set(), picks=[];
@@ -1892,7 +1893,7 @@ function chooseMove(pi,from){
     let take=all.filter(x=>x.u!=='о'||hasWalls(n)); if(!take.length) continue;
     if(free){ take=take.slice(0,CAP); const sc=(tValue(n,pi)+1.5)*1.1*ag+botNoise(pi)*0.5; if(!best||sc>best.sc) best={n,take:take.map(x=>x.i),sc}; continue; }
     const p=estAttack(pi,from,n,take.map(x=>x.u),true,ORD[G.orders[from].k].b);
-    const sc=p*(tValue(n,pi)*1.3+1.5+0.4*G.units[n].length)*ag-(1-p)*(1.2+0.5*take.length)+botNoise(pi)+(n===foc?0.8*(1+stall()*0.3):0);
+    const sc=p*(tValue(n,pi)*1.3+1.5+0.4*G.units[n].length)*ag*foePri(pi,o)-(1-p)*(1.2+0.5*take.length)+botNoise(pi)+(n===foc?0.8*(1+stall()*0.3):0);
     if(!best||sc>best.sc) best={n,take:take.map(x=>x.i),sc,p}; }
   if(!best||best.sc<lv.thr*0.8-relax) return null; return best;
 }
@@ -1907,6 +1908,16 @@ function botAttack(pi){
   const err=attackGo(); if(err){ G.sel={stage:'to',from,k:G.orders[from]?G.orders[from].k:'A0',take:[]}; if(G.orders[from]) attackCancelOrder(); else afterAttackStep(); }
 }
 
+// v2: чужой бой — помогаем тому, кто слабее, против сильного и опасного для нас
+function powerOf(i){ let v=0; for(let t=0;t<N;t++) if(G.owner[t]===i){ v+=1+(CASTLE.has(t)?2:0)+strength(G.units[t],false)*0.5; } return v; }
+function menaceTo(pi,e){ let m=0; for(let t=0;t<N;t++) if(G.owner[t]===pi) for(const n of ADJ[t]) if(G.owner[n]===e) m+=strength(G.units[n],false)*(t===P(pi).home||CASTLE.has(t)?1.5:1); return m; }
+// v2: кого бить в первую очередь — лидера (чаще всего человека) и тех, кого можно добить
+function foePri(pi,o){ if(o<0||!botLv(pi).v2) return 1; const S=G.solo; const key='fp'+G.round; S._fp=S._fp&&S._fp.k===key?S._fp:{k:key,pw:{}};
+  const pw=i=>S._fp.pw[i]??(S._fp.pw[i]=powerOf(i)); const en=enemiesOf(pi); const top=Math.max(...en.map(pw)); let k=1;
+  if(pw(o)>=top-0.01&&en.length>1) k+=0.25; if(terrCount(o)<=3) k+=0.35; if(!isBot(o)&&pw(o)>=top-0.01) k+=0.1; return k; }
+function botNeutralSide(pi){ const b=G.battle; const pa=powerOf(b.att), pd=powerOf(b.def), my=powerOf(pi);
+  const ra=pa+menaceTo(pi,b.att)*0.8, rd=pd+menaceTo(pi,b.def)*0.8; const d=ra-rd;
+  if(Math.abs(d)<my*0.15+1) return null; return d>0?'d':'a'; }
 // ---------- бой: выбор карты ----------
 function oppWeights(side,pi){ // какие карты вероятнее у противника (учёт привычек человека)
   const b=G.battle, o=OTH(side), en=bp(o), p=P(en), lv=botLv(pi);
@@ -2046,10 +2057,10 @@ function botBuild(pi){
       if(nf&&!canRecruitAt(t)&&!G.bld[t].barracks&&bldCount(pi,'barracks')<BLD_LIM.barracks) c.push([t,'barracks',1.2+fk]);
       if(nf&&hasWalls(foc)&&u.length<CAP&&canRecruitAt(t)&&count(pi,'о')<UNIT['о'].lim&&!u.includes('о')) c.push([t,'о',1.0+fk]);
       if(canRecruitAt(t)){
-        if(u.length<CAP) c.push([t,'п',1.1+th*1.5+(front?0.4:0)]);
+        if(u.length<CAP) c.push([t,'п',1.1+th*1.5+(front?0.4:0)-(lv.v2&&count(pi,'п')>=UNIT['п'].lim-2?0.6:0)]);
         const eW=[...ADJ[t]].some(n=>G.owner[n]>=0&&G.owner[n]!==pi&&hasWalls(n));
         if(u.length<CAP&&eW&&(lv.learn||stall()>1)&&count(pi,'о')<(stall()>1?3:2)) c.push([t,'о',1.3*st.aggr+Math.min(1,stall()*0.2)]);
-        if(u.includes('п')) c.push([t,'up_к',1.2+th+(front?0.3:0)]);
+        if(u.includes('п')) c.push([t,'up_к',1.2+th+(front?0.3:0)+(lv.v2&&p.coins>=4?0.4:0)]);
         if(u.includes('к')&&count(pi,'э')<1) c.push([t,'up_э',1.25+th]);
       }
       if(!w&&!G.bld[t].mine&&bldCount(pi,'mine')<BLD_LIM.mine) c.push([t,'mine',(G.round<=8?1.6:0.9)-th*0.8]);
@@ -2068,7 +2079,8 @@ function botAct(){
   const pi=decider(); if(!isBot(pi)) return false; const b=G.battle;
   if(G.phase==='event'&&!b){ evAuto(true); return; }
   if(b){
-    if(b.stage==='support'){ const A=allied(pi,b.att), Dd=allied(pi,b.def); const side=A&&!Dd?'a':Dd&&!A?'d':null;
+    if(b.stage==='support'){ const A=allied(pi,b.att), Dd=allied(pi,b.def); let side=A&&!Dd?'a':Dd&&!A?'d':null;
+      if(!side&&!A&&!Dd&&botLv(pi).v2) side=botNeutralSide(pi);
       if(side&&bp(side)!==pi&&!isBot(bp(side))){ b.supOffer={t:b.supQ[0],side,from:pi}; return; } // бот сам предлагает помощь, человек решает, принять ли
       return supportChoose(side); }
     if(b.stage==='cardA') return pickCard(botPickCard('a',pi));
@@ -2174,8 +2186,8 @@ function evCardBanned(pi,i){ const e=curEv(); if(!e||e.cban==null) return false;
   return P(pi).hand.some(j=>H[j]&&H[j][1]!==e.cban); } // если других карт нет — играть можно
 function evMineGold(pi){ const e=curEv(); return e&&e.mineGold?bldCount(pi,'mine'):0; }
 // колода: 15 карт треков + карты событий; тянутся случайно, но карты треков идут по кругу Палантир → Аркенстон → Кольцо
-function evDeckFresh(){ return shuffled(Array(15).fill('T').concat(EVENTS.map(e=>e.id))); }
-function evDraw(n){ if(!G.evDeck2||!G.evDeck2.length) G.evDeck2=evDeckFresh(); const c=G.evDeck2.pop();
+function evDeckFresh(n){ const k=n?RELICS.filter((r,i)=>relicOk(i,n)).length:15; return shuffled(Array(k||15).fill('T').concat(EVENTS.map(e=>e.id))); } // карт треков столько, сколько подходит под число игроков
+function evDraw(n){ if(!G.evDeck2||!G.evDeck2.length) G.evDeck2=evDeckFresh(n); const c=G.evDeck2.pop();
   if(c==='T'){ const k=EV_TRK_ORDER[(G.trkN||0)%3]; G.trkN=(G.trkN||0)+1; return {t:'r',i:drawRelic(n,k)}; } return {t:'e',id:c}; }
 function evNextTxt(c){ return !c?'':c.t==='r'?RELICS[c.i].txt:EVMAP[c.id].txt; }
 function shuffled(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
@@ -2192,7 +2204,10 @@ function startEvents(){
   // следующую карту тянем заранее — её видит Элронд
   G.nextEv=evDraw(n); evNext(); }
 function relicOk(i,n){ const r=RELICS[i]; return !!r&&Math.max(r.from,r.to)<=n; }
-function drawRelic(n,k){ const ok=RELICS.map((r,i)=>i).filter(i=>relicOk(i,n)&&(!k||RELICS[i].k===k)); return ok[Math.floor(Math.random()*ok.length)]; }
+// карты треков не повторяются, пока не выпадут все карты этого трека (потом трек перемешивается заново)
+function drawRelic(n,k){ G.relUsed=G.relUsed||[]; const all=RELICS.map((r,i)=>i).filter(i=>relicOk(i,n)&&(!k||RELICS[i].k===k));
+  let ok=all.filter(i=>!G.relUsed.includes(i)); if(!ok.length){ G.relUsed=G.relUsed.filter(i=>!all.includes(i)); ok=all; }
+  const i=ok[Math.floor(Math.random()*ok.length)]; if(i!=null) G.relUsed.push(i); return i; }
 function applyRelic(r){ const a=G[r.k], n=aliveN();
   if(r.swap){ [a[0],a[n-1]]=[a[n-1],a[0]]; return; }
   const pi=a[r.from-1]; a.splice(r.from-1,1); a.splice(r.to-1,0,pi); }
