@@ -24,6 +24,8 @@ def open_page(br, url, errs):
     pg = br.new_page(viewport={'width': 1300, 'height': 760})
     pg.on('pageerror', lambda e: errs.append(str(e)[:300]))
     pg.route('**/*', lambda r: r.abort() if not r.request.url.startswith('http://127.0.0.1') else r.continue_())
+    # сборка только что сменила версию: автообновление не должно перезагружать страницу посреди проверок
+    pg.route('**/version.json*', lambda r: r.abort())
     pg.goto(url); pg.wait_for_timeout(900)
     return pg
 
@@ -37,6 +39,9 @@ def game_tests(pg, errs):
     check('родовые земли фракций есть на карте', ev("Object.values(FACTIONS).every(f=>T(f.home)>=0)"))
     check('соседства симметричны', ev("ADJ.every((s,t)=>[...s].every(n=>ADJ[n].has(t)))"))
     check('Нуменор: соседи — Минхириат, Серые Гавани, Умбар', sorted(ev("[...ADJ[T('Нуменор')]].map(t=>D.names[t])")) == sorted(['Минхириат', 'Серые Гавани', 'Умбар']))
+    missing = ev("""(()=>{ const all=new Set(Object.values(HEROES).flat().map(x=>x[0]));
+        const names=Object.keys(HERO_FX).concat(CONFLICTS.flatMap(([k,l])=>[k,...l])); return names.filter(n=>!all.has(n)); })()""")
+    check('реестр свойств: все имена героев есть в колодах', not missing, missing)
     check('на треках все фракции', ev("['arken','palantir','ring'].every(k=>Object.keys(FACTIONS).every(f=>TRACK_START_ALL[k].includes(f)))"))
     # доход: крепость золота не даёт
     r = ev("""(()=>{ newGame(['Гондор','Мордор']); const t=[...ADJ[T('Минас Тирит')]].find(x=>G.owner[x]<0&&!CASTLE.has(x)); G.owner[t]=0; G.units[t]=['п'];

@@ -28,7 +28,7 @@ for f in code_files:
 wr('data/cards.js', re.sub(r"const CARDV=[^;]*;", f"const CARDV='{h(glob.glob('ui/cards/*'))}';", rd('data/cards.js')))
 
 # 2. номер сборки
-for f in ['js/update.js', 'redaktor.html', 'rules/index.html']:
+for f in ['js/update.js', 'js/editor/update.js', 'rules/index.html']:
     wr(f, re.sub(r"const BUILD='[^']*';", f"const BUILD='{build}';", rd(f)))
 json.dump({'v': build}, open('version.json', 'w'))
 
@@ -37,6 +37,9 @@ s = rd('igra.html')
 s = re.sub(r'<script src="((?:js|data)/[^"?]+)(\?v=[0-9a-z]+)?"', lambda m: f'<script src="{m.group(1)}?v={h([m.group(1)])}"', s)
 s = re.sub(r'<link rel="stylesheet" href="(css/[^"?]+)(\?v=[0-9a-z]+)?"', lambda m: f'<link rel="stylesheet" href="{m.group(1)}?v={h([m.group(1)])}"', s)
 wr('igra.html', s)
+e = rd('redaktor.html')
+e = re.sub(r'<script src="((?:js|data)/[^"?]+)(\?v=[0-9a-z]+)?"', lambda m: f'<script src="{m.group(1)}?v={h([m.group(1)])}"', e)
+wr('redaktor.html', e)
 r = rd('rules/index.html')
 r = re.sub(r'src="p/(\d+)\.html(\?v=[0-9a-z]+)?"', lambda m: f'src="p/{m.group(1)}.html?v={h(["rules/p/" + m.group(1) + ".html"])}"', r)
 wr('rules/index.html', r)

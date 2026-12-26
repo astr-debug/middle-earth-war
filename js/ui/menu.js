@@ -1,136 +1,383 @@
 // Выбор монет и трека, стартовое меню, настройка партии, краткие правила
 // ===== монеты (Мухад, Гунбатар, Поландо) — жетонами с пересчётом =====
-let CSEL=null;
-function coinPickHtml(a){ const b=G.battle, s=a.side, o=OTH(s), me=bp(s), nm=cname(s), have=P(me).coins; const key=s+'|'+G.log.length+'|'+b.to; if(!CSEL||CSEL.key!==key) CSEL={key,n:0};
-  const n=Math.min(CSEL.n,have); const what={'Мухад':'знак меча','Гунбатар':'знак щита','Поландо':'−1 к силе войск противника'}[nm]||'';
-  const r0=calcCore(); const old=b.coinsUsed[s]; b.coinsUsed[s]=n; let r1; try{ r1=calcCore(); } finally { b.coinsUsed[s]=old; }
-  const chg=(x,y)=>x===y?`<b>${x}</b>`:`<s>${x}</s> → <b>${y}</b>`;
-  const eff=nm==='Мухад'?`Мечей: ${chg(r0[s].sw,r1[s].sw)}`:nm==='Гунбатар'?`Щитов: ${chg(r0[s].sh,r1[s].sh)}`:`Сила противника: ${chg(r0[o].total,r1[o].total)}`;
-  let h=`<p class="uph">Нажмите на монеты, сколько сбросить (у вас ${have}):</p><div class="cprow">`;
-  for(let i=0;i<have;i++) h+=`<button class="ctok${i<n?' on':''}" onclick="CSEL.n=${i+1===n?i:i+1};render()"><img src="ui/coin.png" alt=""></button>`;
-  h+=`</div><p class="upr">${eff}</p><div class="ob">${btn(n?`Сбросить ${n}`:'Не сбрасывать',`answer(${n});CSEL=null;render()`,false,'main')}</div>`;
-  return h; }
-// ===== выбор трека (Бильбо) — значками =====
-function trackPickHtml(pi,fn,down){ const T3=[['arken','Аркенстон','t_ark',G.arken],['palantir','Палантир','t_pal',G.palantir],['ring','Кольцо','t_ring',G.ring]];
-  return `<div class="trow">`+T3.map(([k,n,ic,list])=>{ const r=list.filter(i=>P(i).alive).indexOf(pi)+1; return `<button class="ttok" onclick="${fn}('${k}');render()"><img src="ui/${ic}.png" alt=""><b>${n}</b><small>${down?(r>=list.filter(i=>P(i).alive).length?'уже последние':'сейчас '+r+'-е место → '+(r+1)+'-е'):(r===1?'вы уже первые':'сейчас '+r+'-е место → 1-е')}</small></button>`; }).join('')+`</div>`; }
-const FABC=()=>Object.keys(FACTIONS).sort((a,b)=>a.localeCompare(b,'ru')); // фракции по алфавиту для списков
-let MENU=null; // открытое окно стартового меню
-function openBook(){ let o=document.getElementById('bookov'); if(!o){ o=document.createElement('div'); o.id='bookov'; o.innerHTML='<iframe src="rules/index.html" title="Книга правил"></iframe>'; document.body.appendChild(o); } o.style.display='block'; }
-function closeBook(){ const o=document.getElementById('bookov'); if(o) o.style.display='none'; }
-function menuShow(on,noBar){ const el=document.getElementById('menu'); if(!el) return; document.body.classList.toggle('menuon',!!on); if(!on){ el.style.display='none'; document.body.classList.remove('menuclosed'); return; }
-  el.style.display=''; const closed=!noBar&&!MENU; document.body.classList.toggle('menuclosed',closed); el.classList.toggle('win',!closed);
-  const B=[['solo','Одиночная игра'],['net','Мультиплеер'],['hot','На одном устройстве'],['tut','Обучение'],['rules','Правила'],['opts','Настройки']];
-  el.innerHTML=`<div class="mlogo"><div class="t">Битва за Средиземье</div><div class="r"><img src="ui/t_ring.png" alt=""><span>настольная стратегия</span><img src="ui/t_ring.png" alt=""></div></div>`+(noBar?'':`<div class="mbar"><div class="mbin">${B.map(([k,n],i)=>`<button class="${i===0?'main ':''}${MENU===k?'mon':''}" onclick="${k==='rules'?'openBook()':`MENU=MENU==='${k}'?null:'${k}';render()`}">${n}</button>`).join('')}</div></div>`); }
-function renderSetup(){
-  lanScan(); if(!LAN.iv) LAN.iv=setInterval(()=>{ if(!NET.on&&!G) lanScan(); },10000);
-  menuShow(true); if(!MENU){ panel.innerHTML=''; return; }
-  const saved=lsGet('ring_room'), role=lsGet('ring_role'), X=`<button class="mx" onclick="MENU=null;render()" title="Закрыть">✕</button>`;
-  const tuton=(()=>{try{return localStorage.getItem('ring_tuton')==='1'}catch(e){return false}})();
-  let h='';
-  if(MENU==='net') h=`<h3>Мультиплеер</h3><p>Каждый играет со своего телефона или компьютера. Создайте комнату — игроки в той же сети Wi‑Fi увидят её в списке сами, остальным отправьте ссылку или код.</p>
-  <button class="main" onclick="hostRoom()">Создать комнату</button>${lanRoomsHtml()}
-  ${saved?`<button onclick="${role==='host'?`hostRoom('${saved}')`:`joinRoom('${saved}')`}">Вернуться в комнату ${saved}</button>`:''}
-  <p><input id="jc" placeholder="Код комнаты" style="width:120px;text-transform:uppercase"> <button onclick="const v=document.getElementById('jc').value.trim().toUpperCase();if(v)joinRoom(v)">Войти по коду</button></p>`;
-  else if(MENU==='solo') h=botSetupHtml();
-  else if(MENU==='hot') h=`<h3>На одном устройстве</h3><p>Выберите от 2 до ${Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)} фракций и передавайте устройство друг другу.</p><div class="fs">`+FABC().filter(f=>!MSEL.off.has(homeT(f))).map(f=>`<label class="ck"><input type="checkbox" value="${esc(f)}">${crest(f)}${esc(f)} <small>— ${esc(FACTIONS[f].home)}</small></label>`).join('')+`</div><p>🎲 Случайные фракции: <select id="hrn">${[2,3,4,5,6,7,8,9,10,11,12,13].filter(n=>n<=Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)).map(n=>`<option>${n}</option>`).join('')}</select> игроков <button onclick="hotRandom()">Выбрать случайно</button></p>${mapRowHtml('hot')}<button class="main" onclick="startFromSetup()">Начать</button><div class="sep"></div><p style="text-align:center"><button onclick="loadFile()">Загрузить партию из файла</button></p>`;
-  else if(MENU==='tut') h=`<h3>Обучение</h3><p>Включите подсказки для новичков: в начале партии игра покажет, что делать в каждой фазе. Удобнее всего учиться в игре с ботом.</p><p><label class="ck"><input type="checkbox" ${tuton?'checked':''} onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){}">Подсказки для новичков</label></p><p><button class="main" onclick="try{localStorage.setItem('ring_tuton','1');localStorage.removeItem('ring_tut')}catch(e){};MENU='solo';render()">Учебная партия с ботом</button></p><p><button onclick="openBook()">Открыть книгу правил</button></p>`;
-  else if(MENU==='rules') h=`<h3>Правила</h3><div style="text-align:left">${RULES}</div>`;
-  else if(MENU==='opts') h=`<h3>Настройки</h3><p><label class="ck"><input type="checkbox" ${document.body.classList.contains('lowfx')?'checked':''} onchange="lowFx(this.checked)">Без эффектов (туман, искры, анимации) — для слабых устройств</label></p><p><label class="ck"><input type="checkbox" ${tuton?'checked':''} onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){}">Подсказки для новичков в начале партии</label></p><p><label class="ck"><input type="checkbox" ${skipBotBattles()?'':'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){}">Показывать бои между ботами</label></p>`;
-  panel.innerHTML=X+h;
+let CSEL = null;
+function coinPickHtml(a) {
+  const b = G.battle,
+    s = a.side,
+    o = OTH(s),
+    me = bp(s),
+    nm = cname(s),
+    have = P(me).coins;
+  const key = s + '|' + G.log.length + '|' + b.to;
+  if (!CSEL || CSEL.key !== key) CSEL = { key, n: 0 };
+  const n = Math.min(CSEL.n, have);
+  const what = { Мухад: 'знак меча', Гунбатар: 'знак щита', Поландо: '−1 к силе войск противника' }[nm] || '';
+  const r0 = calcCore();
+  const old = b.coinsUsed[s];
+  b.coinsUsed[s] = n;
+  let r1;
+  try {
+    r1 = calcCore();
+  } finally {
+    b.coinsUsed[s] = old;
+  }
+  const chg = (x, y) => (x === y ? `<b>${x}</b>` : `<s>${x}</s> → <b>${y}</b>`);
+  const gives = fxOf(nm).coinsGive; // что дают сброшенные монеты (реестр героев)
+  const eff =
+    gives === 'sw'
+      ? `Мечей: ${chg(r0[s].sw, r1[s].sw)}`
+      : gives === 'sh'
+        ? `Щитов: ${chg(r0[s].sh, r1[s].sh)}`
+        : `Сила противника: ${chg(r0[o].total, r1[o].total)}`;
+  let h = `<p class="uph">Нажмите на монеты, сколько сбросить (у вас ${have}):</p><div class="cprow">`;
+  for (let i = 0; i < have; i++)
+    h += `<button class="ctok${i < n ? ' on' : ''}" onclick="CSEL.n=${i + 1 === n ? i : i + 1};render()"><img src="ui/coin.png" alt=""></button>`;
+  h += `</div><p class="upr">${eff}</p><div class="ob">${btn(n ? `Сбросить ${n}` : 'Не сбрасывать', `answer(${n});CSEL=null;render()`, false, 'main')}</div>`;
+  return h;
 }
-function renderLobby(){
-  const L=NET.lobby||{players:[]}; const mine=L.players.find(p=>p.tok===NET.tok); const j=(()=>{ try{ return JSON.parse(lsGet('ring_join')||'{}'); }catch(e){ return {}; } })();
-  const taken=new Set(L.players.filter(p=>p.tok!==NET.tok).map(p=>p.f));
-  panel.innerHTML=`<h3>Комната ${NET.room}</h3><div class="net">${esc(NET.status)}</div>
+// ===== выбор трека (Бильбо) — значками =====
+function trackPickHtml(pi, fn, down) {
+  const T3 = [
+    ['arken', 'Аркенстон', 't_ark', G.arken],
+    ['palantir', 'Палантир', 't_pal', G.palantir],
+    ['ring', 'Кольцо', 't_ring', G.ring]
+  ];
+  return (
+    `<div class="trow">` +
+    T3.map(([k, n, ic, list]) => {
+      const r = list.filter(i => P(i).alive).indexOf(pi) + 1;
+      return `<button class="ttok" onclick="${fn}('${k}');render()"><img src="ui/${ic}.png" alt=""><b>${n}</b><small>${down ? (r >= list.filter(i => P(i).alive).length ? 'уже последние' : 'сейчас ' + r + '-е место → ' + (r + 1) + '-е') : r === 1 ? 'вы уже первые' : 'сейчас ' + r + '-е место → 1-е'}</small></button>`;
+    }).join('') +
+    `</div>`
+  );
+}
+const FABC = () => Object.keys(FACTIONS).sort((a, b) => a.localeCompare(b, 'ru')); // фракции по алфавиту для списков
+let MENU = null; // открытое окно стартового меню
+function openBook() {
+  let o = document.getElementById('bookov');
+  if (!o) {
+    o = document.createElement('div');
+    o.id = 'bookov';
+    o.innerHTML = '<iframe src="rules/index.html" title="Книга правил"></iframe>';
+    document.body.appendChild(o);
+  }
+  o.style.display = 'block';
+}
+function closeBook() {
+  const o = document.getElementById('bookov');
+  if (o) o.style.display = 'none';
+}
+function menuShow(on, noBar) {
+  const el = document.getElementById('menu');
+  if (!el) return;
+  document.body.classList.toggle('menuon', !!on);
+  if (!on) {
+    el.style.display = 'none';
+    document.body.classList.remove('menuclosed');
+    return;
+  }
+  el.style.display = '';
+  const closed = !noBar && !MENU;
+  document.body.classList.toggle('menuclosed', closed);
+  el.classList.toggle('win', !closed);
+  const B = [
+    ['solo', 'Одиночная игра'],
+    ['net', 'Мультиплеер'],
+    ['hot', 'На одном устройстве'],
+    ['tut', 'Обучение'],
+    ['rules', 'Правила'],
+    ['opts', 'Настройки']
+  ];
+  el.innerHTML =
+    `<div class="mlogo"><div class="t">Битва за Средиземье</div><div class="r"><img src="ui/t_ring.png" alt=""><span>настольная стратегия</span><img src="ui/t_ring.png" alt=""></div></div>` +
+    (noBar
+      ? ''
+      : `<div class="mbar"><div class="mbin">${B.map(([k, n], i) => `<button class="${i === 0 ? 'main ' : ''}${MENU === k ? 'mon' : ''}" onclick="${k === 'rules' ? 'openBook()' : `MENU=MENU==='${k}'?null:'${k}';render()`}">${n}</button>`).join('')}</div></div>`);
+}
+function renderSetup() {
+  lanScan();
+  if (!LAN.iv)
+    LAN.iv = setInterval(() => {
+      if (!NET.on && !G) lanScan();
+    }, 10000);
+  menuShow(true);
+  if (!MENU) {
+    panel.innerHTML = '';
+    return;
+  }
+  const saved = lsGet('ring_room'),
+    role = lsGet('ring_role'),
+    X = `<button class="mx" onclick="MENU=null;render()" title="Закрыть">✕</button>`;
+  const tuton = (() => {
+    try {
+      return localStorage.getItem('ring_tuton') === '1';
+    } catch (e) {
+      return false;
+    }
+  })();
+  let h = '';
+  if (MENU === 'net')
+    h = `<h3>Мультиплеер</h3><p>Каждый играет со своего телефона или компьютера. Создайте комнату — игроки в той же сети Wi‑Fi увидят её в списке сами, остальным отправьте ссылку или код.</p>
+  <button class="main" onclick="hostRoom()">Создать комнату</button>${lanRoomsHtml()}
+  ${saved ? `<button onclick="${role === 'host' ? `hostRoom('${saved}')` : `joinRoom('${saved}')`}">Вернуться в комнату ${saved}</button>` : ''}
+  <p><input id="jc" placeholder="Код комнаты" style="width:120px;text-transform:uppercase"> <button onclick="const v=document.getElementById('jc').value.trim().toUpperCase();if(v)joinRoom(v)">Войти по коду</button></p>`;
+  else if (MENU === 'solo') h = botSetupHtml();
+  else if (MENU === 'hot')
+    h =
+      `<h3>На одном устройстве</h3><p>Выберите от 2 до ${Math.min(MAX_PLAYERS, Object.keys(FACTIONS).length)} фракций и передавайте устройство друг другу.</p><div class="fs">` +
+      FABC()
+        .filter(f => !MSEL.off.has(homeT(f)))
+        .map(
+          f =>
+            `<label class="ck"><input type="checkbox" value="${esc(f)}">${crest(f)}${esc(f)} <small>— ${esc(FACTIONS[f].home)}</small></label>`
+        )
+        .join('') +
+      `</div><p>🎲 Случайные фракции: <select id="hrn">${[2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+        .filter(n => n <= Math.min(MAX_PLAYERS, Object.keys(FACTIONS).length))
+        .map(n => `<option>${n}</option>`)
+        .join(
+          ''
+        )}</select> игроков <button onclick="hotRandom()">Выбрать случайно</button></p>${mapRowHtml('hot')}<button class="main" onclick="startFromSetup()">Начать</button><div class="sep"></div><p style="text-align:center"><button onclick="loadFile()">Загрузить партию из файла</button></p>`;
+  else if (MENU === 'tut')
+    h = `<h3>Обучение</h3><p>Включите подсказки для новичков: в начале партии игра покажет, что делать в каждой фазе. Удобнее всего учиться в игре с ботом.</p><p><label class="ck"><input type="checkbox" ${tuton ? 'checked' : ''} onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){}">Подсказки для новичков</label></p><p><button class="main" onclick="try{localStorage.setItem('ring_tuton','1');localStorage.removeItem('ring_tut')}catch(e){};MENU='solo';render()">Учебная партия с ботом</button></p><p><button onclick="openBook()">Открыть книгу правил</button></p>`;
+  else if (MENU === 'rules') h = `<h3>Правила</h3><div style="text-align:left">${RULES}</div>`;
+  else if (MENU === 'opts')
+    h = `<h3>Настройки</h3><p><label class="ck"><input type="checkbox" ${document.body.classList.contains('lowfx') ? 'checked' : ''} onchange="lowFx(this.checked)">Без эффектов (туман, искры, анимации) — для слабых устройств</label></p><p><label class="ck"><input type="checkbox" ${tuton ? 'checked' : ''} onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){}">Подсказки для новичков в начале партии</label></p><p><label class="ck"><input type="checkbox" ${skipBotBattles() ? '' : 'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){}">Показывать бои между ботами</label></p>`;
+  panel.innerHTML = X + h;
+}
+function renderLobby() {
+  const L = NET.lobby || { players: [] };
+  const mine = L.players.find(p => p.tok === NET.tok);
+  const j = (() => {
+    try {
+      return JSON.parse(lsGet('ring_join') || '{}');
+    } catch (e) {
+      return {};
+    }
+  })();
+  const taken = new Set(L.players.filter(p => p.tok !== NET.tok).map(p => p.f));
+  panel.innerHTML = `<h3>Комната ${NET.room}</h3><div class="net">${esc(NET.status)}</div>
   <p>Ссылка для друзей:</p><input id="lnk" readonly value="${roomLink()}" style="width:100%;box-sizing:border-box;font-size:13px" onclick="this.select()"><button onclick="navigator.clipboard&&navigator.clipboard.writeText('${roomLink()}');this.textContent='Скопировано'">Копировать ссылку</button>
-  <h4>Игроки (${L.players.length}/${Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)})</h4>${L.players.map((p,i)=>`<div class="pr">${crest(p.f)}<b>${esc(fName(p.f))}</b><span>${esc(p.name)}</span><span>${p.tok===NET.tok?'вы':p.bot?(NET.host?`<button onclick="lobbyDelBot(${i})">убрать</button>`:'бот'):''}</span><span>${NET.host?`<select onchange="lobbyTeam(${i},+this.value)">${[0,1,2,3,4,5,6].map(t=>`<option value="${t}"${(p.t||0)===t?' selected':''}>${t?'Команда '+t:'Без команды'}</option>`).join('')}</select>`:(p.t?'Команда '+p.t:'')}</span></div>`).join('')||'<p>Пока никого.</p>'}${NET.host&&L.players.length>2?'<p><small>Союзы: игроки одной команды видят золото и приказы друг друга до вскрытия и не могут поддерживать чужие команды.</small></p>':''}
-  <h4>${mine?'Изменить':'Выбрать'} фракцию</h4><p><input id="nm" placeholder="Ваше имя" value="${esc(mine?mine.name:(j.name||''))}"></p>
-  ${NET.host?mapRowHtml('net'):(L.off&&L.off.length?`<p>Карта партии: <b>${N-L.off.length} из ${N}</b> территорий (выбирает хост)</p>`:'')}
-  <select id="fsel"><option value="?" ${mine&&mine.f==='?'?'selected':''}>🎲 Случайная фракция</option>${FABC().filter(f=>!taken.has(f)&&!(NET.host?MSEL.off.has(homeT(f)):(L.off||[]).includes(homeT(f)))).map(f=>`<option ${mine&&mine.f===f?'selected':''}>${esc(f)}</option>`).join('')}</select>
-  <button onclick="lobbyJoin()">${mine?'Сохранить':'Присоединиться'}</button>
-  ${NET.host&&L.players.length<Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)?`<h4>Добавить бота</h4><p><select id="bfs"><option value="?">🎲 Случайная</option>${FABC().filter(f=>!L.players.some(p=>p.f===f)&&!MSEL.off.has(homeT(f))).map(f=>`<option>${esc(f)}</option>`).join('')}</select> <select id="blv"><option value="easy">Лёгкий</option><option value="normal" selected>Нормальный</option><option value="hard">Сложный</option></select> <button onclick="lobbyAddBot()">Добавить</button></p>`:''}
-  ${NET.host?`<p><button class="main" onclick="hostStart()" ${L.players.length<2?'disabled':''}>Начать игру</button></p><p><small>Вы — хост. Не закрывайте эту страницу во время игры: через вас идёт связь.</small></p>`:'<p>Ждём, пока хост начнёт игру.</p>'}
+  <h4>Игроки (${L.players.length}/${Math.min(MAX_PLAYERS, Object.keys(FACTIONS).length)})</h4>${L.players.map((p, i) => `<div class="pr">${crest(p.f)}<b>${esc(fName(p.f))}</b><span>${esc(p.name)}</span><span>${p.tok === NET.tok ? 'вы' : p.bot ? (NET.host ? `<button onclick="lobbyDelBot(${i})">убрать</button>` : 'бот') : ''}</span><span>${NET.host ? `<select onchange="lobbyTeam(${i},+this.value)">${[0, 1, 2, 3, 4, 5, 6].map(t => `<option value="${t}"${(p.t || 0) === t ? ' selected' : ''}>${t ? 'Команда ' + t : 'Без команды'}</option>`).join('')}</select>` : p.t ? 'Команда ' + p.t : ''}</span></div>`).join('') || '<p>Пока никого.</p>'}${NET.host && L.players.length > 2 ? '<p><small>Союзы: игроки одной команды видят золото и приказы друг друга до вскрытия и не могут поддерживать чужие команды.</small></p>' : ''}
+  <h4>${mine ? 'Изменить' : 'Выбрать'} фракцию</h4><p><input id="nm" placeholder="Ваше имя" value="${esc(mine ? mine.name : j.name || '')}"></p>
+  ${NET.host ? mapRowHtml('net') : L.off && L.off.length ? `<p>Карта партии: <b>${N - L.off.length} из ${N}</b> территорий (выбирает хост)</p>` : ''}
+  <select id="fsel"><option value="?" ${mine && mine.f === '?' ? 'selected' : ''}>🎲 Случайная фракция</option>${FABC()
+    .filter(f => !taken.has(f) && !(NET.host ? MSEL.off.has(homeT(f)) : (L.off || []).includes(homeT(f))))
+    .map(f => `<option ${mine && mine.f === f ? 'selected' : ''}>${esc(f)}</option>`)
+    .join('')}</select>
+  <button onclick="lobbyJoin()">${mine ? 'Сохранить' : 'Присоединиться'}</button>
+  ${
+    NET.host && L.players.length < Math.min(MAX_PLAYERS, Object.keys(FACTIONS).length)
+      ? `<h4>Добавить бота</h4><p><select id="bfs"><option value="?">🎲 Случайная</option>${FABC()
+          .filter(f => !L.players.some(p => p.f === f) && !MSEL.off.has(homeT(f)))
+          .map(f => `<option>${esc(f)}</option>`)
+          .join(
+            ''
+          )}</select> <select id="blv"><option value="easy">Лёгкий</option><option value="normal" selected>Нормальный</option><option value="hard">Сложный</option></select> <button onclick="lobbyAddBot()">Добавить</button></p>`
+      : ''
+  }
+  ${NET.host ? `<p><button class="main" onclick="hostStart()" ${L.players.length < 2 ? 'disabled' : ''}>Начать игру</button></p><p><small>Вы — хост. Не закрывайте эту страницу во время игры: через вас идёт связь.</small></p>` : '<p>Ждём, пока хост начнёт игру.</p>'}
   <p><button onclick="openBook()">Книга правил</button> <button onclick="leaveOnline()">Выйти из комнаты</button></p>`;
 }
-function lobbyAddBot(){ const L=NET.lobby; if(!NET.host||!L) return; const f=(document.getElementById('bfs')||{}).value, lv=(document.getElementById('blv')||{}).value||'normal'; if(!f||(f!=='?'&&L.players.some(p=>p.f===f))) return; if(L.players.length>=Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)) return; L.players.push({tok:'bot-'+rid(),name:'Бот, '+BOT_LV[lv].name,f,bot:lv}); netSend({t:'lobby',L}); lanAnnounceUpd(); render(); }
-function lobbyDelBot(i){ const L=NET.lobby; if(!NET.host||!L||!L.players[i]||!L.players[i].bot) return; L.players.splice(i,1); netSend({t:'lobby',L}); lanAnnounceUpd(); render(); }
-function lobbyTeam(i,t){ const L=NET.lobby; if(!NET.host||!L||!L.players[i]) return; L.players[i].t=t; netSend({t:'lobby',L}); render(); }
-function lobbyJoin(){ const name=(document.getElementById('nm').value||'Игрок').slice(0,20), f=document.getElementById('fsel').value; if(!f) return;
-  if(NET.host){ const L=NET.lobby; const ex=L.players.find(p=>p.tok===NET.tok); if(ex){ex.name=name;ex.f=f;} else L.players.push({tok:NET.tok,name,f}); lsSet('ring_join',JSON.stringify({name,f})); netSend({t:'lobby',L}); render(); }
-  else guestJoin(name,f); }
-function hotRandom(){ const n=+(document.getElementById('hrn')||{}).value||2; const box=[...panel.querySelectorAll('.fs input')]; box.forEach(i=>i.checked=false); box.sort(()=>Math.random()-0.5).slice(0,n).forEach(i=>i.checked=true); }
-function startFromSetup(){ const f=[...panel.querySelectorAll('.fs input:checked')].map(i=>i.value); if(f.length<2||f.length>Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)){ alert('Нужно от 2 до '+Math.min(MAX_PLAYERS,Object.keys(FACTIONS).length)+' фракций'); return; } focus=null; newGame(f,[...MSEL.off]); render(); }
+function lobbyAddBot() {
+  const L = NET.lobby;
+  if (!NET.host || !L) return;
+  const f = (document.getElementById('bfs') || {}).value,
+    lv = (document.getElementById('blv') || {}).value || 'normal';
+  if (!f || (f !== '?' && L.players.some(p => p.f === f))) return;
+  if (L.players.length >= Math.min(MAX_PLAYERS, Object.keys(FACTIONS).length)) return;
+  L.players.push({ tok: 'bot-' + rid(), name: 'Бот, ' + BOT_LV[lv].name, f, bot: lv });
+  netSend({ t: 'lobby', L });
+  lanAnnounceUpd();
+  render();
+}
+function lobbyDelBot(i) {
+  const L = NET.lobby;
+  if (!NET.host || !L || !L.players[i] || !L.players[i].bot) return;
+  L.players.splice(i, 1);
+  netSend({ t: 'lobby', L });
+  lanAnnounceUpd();
+  render();
+}
+function lobbyTeam(i, t) {
+  const L = NET.lobby;
+  if (!NET.host || !L || !L.players[i]) return;
+  L.players[i].t = t;
+  netSend({ t: 'lobby', L });
+  render();
+}
+function lobbyJoin() {
+  const name = (document.getElementById('nm').value || 'Игрок').slice(0, 20),
+    f = document.getElementById('fsel').value;
+  if (!f) return;
+  if (NET.host) {
+    const L = NET.lobby;
+    const ex = L.players.find(p => p.tok === NET.tok);
+    if (ex) {
+      ex.name = name;
+      ex.f = f;
+    } else L.players.push({ tok: NET.tok, name, f });
+    lsSet('ring_join', JSON.stringify({ name, f }));
+    netSend({ t: 'lobby', L });
+    render();
+  } else guestJoin(name, f);
+}
+function hotRandom() {
+  const n = +(document.getElementById('hrn') || {}).value || 2;
+  const box = [...panel.querySelectorAll('.fs input')];
+  box.forEach(i => (i.checked = false));
+  box
+    .sort(() => Math.random() - 0.5)
+    .slice(0, n)
+    .forEach(i => (i.checked = true));
+}
+function startFromSetup() {
+  const f = [...panel.querySelectorAll('.fs input:checked')].map(i => i.value);
+  if (f.length < 2 || f.length > Math.min(MAX_PLAYERS, Object.keys(FACTIONS).length)) {
+    alert('Нужно от 2 до ' + Math.min(MAX_PLAYERS, Object.keys(FACTIONS).length) + ' фракций');
+    return;
+  }
+  focus = null;
+  newGame(f, [...MSEL.off]);
+  render();
+}
 // Настройки игры с ботами (хранятся в браузере).
 // watch=true — человек только смотрит: его место тоже занимает бот (уровень me.lv).
-let BS=(()=>{
-  try{
-    const v=JSON.parse(localStorage.getItem('ring_bs'));
-    if(v&&v.me&&v.bots){ v.me.f=fixF(v.me.f); v.bots.forEach(b=>b.f=fixF(b.f)); return v; }
-  }catch(e){}
-  return {me:{f:'Гондор',t:0},bots:[{lv:'normal',f:'Мордор',t:0}]};
+let BS = (() => {
+  try {
+    const v = JSON.parse(localStorage.getItem('ring_bs'));
+    if (v && v.me && v.bots) {
+      v.me.f = fixF(v.me.f);
+      v.bots.forEach(b => (b.f = fixF(b.f)));
+      return v;
+    }
+  } catch (e) {}
+  return { me: { f: 'Гондор', t: 0 }, bots: [{ lv: 'normal', f: 'Мордор', t: 0 }] };
 })();
-function bsSave(){ try{ localStorage.setItem('ring_bs',JSON.stringify(BS)); }catch(e){} }
-const BOT_LEVEL_OPTS=[['easy','Лёгкий бот'],['normal','Нормальный бот'],['hard','Сложный бот']];
-const TEAM_OPTS=[[0,'Нет'],...[1,2,3,4,5,6].map(t=>[t,'Команда '+t])];
+function bsSave() {
+  try {
+    localStorage.setItem('ring_bs', JSON.stringify(BS));
+  } catch (e) {}
+}
+const BOT_LEVEL_OPTS = [
+  ['easy', 'Лёгкий бот'],
+  ['normal', 'Нормальный бот'],
+  ['hard', 'Сложный бот']
+];
+const TEAM_OPTS = [[0, 'Нет'], ...[1, 2, 3, 4, 5, 6].map(t => [t, 'Команда ' + t])];
 // Выпадающий список: val — выбранное значение, opts — [[значение, подпись]], js — код при смене
-function selHtml(val,opts,js){
-  const o=opts.map(([v,l])=>`<option value="${esc(v)}"${String(v)===String(val)?' selected':''}>${esc(l)}</option>`).join('');
+function selHtml(val, opts, js) {
+  const o = opts
+    .map(
+      ([v, l]) =>
+        `<option value="${esc(v)}"${String(v) === String(val) ? ' selected' : ''}>${esc(l)}</option>`
+    )
+    .join('');
   return `<select onchange="${js}">${o}</select>`;
 }
 // Сколько ботов можно добавить в список (без строки «Вы»)
-function botSlots(){ return MAX_PLAYERS-1; }
-function botSetupHtml(){
-  if(BS.bots.length>botSlots()) BS.bots=BS.bots.slice(0,botSlots());
-  const FL=FABC(), watch=!!BS.watch;
-  const used=[BS.me.f,...BS.bots.map(b=>b.f)];
+function botSlots() {
+  return MAX_PLAYERS - 1;
+}
+function botSetupHtml() {
+  if (BS.bots.length > botSlots()) BS.bots = BS.bots.slice(0, botSlots());
+  const FL = FABC(),
+    watch = !!BS.watch;
+  const used = [BS.me.f, ...BS.bots.map(b => b.f)];
   // фракции, доступные для строки: своя + не занятые другими и не выключенные на карте
-  const factionOpts=own=>FL.filter(f=>f===own||(!used.includes(f)&&!MSEL.off.has(homeT(f)))).map(f=>[f,f]);
-  const total=BS.bots.length+(watch?1:0);
-  let h=`<h3>Игра с ботами</h3>
-  <p>${watch?`Играют только боты (от 2 до ${MAX_PLAYERS}), а вы смотрите. Пауза — в настройках.`:`Вы против компьютера: от 1 до ${botSlots()} ботов.`} Можно собрать команды: союзники не нападают друг на друга, а побеждают вместе, когда противников не останется. Боты учатся на ваших партиях в этом браузере.</p>
-  <p><label class="ck"><input type="checkbox" ${watch?'checked':''} onchange="BS.watch=this.checked;bsSave();renderSetup()">Я только смотрю — вместо меня тоже играет бот</label></p>
+  const factionOpts = own =>
+    FL.filter(f => f === own || (!used.includes(f) && !MSEL.off.has(homeT(f)))).map(f => [f, f]);
+  const total = BS.bots.length + (watch ? 1 : 0);
+  let h = `<h3>Игра с ботами</h3>
+  <p>${watch ? `Играют только боты (от 2 до ${MAX_PLAYERS}), а вы смотрите. Пауза — в настройках.` : `Вы против компьютера: от 1 до ${botSlots()} ботов.`} Можно собрать команды: союзники не нападают друг на друга, а побеждают вместе, когда противников не останется. Боты учатся на ваших партиях в этом браузере.</p>
+  <p><label class="ck"><input type="checkbox" ${watch ? 'checked' : ''} onchange="BS.watch=this.checked;bsSave();renderSetup()">Я только смотрю — вместо меня тоже играет бот</label></p>
   <table class="bst" style="width:100%;border-collapse:collapse"><tr><th>Игрок</th><th>Фракция</th><th>Команда</th><th></th></tr>`;
   // первая строка: вы или бот вместо вас
-  const meWho=watch?selHtml(BS.me.lv||'normal',BOT_LEVEL_OPTS,"BS.me.lv=this.value;bsSave()"):'<b>Вы</b>';
-  const meF=selHtml(BS.me.f,[['?',watch?'Случайная':'🎲 Случайная'],...factionOpts(BS.me.f)],"BS.me.f=this.value;bsSave();renderSetup()");
-  h+=`<tr><td>${meWho}</td><td>${meF}</td><td>${selHtml(BS.me.t,TEAM_OPTS,"BS.me.t=+this.value;bsSave()")}</td><td></td></tr>`;
-  BS.bots.forEach((b,i)=>{
-    const del=BS.bots.length>1?`<button onclick="BS.bots.splice(${i},1);bsSave();renderSetup()" title="Убрать бота">✕</button>`:'';
-    h+=`<tr><td>${selHtml(b.lv,BOT_LEVEL_OPTS,`BS.bots[${i}].lv=this.value;bsSave()`)}</td>`
-      +`<td>${selHtml(b.f,[['?','Случайная'],...factionOpts(b.f)],`BS.bots[${i}].f=this.value;bsSave();renderSetup()`)}</td>`
-      +`<td>${selHtml(b.t,TEAM_OPTS,`BS.bots[${i}].t=+this.value;bsSave()`)}</td><td>${del}</td></tr>`;
+  const meWho = watch
+    ? selHtml(BS.me.lv || 'normal', BOT_LEVEL_OPTS, 'BS.me.lv=this.value;bsSave()')
+    : '<b>Вы</b>';
+  const meF = selHtml(
+    BS.me.f,
+    [['?', watch ? 'Случайная' : '🎲 Случайная'], ...factionOpts(BS.me.f)],
+    'BS.me.f=this.value;bsSave();renderSetup()'
+  );
+  h += `<tr><td>${meWho}</td><td>${meF}</td><td>${selHtml(BS.me.t, TEAM_OPTS, 'BS.me.t=+this.value;bsSave()')}</td><td></td></tr>`;
+  BS.bots.forEach((b, i) => {
+    const del =
+      BS.bots.length > 1
+        ? `<button onclick="BS.bots.splice(${i},1);bsSave();renderSetup()" title="Убрать бота">✕</button>`
+        : '';
+    h +=
+      `<tr><td>${selHtml(b.lv, BOT_LEVEL_OPTS, `BS.bots[${i}].lv=this.value;bsSave()`)}</td>` +
+      `<td>${selHtml(b.f, [['?', 'Случайная'], ...factionOpts(b.f)], `BS.bots[${i}].f=this.value;bsSave();renderSetup()`)}</td>` +
+      `<td>${selHtml(b.t, TEAM_OPTS, `BS.bots[${i}].t=+this.value;bsSave()`)}</td><td>${del}</td></tr>`;
   });
-  const canAdd=BS.bots.length<botSlots()&&BS.bots.length<FL.length-1;
-  const add=canAdd?`<button onclick="BS.bots.push({lv:'normal',f:'?',t:0});bsSave();renderSetup()">+ Добавить бота</button>`:'';
-  const count=watch?`Ботов: ${total} из ${MAX_PLAYERS}`:`Ботов: ${BS.bots.length} из ${botSlots()}`;
-  const showBattles=`<p><label class="ck"><input type="checkbox" ${skipBotBattles()?'':'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){}">Показывать бои между ботами (кто какую карту сыграл, итог) — дальше по кнопке</label></p>`;
-  h+=`</table><p>${add} <small>${count}</small></p>${mapRowHtml('bots')}${showBattles}`;
-  h+=`<button class="main" onclick="startBot()">${watch?'Смотреть игру ботов':'Играть с ботами'}</button>`;
+  const canAdd = BS.bots.length < botSlots() && BS.bots.length < FL.length - 1;
+  const add = canAdd
+    ? `<button onclick="BS.bots.push({lv:'normal',f:'?',t:0});bsSave();renderSetup()">+ Добавить бота</button>`
+    : '';
+  const count = watch ? `Ботов: ${total} из ${MAX_PLAYERS}` : `Ботов: ${BS.bots.length} из ${botSlots()}`;
+  const showBattles = `<p><label class="ck"><input type="checkbox" ${skipBotBattles() ? '' : 'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){}">Показывать бои между ботами (кто какую карту сыграл, итог) — дальше по кнопке</label></p>`;
+  h += `</table><p>${add} <small>${count}</small></p>${mapRowHtml('bots')}${showBattles}`;
+  h += `<button class="main" onclick="startBot()">${watch ? 'Смотреть игру ботов' : 'Играть с ботами'}</button>`;
   return h;
 }
 // Раздаёт фракции (случайные — из свободных) и запускает игру с ботами
-function startBot(){
-  const FL=Object.keys(FACTIONS), fs=[BS.me.f], taken=new Set(fs.filter(f=>f!=='?'));
-  for(const b of BS.bots){
-    if(b.f==='?') continue;
-    if(taken.has(b.f)){ alert('Фракция «'+b.f+'» выбрана дважды. У каждого игрока должна быть своя.'); return; }
+function startBot() {
+  const FL = Object.keys(FACTIONS),
+    fs = [BS.me.f],
+    taken = new Set(fs.filter(f => f !== '?'));
+  for (const b of BS.bots) {
+    if (b.f === '?') continue;
+    if (taken.has(b.f)) {
+      alert('Фракция «' + b.f + '» выбрана дважды. У каждого игрока должна быть своя.');
+      return;
+    }
     taken.add(b.f);
   }
-  const free=FL.filter(f=>!taken.has(f)&&!MSEL.off.has(homeT(f))).sort(()=>Math.random()-0.5);
-  if(fs[0]==='?') fs[0]=free.shift();
-  for(const b of BS.bots) fs.push(b.f==='?'?free.shift():b.f);
-  const teams=[BS.me.t,...BS.bots.map(b=>b.t)];
-  if(teams[0]&&teams.every(t=>t===teams[0])){ alert('Все игроки в одной команде — не с кем воевать. Поставьте хотя бы одного бота в другую команду или «Нет».'); return; }
-  focus=null;
-  newGame(fs,[...MSEL.off]);
-  const bots={};
-  if(BS.watch) bots[0]=BS.me.lv||'normal';
-  BS.bots.forEach((b,i)=>bots[i+1]=b.lv);
-  botSetup(bots,BS.watch?null:0,teams.some(t=>t)?teams:null,!!BS.watch);
+  const free = FL.filter(f => !taken.has(f) && !MSEL.off.has(homeT(f))).sort(() => Math.random() - 0.5);
+  if (fs[0] === '?') fs[0] = free.shift();
+  for (const b of BS.bots) fs.push(b.f === '?' ? free.shift() : b.f);
+  const teams = [BS.me.t, ...BS.bots.map(b => b.t)];
+  if (teams[0] && teams.every(t => t === teams[0])) {
+    alert(
+      'Все игроки в одной команде — не с кем воевать. Поставьте хотя бы одного бота в другую команду или «Нет».'
+    );
+    return;
+  }
+  focus = null;
+  newGame(fs, [...MSEL.off]);
+  const bots = {};
+  if (BS.watch) bots[0] = BS.me.lv || 'normal';
+  BS.bots.forEach((b, i) => (bots[i + 1] = b.lv));
+  botSetup(bots, BS.watch ? null : 0, teams.some(t => t) ? teams : null, !!BS.watch);
   render();
 }
-function resetGame(){ psTab=null; askQ=null; try{ renderHud(); }catch(e){} ['gover','bres','battle','pickm'].forEach(id=>{ const e=document.getElementById(id); if(e) e.style.display='none'; }); document.body.classList.remove('govr'); window._overSeen=null; L2Z=null; if(NET.on){ leaveOnline(); return; } G=null; try{localStorage.removeItem(LS);}catch(e){} focus=null; render(); }
-const RULES=`<ol class="rules">
+function resetGame() {
+  psTab = null;
+  askQ = null;
+  try {
+    renderHud();
+  } catch (e) {}
+  ['gover', 'bres', 'battle', 'pickm'].forEach(id => {
+    const e = document.getElementById(id);
+    if (e) e.style.display = 'none';
+  });
+  document.body.classList.remove('govr');
+  window._overSeen = null;
+  L2Z = null;
+  if (NET.on) {
+    leaveOnline();
+    return;
+  }
+  G = null;
+  try {
+    localStorage.removeItem(LS);
+  } catch (e) {}
+  focus = null;
+  render();
+}
+const RULES = `<ol class="rules">
 <li><b>Цель.</b> Уничтожить всех противников. Число раундов не ограничено.</li>
 <li><b>Старт.</b> У каждой фракции одна родовая земля, на ней 1 пехота, и 3 монеты.</li>
 <li><b>Раунд.</b> Замыслы (тайные приказы) → Палантир → Приказы (атаки) → Владычество (доход, найм, стройка) → Событие. Ходят в порядке трека Аркенстона, каждый выполняет все свои атаки.</li>

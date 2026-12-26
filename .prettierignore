@@ -1,0 +1,7 @@
+# сгенерированные и чужие файлы
+data/map.js
+index.html
+test/index.html
+.parity_old/
+rules/
+data/editor-init-map.js
