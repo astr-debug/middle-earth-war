@@ -2,7 +2,7 @@
 """Автотесты игры. Запуск: python3 tests/run_tests.py  (нужен playwright с chromium).
 Поднимает локальный сервер, открывает страницы в headless-браузере и проверяет правила, ботов, редактор и книгу.
 Код выхода 0 — всё в порядке, 1 — есть падения."""
-import os, sys, json, threading, http.server, socketserver, functools, time
+import os, sys, json, threading, http.server, socketserver, functools, time, subprocess, shutil
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -143,11 +143,30 @@ LEAK_JS = """() => {
     G.orders.forEach(o => { if (!o || o.p === me || allied(o.p, me)) return; if (o.hid) out.hidOrders++; else out.leak.push('приказ'); });
   if (b && ['cardA', 'cardD', 'repick'].includes(b.stage))
     for (const s of ['a', 'd']) { const c = b.card[s], own = s === 'a' ? b.att : b.def;
-      if (c && own !== me) { if (c.hid) out.hidCards++; else out.leak.push('карта в бою'); } }
+      if (c && own !== me && c.own !== me) { if (c.hid) out.hidCards++; else out.leak.push('карта в бою'); } }
   if (G.nextEv && !handHas(me, 'seesNextEvent')) out.leak.push('следующее событие');
-  G.players.forEach((p, i) => { if (i !== me && p.hand.some(x => x >= 0)) out.leak.push('чужая рука'); });
+  G.players.forEach((p, i) => {
+    if (i === me) return;
+    if (p.hand.some(x => x >= 0)) out.leak.push('чужая рука');
+    if (p.discard.some(x => x >= 0)) out.leak.push('чужой сброс');
+    if (p.coins != null && !allied(i, me)) out.leak.push('чужие монеты');
+  });
   return out;
 }"""
+
+def lint_tests():
+    """ESLint: необъявленные имена, мёртвый код, интерфейс не меняет партию напрямую."""
+    cmd = ['eslint', '.'] if shutil.which('eslint') else ['npx', '--yes', 'eslint@10', '.']
+    out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
+    check('ESLint: в коде нет ошибок', out.returncode == 0, (out.stdout + out.stderr)[-600:])
+
+def engine_tests():
+    """Мелкие проверки правил и сервера без браузера (tests/engine, на собранном движке)."""
+    out = subprocess.run(['node', os.path.join(ROOT, 'tests/engine/run.mjs')], capture_output=True, text=True, timeout=900)
+    line = [l for l in out.stdout.splitlines() if l.startswith('RESULT ')]
+    if not line:
+        check('мелкие проверки запустились', False, (out.stderr or out.stdout)[-500:]); return
+    for name, good, info in json.loads(line[-1][7:]): check(name, good, info)
 
 def online_tests(br, base):
     """Сетевая игра: два человека и бот через поддельный сервер с настоящим кодом комнаты (relay/src)."""
@@ -214,8 +233,12 @@ def online_tests(br, base):
     check('сеть: оба игрока видят одну и ту же партию', vs[0] == vs[1] == vs[2] and vs[0] > v0, vs)
     check('сеть: пауза видна всем, снять её может только поставивший', paused and only_owner and not A.evaluate("!!G.paused"))
     # второй игрок пропал: через 3 секунды (в тесте) его ход пропускается, партия не стоит
-    B.close(run_before_unload=True); A.wait_for_timeout(5000)
-    v1 = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.v"); A.wait_for_timeout(6000)
+    B.close(run_before_unload=True)
+    def play(ms):  # первый игрок продолжает ходить сам
+        t = time.time() + ms / 1000
+        while time.time() < t: A.evaluate(DRIVE_JS); A.wait_for_timeout(300)
+    play(5000)
+    v1 = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.v"); play(6000)
     v2 = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.v")
     check('сеть: без пропавшего игрока партия продолжается', v2 > v1, (v1, v2, srv.evaluate(SRV_STATE)))
     B = player('B', 'tokLenaBBBBBB2', '#room=E2ETEST'); B.wait_for_timeout(800)
@@ -229,6 +252,8 @@ def book_tests(br, base):
 
 def main():
     srv, base = serve(); t0 = time.time()
+    print('Проверка кода'); lint_tests()
+    print('Правила и сервер (без браузера)'); engine_tests()
     with sync_playwright() as p:
         br = p.chromium.launch(); errs = []
         print('Игра'); pg = open_page(br, base + 'igra.html', errs); game_tests(pg, errs); pg.close()

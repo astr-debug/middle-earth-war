@@ -45,13 +45,14 @@ r = re.sub(r'src="p/(\d+)\.html(\?v=[0-9a-z]+)?"', lambda m: f'src="p/{m.group(1
 wr('rules/index.html', r)
 
 # 5. правила игры для сервера (Cloudflare): те же файлы движка, собранные в один модуль
-ENGINE_FILES = ['data/map.js', 'data/factions.js', 'data/heroes.js', 'data/cards.js'] + [
-    'js/engine/' + n + '.js' for n in
-    ['core', 'build', 'plan', 'attack', 'battle', 'bots', 'events', 'hero-effects', 'session', 'commands']]
+# порядок — как в igra.html: берём все файлы движка прямо оттуда, чтобы списки не разошлись
+ENGINE_FILES = ['data/map.js', 'data/factions.js', 'data/heroes.js', 'data/cards.js'] + re.findall(
+    r'<script src="(js/engine/[^"?]+)', rd('igra.html'))
 SERVER_API = ['startLobbyGame', 'runCommand', 'decider', 'isBot', 'botBusy', 'botStep', 'botPlan', 'botRing',
               'planDone', 'simul', 'turnTimerTick', 'actorNow', 'skipFor', 'alivePlayers', 'P', 'battleCalc',
-              'handHas', 'allied', 'teamOf', 'log', 'ORD', 'HEROES', 'FACTIONS', 'MAX_PLAYERS', 'BOT_LV']
+              'handHas', 'allied', 'teamOf', 'log', 'playerView', 'botBelief', 'ADJ', 'N', 'T', 'UNIT', 'COMMANDS', 'ORD', 'HEROES', 'FACTIONS', 'MAX_PLAYERS', 'BOT_LV']
 body = '\n'.join(f'// ---- {f} ----\n' + rd(f) for f in ENGINE_FILES)
+ALL_FNS = sorted(set(re.findall(r'^function (\w+)\(', body, re.M)))
 wr('relay/src/engine.gen.js',
    '// Сгенерировано tools/build.py из файлов движка игры — не править руками.\n'
    '// makeEngine() создаёт отдельную копию правил со своим состоянием партии (G) — по одной на комнату.\n'
@@ -60,7 +61,9 @@ wr('relay/src/engine.gen.js',
    '  const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };\n'
    + body +
    '\n  return {\n    get G() { return G; },\n    set G(v) { G = v; },\n'
-   + ''.join(f'    {n},\n' for n in SERVER_API) + '  };\n}\n')
+   + ''.join(f'    {n},\n' for n in SERVER_API)
+   # все функции правил — для мелких тестов (tests/engine)
+   + '    fns: {' + ', '.join(ALL_FNS) + '}\n  };\n}\n')
 
 # 4. копии страницы игры
 wr('index.html', s)

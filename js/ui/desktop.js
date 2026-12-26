@@ -63,23 +63,8 @@ function renderL2() {
     fitEvx();
   } catch (e) {}
 }
-function _renderL2() {
-  const on = !!G && l2On() && G.phase !== 'over';
-  document.body.classList.toggle('L2', on);
-  document.body.classList.toggle('PH', on && innerHeight <= 520);
-  const ids = ['l2top', 'l2left', 'l2right', 'l2bot', 'l2chat', 'l2cur', 'l2zoom'];
-  if (!on) {
-    ids.forEach(i => {
-      const e = document.getElementById(i);
-      if (e) e.style.display = 'none';
-    });
-    return;
-  }
-  ids.forEach(i => (l2Box(i).style.display = ''));
-  const me = l2Me(),
-    pm = me != null ? P(me) : null,
-    showHand = pm && !(G.gate && !NET.on);
-  // 1–4: рука, события, сброс
+// Зоны 1–4: рука, колоды, текущее событие, сброс
+function l2HandHtml(me, pm, showHand) {
   const hand = showHand
     ? byStr(pm.f, pm.hand)
         .map(i => l2Card(pm.f, i))
@@ -96,7 +81,9 @@ function _renderL2() {
     `<div class="l2p ev"><h5>Колоды</h5><div class="l2row"><img class="l2c" src="ui/relic_back.webp" alt="Колода событий" title="Колода событий" onclick="evShow()">${elrondSees() ? evCardHtml('next') : ''}</div></div>` +
     `<div class="l2p ev"><h5>Текущее</h5><div class="l2row">${G.relic != null ? evCardHtml('rel') : ''}${G.event ? evCardHtml('ev') : ''}${G.relic == null && !G.event ? '<div class="l2c l2slot">нет</div>' : ''}</div></div>` +
     `<div class="l2p dis"><h5>Карты в сбросе</h5><div class="l2row">${dis}${'<div class="l2c l2slot"></div>'.repeat(nd)}</div></div>`;
-  // 5–6: треки и настройки
+}
+// Зоны 5–6: треки и настройки
+function l2TracksHtml(me, pm, showHand) {
   const cols = [
     ['ui/t_pal.png', 'Палантир', G.palantir],
     ['ui/t_ark.png', 'Аркенстон', G.arken],
@@ -118,7 +105,9 @@ function _renderL2() {
       '</tr>';
   l2Box('l2left').innerHTML =
     `<div class="l2p trk"><h5>Треки</h5><table>${tr}</table></div><button class="l2set" onclick="psTab=psTab==='set'?null:'set';renderHud()">⚙ Настройки</button><button class="l2set l2chb" onclick="document.body.classList.toggle('chaton')">💬 Чат</button>`;
-  // 7: кто ходит
+}
+// Зона 7: кто ходит
+function l2TurnHtml(me, pm, showHand) {
   const simG = simPhase(),
     cur = G.cur;
   l2Box('l2cur').innerHTML =
@@ -127,7 +116,9 @@ function _renderL2() {
       : cur != null
         ? `<img src="${crestF(P(cur).f)}" alt=""><b>${esc(P(cur).f)}</b><small>${me === cur ? 'ваш ход' : 'ходит'}</small>`
         : '') + '<span id="l2tm"></span>';
-  // 8: поле увеличения
+}
+// Зона 8: поле увеличения
+function l2ZoomHtml(me, pm, showHand) {
   const z = l2Box('l2zoom');
   z.style.display = L2Z ? '' : 'none';
   if (L2Z) {
@@ -137,7 +128,10 @@ function _renderL2() {
         ? `<div onclick="l2Zoom(null)" style="cursor:zoom-out;height:100%;display:flex;justify-content:center">${evCardHtml(L2Z === 'ev:next' ? 'next' : L2Z === 'ev:rel' ? 'rel' : 'ev', true)}</div>`
         : `<img src="ui/cards/${L2Z}.webp" alt="" onclick="l2Zoom(null)" style="cursor:zoom-out">`);
   }
-  // 9–11: игроки, кнопки, территория, запас
+}
+// Зоны 9–11: игроки, кнопки, территория, запас
+function l2RightHtml(me, pm, showHand) {
+  const cur = G.cur;
   const un = canUndo(actor());
   const crs = G.players
     .map((p, i) => {
@@ -210,7 +204,9 @@ function _renderL2() {
       `</table></div>`;
   }
   l2Box('l2right').innerHTML = h;
-  // 12–13: фазы и ход игры
+}
+// Зоны 12–13: фазы и ход игры
+function l2PhasesHtml(me, pm, showHand) {
   const L = [
     ['plan', 'Замыслы'],
     ['palantir', 'Палантир'],
@@ -219,7 +215,9 @@ function _renderL2() {
   ];
   l2Box('l2bot').innerHTML =
     `<div class="ph"><b>Фаза</b>${L.map(([k, n]) => `<span class="${G.phase === k ? 'on' : ''}">${n}</span>`).join('')}<span class="t">Ход № ${G.round}</span></div>`;
-  // 14: чат (поле ввода не пересоздаём, чтобы не сбивать набор)
+}
+// Зона 14: чат (поле ввода не пересоздаём, чтобы не сбивать набор)
+function l2ChatHtml(me, pm, showHand) {
   const ch = l2Box('l2chat');
   if (!ch.dataset.ok) {
     ch.dataset.ok = 1;
@@ -245,6 +243,30 @@ function _renderL2() {
         `<div class="${L2CHAT_TO === i ? 'on' : ''}" onclick="L2CHAT_TO=${i};renderL2()">${esc(n)}</div>`
     )
     .join('');
+}
+function _renderL2() {
+  const on = !!G && l2On() && G.phase !== 'over';
+  document.body.classList.toggle('L2', on);
+  document.body.classList.toggle('PH', on && innerHeight <= 520);
+  const ids = ['l2top', 'l2left', 'l2right', 'l2bot', 'l2chat', 'l2cur', 'l2zoom'];
+  if (!on) {
+    ids.forEach(i => {
+      const e = document.getElementById(i);
+      if (e) e.style.display = 'none';
+    });
+    return;
+  }
+  ids.forEach(i => (l2Box(i).style.display = ''));
+  const me = l2Me(),
+    pm = me != null ? P(me) : null,
+    showHand = pm && !(G.gate && !NET.on);
+  l2HandHtml(me, pm, showHand);
+  l2TracksHtml(me, pm, showHand);
+  l2TurnHtml(me, pm, showHand);
+  l2ZoomHtml(me, pm, showHand);
+  l2RightHtml(me, pm, showHand);
+  l2PhasesHtml(me, pm, showHand);
+  l2ChatHtml(me, pm, showHand);
 }
 function l2Send() {
   const i = document.getElementById('l2in');

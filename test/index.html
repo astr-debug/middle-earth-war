@@ -13,35 +13,53 @@ S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st
 <div id="menu" style="display:none"></div><div id="app"><div id="mapw"><div id="trk" style="display:none"></div><div id="top"></div><div id="ps" style="display:none"></div><div id="et" style="display:none"></div><div id="pal" style="display:none"></div><div id="rb" style="display:none"></div>
 <svg id="map" viewBox="0 660 5120 3436" preserveAspectRatio="xMidYMid meet"><defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".85"/></filter></defs><g id="cam"><image id="mapimg" href="map_lo.jpg?v=83942157" x="0" y="660" width="5120" height="3436"/><g id="terr"></g><g id="units"></g></g></svg></div>
 <div id="panel"></div><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#f0c45c"/><stop offset="1" stop-color="#b07a24"/></linearGradient><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe8ff"/><stop offset=".5" stop-color="#4f8fe0"/><stop offset="1" stop-color="#1d4a9a"/></linearGradient><linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e6e6ea"/><stop offset="1" stop-color="#a9aab3"/></linearGradient></defs></svg></div><div id="gate"></div><div id="battle"></div>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <!-- порядок подключения важен: данные → движок → интерфейс → запуск (js/main.js) -->
 <script src="js/boot/migrate.js?v=0024f196"></script>
-<script src="js/update.js?v=ff1b291d"></script>
+<script src="js/update.js?v=a5f99334"></script>
 <script src="data/map.js?v=47c63294"></script>
 <script src="js/net.js?v=3dcc5cae"></script>
 <script src="data/factions.js?v=2aa9880c"></script>
 <script src="data/heroes.js?v=6fef1a08"></script>
 <script src="data/cards.js?v=10cea749"></script>
-<script src="js/engine/core.js?v=da1dffed"></script>
+<script src="js/engine/core.js?v=00bb48d5"></script>
 <script src="js/engine/build.js?v=8a0709f5"></script>
 <script src="js/engine/plan.js?v=95c56550"></script>
 <script src="js/engine/attack.js?v=195a1032"></script>
-<script src="js/engine/battle.js?v=462ba1c7"></script>
-<script src="js/engine/bots.js?v=58944b38"></script>
+<script src="js/engine/battle.js?v=59a6cf00"></script>
+<script src="js/engine/bots/setup.js?v=695b5f46"></script>
+<script src="js/engine/bots/evaluate.js?v=0523d90b"></script>
+<script src="js/engine/bots/plan.js?v=9363cc71"></script>
+<script src="js/engine/bots/search.js?v=1acd375d"></script>
+<script src="js/engine/bots/attack.js?v=0e654fbf"></script>
+<script src="js/engine/bots/battle-cards.js?v=a06c375e"></script>
+<script src="js/engine/bots/battle-choices.js?v=94e7ca68"></script>
+<script src="js/engine/bots/build.js?v=bebfd9d4"></script>
+<script src="js/engine/bots/step.js?v=e9bb5bbc"></script>
+<script src="js/engine/bots/learn.js?v=ca0b1d3b"></script>
 <script src="js/engine/events.js?v=fa7226c0"></script>
-<script src="js/engine/hero-effects.js?v=b2affbd8"></script>
-<script src="js/engine/session.js?v=f8aa8069"></script>
+<script src="js/engine/hero-effects.js?v=753bbfee"></script>
+<script src="js/engine/secrets.js?v=1886c280"></script>
+<script src="js/engine/session.js?v=9277f7d4"></script>
 <script src="js/engine/commands.js?v=650ab39f"></script>
-<script src="js/ui/render.js?v=868462b1"></script>
+<script src="js/ui/view/map-camera.js?v=6140303c"></script>
+<script src="js/ui/view/map-pick.js?v=577410af"></script>
+<script src="js/ui/view/map-draw.js?v=ab9ae138"></script>
+<script src="js/ui/view/render-main.js?v=012f3950"></script>
+<script src="js/ui/view/panel.js?v=c1ccb607"></script>
+<script src="js/ui/view/unit-pick.js?v=e8315328"></script>
+<script src="js/ui/view/hud.js?v=d7cde326"></script>
+<script src="js/ui/view/dialogs.js?v=0be9023a"></script>
+<script src="js/ui/view/battle-view.js?v=7eab3fdf"></script>
+<script src="js/ui/bot-driver.js?v=79e43326"></script>
 <script src="js/ui/map-select.js?v=9d1db378"></script>
 <script src="js/ui/save-file.js?v=958150cb"></script>
 <script src="js/ui/menu.js?v=aa7407c4"></script>
 <script src="js/ui/tips.js?v=7bbd041e"></script>
-<script src="js/ui/desktop.js?v=3e7fa174"></script>
+<script src="js/ui/desktop.js?v=cf3a76c5"></script>
 <script src="js/ui/timer.js?v=e5073fcf"></script>
 <script src="js/ui/modes.js?v=2db5439b"></script>
 <script src="js/ui/music.js?v=42cbb93a"></script>
-<script src="js/ui/event-panel.js?v=66a9bd0b"></script>
+<script src="js/ui/event-panel.js?v=b7bb42d6"></script>
 <script src="js/ui/debug-log.js?v=c0e996ba"></script>
 <script src="js/main.js?v=4b62eb8b"></script>
 <div id="testbadge" style="position:fixed;left:50%;top:6px;transform:translateX(-50%);z-index:99999;background:#c0392b;color:#fff;font:bold 13px sans-serif;padding:3px 12px;border-radius:10px;pointer-events:none;opacity:.9">ТЕСТОВАЯ ВЕРСИЯ</div><div id="devgate" style="position:fixed;inset:0;z-index:100000;background:#0d0a07;display:flex;align-items:center;justify-content:center;font-family:serif;color:#f1e3c8"><div style="text-align:center"><h2 style="color:#e8c36a">Тестовая версия — только для разработчиков</h2><p>Введите пароль</p><input id="devpw" type="password" style="font-size:18px;padding:6px 10px;border-radius:8px;border:1px solid #7a5530;background:#1c140c;color:#fff"> <button id="devgo" style="font-size:16px;padding:6px 14px;border-radius:8px">Войти</button><p id="deverr" style="color:#ff6a5a;min-height:1em"></p></div></div>

@@ -1,0 +1,122 @@
+// Логика игровой комнаты на сервере (relay/src/room-logic.js) — без сети, на поддельных игроках
+import { test, ok, eq, engine } from './harness.mjs';
+import { RoomLogic } from '../../relay/src/room-logic.js';
+
+const A = 'tokAndreyAAAA1',
+  B = 'tokLenaBBBBBB2';
+function room() {
+  const inbox = {};
+  const R = new RoomLogic(engine(), (tok, m) => (inbox[tok] = inbox[tok] || []).push(m));
+  R.inbox = inbox;
+  R.last = tok => (inbox[tok] || []).filter(m => m.t === 'state').pop();
+  return R;
+}
+function started(now = 1000) {
+  const R = room();
+  R.connect(A);
+  R.connect(B);
+  R.onMessage(A, { t: 'join', name: 'А', f: 'Гондор' }, now);
+  R.onMessage(B, { t: 'join', name: 'Б', f: 'Мордор' }, now);
+  R.onMessage(A, { t: 'lobby', op: 'addBot', f: '?', lv: 'easy' }, now);
+  R.onMessage(A, { t: 'start' }, now);
+  R.broadcast();
+  return R;
+}
+
+test('комната: создатель — первый вошедший; начать игру может только он', () => {
+  const R = room();
+  R.connect(A);
+  R.connect(B);
+  R.onMessage(A, { t: 'join', name: 'А', f: 'Гондор' }, 0);
+  R.onMessage(B, { t: 'join', name: 'Б', f: 'Мордор' }, 0);
+  eq(R.onMessage(B, { t: 'start', id: 1 }, 0).err, 'Начать игру может только создатель комнаты', 'ответ');
+  eq(R.onMessage(A, { t: 'start', id: 2 }, 0).err, null, 'ответ создателю');
+  ok(R.G && R.G.phase === 'plan', 'игра не началась');
+});
+test('комната: занятую фракцию выбрать нельзя, неверный ключ не принимается', () => {
+  const R = room();
+  R.connect(A);
+  R.onMessage(A, { t: 'join', name: 'А', f: 'Гондор' }, 0);
+  R.connect(B);
+  eq(R.onMessage(B, { t: 'join', f: 'Гондор', id: 1 }, 0).err, 'Эта фракция уже занята', 'ответ');
+  ok(!R.connect('bot-подделка'), 'принят ключ бота');
+  ok(!R.connect('x'), 'принят короткий ключ');
+});
+test('комната: ход вне очереди отклоняется, своё «готово» принимается', () => {
+  const R = started();
+  R.G.phase = 'palantir';
+  R.G.cur = 0;
+  const err = R.onMessage(B, { t: 'cmd', name: 'palantirDone', id: 1 }, 2000).err;
+  eq(err, 'Сейчас не ваш ход', 'ответ');
+  R.G.phase = 'plan';
+  R.G.cur = null;
+  eq(R.onMessage(B, { t: 'cmd', name: 'act', args: ['plandone'], id: 2 }, 2000).err, null, 'своё «готово»');
+  ok(R.G.ready[1], 'готовность не отмечена');
+});
+test('комната: команда, сломавшаяся в правилах, не портит партию', () => {
+  const R = started();
+  R.G.battle = { stage: 'kill', att: 0, def: 1, ask: { side: 'a', n: 1 }, res: null }; // испорченный бой — правила упадут
+  const before = JSON.stringify(R.G);
+  const err = R.onMessage(A, { t: 'cmd', name: 'killAnswer', args: [[0]], id: 1 }, 2000).err;
+  eq(err, 'Это действие сейчас недоступно', 'ответ');
+  eq(JSON.stringify(R.G), before, 'партия после неудачной команды');
+});
+test('комната: игроку приходит его вид партии без чужих тайн', () => {
+  const R = started();
+  const a = R.last(A);
+  eq(a.you, 0, 'номер игрока');
+  ok(
+    a.G.players[1].hand.every(i => i === -1) && a.G.players[1].coins === null,
+    'видны чужие карты или монеты'
+  );
+  ok(a.G.players[1].tok === 'player-1', 'виден чужой ключ');
+});
+test('комната: партия идёт сама — боты ходят, по таймеру хода решения принимаются', () => {
+  const R = started();
+  R.onMessage(A, { t: 'cmd', name: 'setTurnSec', args: [1] }, 1000);
+  let now = 1000;
+  for (let i = 0; i < 400 && R.G.round < 3; i++) R.tick((now += 700));
+  ok(R.G.round >= 3, 'партия стоит в раунде ' + R.G.round);
+});
+test('комната: ход пропавшего игрока пропускается, будильник ставится на нужное время', () => {
+  const R = started();
+  R.offlineSkipMs = 3000;
+  R.onMessage(A, { t: 'cmd', name: 'setTurnSec', args: [0] }, 1000);
+  let now = 1000;
+  for (let i = 0; i < 50 && R.G.phase === 'plan'; i++) {
+    R.onMessage(A, { t: 'cmd', name: 'act', args: ['plandone'] }, now);
+    R.disconnect(B);
+    R.tick((now += 1000));
+  }
+  ok(R.G.phase !== 'plan', 'фаза замыслов не закончилась без пропавшего игрока');
+  const due = R.tick(now);
+  ok(due == null || due > now, 'будильник в прошлом — комната крутилась бы впустую');
+});
+test('комната: вернувшийся игрок снова на своём месте, чужое место занять нельзя', () => {
+  const R = started();
+  R.disconnect(A);
+  R.connect(A);
+  eq(R.playerIndex(A), 0, 'место');
+  const C = 'tokThirdCCCCC3';
+  R.connect(C);
+  eq(
+    R.onMessage(C, { t: 'claim', pi: 1, id: 1 }, 0).err,
+    'Этот игрок сейчас на связи — занять его место нельзя',
+    'ответ'
+  );
+  R.disconnect(B);
+  eq(R.onMessage(C, { t: 'claim', pi: 1, id: 2 }, 0).err, null, 'место пропавшего');
+});
+
+test('комната: если людей на связи нет, партия замирает (боты не доигрывают сами)', () => {
+  const R = started();
+  R.onMessage(A, { t: 'cmd', name: 'setTurnSec', args: [1] }, 1000);
+  R.disconnect(A);
+  R.disconnect(B);
+  const v = R.G.v;
+  let now = 1000;
+  for (let i = 0; i < 50; i++) eq(R.tick((now += 5000)), null, 'будильник у пустой комнаты');
+  eq(R.G.v, v, 'партия менялась без людей');
+  R.connect(B);
+  ok(R.tick((now += 1000)) != null, 'партия не продолжилась после возвращения игрока');
+});

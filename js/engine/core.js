@@ -135,6 +135,7 @@ function newGame(fnames, off) {
       (a, b) => TRACK_START[k].indexOf(players[a].f) - TRACK_START[k].indexOf(players[b].f)
     );
   G = {
+    gid: Date.now().toString(36), // отличает одну партию от другой (например, какое событие уже показано)
     players,
     units,
     owner,

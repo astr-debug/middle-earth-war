@@ -299,3 +299,20 @@ function startLobbyGame(lobby) {
   G.gate = null;
   G.v = 1;
 }
+
+// ----- старые сохранения и игра на одном устройстве -----
+// Сохранение из старой версии: событие или реликвия, которых больше нет, убираются
+function fixOldState() {
+  if (!G) return;
+  if (G.relic != null && !RELICS[G.relic]) G.relic = null;
+  if (G.event && !EVMAP[G.event]) G.event = null;
+  if (
+    G.nextEv &&
+    ((G.nextEv.t === 'r' && !RELICS[G.nextEv.i]) || (G.nextEv.t === 'e' && !EVMAP[G.nextEv.id]))
+  )
+    G.nextEv = null;
+}
+// Экран «передайте устройство» не нужен, когда ходят только боты и один человек
+function clearSoloGate() {
+  if (G && G.solo && G.gate) G.gate = null;
+}

@@ -93,7 +93,7 @@ function evFullCheck() {
     evFullHide();
     return;
   }
-  const key = (G.gid || (G.gid = Math.random().toString(36).slice(2, 9))) + ':' + G.round + ':' + G.evN;
+  const key = (G.gid || 'local') + ':' + G.round + ':' + G.evN;
   if (key === EV_SEEN) return;
   let el = document.getElementById('evfull');
   if (el && el.dataset.k === key) return;

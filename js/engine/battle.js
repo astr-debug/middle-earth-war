@@ -750,25 +750,40 @@ function retreatAnswer(dest, perUnit) {
   b.ask = null;
   resolve3();
 }
+// Конец боя: награды героев, карты в сброс, приказы, запись итога, действия после боя
 function resolve3() {
   const b = G.battle,
     R = b.res,
     W = R.W,
     L = R.L,
     notes = b.notes.concat(R.notes);
-  if (R.attWins && hasFx('d', 'pushesTwo') && !galProt('a')) {
-    const mv = G.units[b.to];
-    G.units[b.to] = [];
-    G.units[b.from] = G.units[b.from].concat(mv).slice(0, CAP);
-    G.owner[b.from] = b.att;
-    leaveOrigin(b.to, b.def);
-    notes.push('Келеборн: армия победителя тоже отходит, территория остаётся пустой.');
-  }
+  if (R.attWins && hasFx('d', 'pushesTwo') && !galProt('a')) celebornPullback(b, notes);
   const winP = bp(W),
     loseP = bp(L);
   if (R.notes_t) notes.push(R.notes_t);
   if (R.notes_s) notes.push(R.notes_s);
   heroBattleRewards({ b, W, winP, loseP, notes });
+  discardBattleCards(b, W);
+  for (const pi of [b.att, b.def]) refillHand(P(pi));
+  clearBattleOrders(b, R, notes);
+  if (b.ring) G.ringUsed = true;
+  log(notes.join(' '));
+  recordLastBattle(b, R, W, L);
+  rewardUnitsLost(b);
+  b.post = heroPostActions(W);
+  nextPost();
+}
+// Келеборн защитника: армия победителя тоже отходит, территория остаётся пустой
+function celebornPullback(b, notes) {
+  const mv = G.units[b.to];
+  G.units[b.to] = [];
+  G.units[b.from] = G.units[b.from].concat(mv).slice(0, CAP);
+  G.owner[b.from] = b.att;
+  leaveOrigin(b.to, b.def);
+  notes.push('Келеборн: армия победителя тоже отходит, территория остаётся пустой.');
+}
+// Сыгранные карты — в сброс или обратно на руку (Грима, Радагаст и свойства самих карт)
+function discardBattleCards(b, W) {
   if (b.stolen) {
     const sc = b.stolen.card;
     if (W === b.stolen.side) P(sc.own).discard.push(sc.i);
@@ -782,71 +797,62 @@ function resolve3() {
     discardCard('a', b.card.a, W === 'a');
     discardCard('d', b.card.d, W === 'd');
   }
-  for (const pi of [b.att, b.def]) refillHand(P(pi));
+}
+// Использованные приказы поддержки и защиты снимаются; Углук переносит приказ атаки
+function clearBattleOrders(b, R, notes) {
   for (const [n, side] of Object.entries(b.sup)) {
     if (hasFx(side, 'keepsSupportOrders')) continue;
     G.orders[n] = null;
   }
-  {
-    const od = G.orders[b.to];
-    if (
-      !R.attWins &&
-      !b.defOff &&
-      od &&
-      od.p === b.def &&
-      ORD[od.k].t === 'D' &&
-      !hasFx('d', 'carriesOrder')
-    ) {
-      G.orders[b.to] = null;
-      notes.push('Приказ защиты использован и снят.');
-    }
+  const od = G.orders[b.to];
+  const defUsed = !R.attWins && !b.defOff && od && od.p === b.def && ORD[od.k].t === 'D';
+  if (defUsed && !hasFx('d', 'carriesOrder')) {
+    G.orders[b.to] = null;
+    notes.push('Приказ защиты использован и снят.');
   }
-  if (hasFx('a', 'carriesOrder')) {
-    if (R.attWins && G.owner[b.to] === b.att && G.units[b.to].length) {
-      G.orders[b.to] = { p: b.att, k: b.ok };
-      notes.push(`Углук: приказ переходит в «${D.names[b.to]}».`);
-    } else if (!R.attWins && G.units[b.from].length && G.owner[b.from] === b.att) {
-      G.orders[b.from] = { p: b.att, k: b.ok };
-      notes.push('Углук: приказ остаётся.');
-    }
+  if (!hasFx('a', 'carriesOrder')) return;
+  if (R.attWins && G.owner[b.to] === b.att && G.units[b.to].length) {
+    G.orders[b.to] = { p: b.att, k: b.ok };
+    notes.push(`Углук: приказ переходит в «${D.names[b.to]}».`);
+  } else if (!R.attWins && G.units[b.from].length && G.owner[b.from] === b.att) {
+    G.orders[b.from] = { p: b.att, k: b.ok };
+    notes.push('Углук: приказ остаётся.');
   }
-  if (b.ring) G.ringUsed = true;
-  log(notes.join(' '));
-  {
-    const cn = s => {
-      const c = b.card[s];
-      return c && HEROES[c.f] && HEROES[c.f][c.i] ? HEROES[c.f][c.i][0] : '';
-    };
-    G.lastBattle = {
-      id: G.round + '-' + G.log.length + '-' + b.to,
-      to: b.to,
-      att: b.att,
-      def: b.def,
-      W,
-      ta: R.ta,
-      td: R.td,
-      lossA: L === 'a' ? R.killed : 0,
-      lossD: L === 'd' ? R.killed : 0,
-      cardA: cn('a'),
-      cardD: cn('d')
-    };
-  }
-  {
-    const u1 = [b.att, b.def].reduce(
-      (x, pi) => x + G.units.reduce((y, L, t) => y + (G.owner[t] === pi ? L.length : 0), 0),
-      0
-    );
-    const dead = Math.max(0, (b.u0 || 0) + (b.added || 0) - u1);
-    for (const pi of [b.att, b.def])
-      if (dead && P(pi).alive)
-        for (const name of handHeroes('onUnitsLost')) {
-          const f = handFx(pi, name, 'onUnitsLost');
-          if (f) f(pi, dead);
-        }
-  }
-  b.post = heroPostActions(W);
-
-  nextPost();
+}
+// Итог боя для журнала, ботов и интерфейса
+function recordLastBattle(b, R, W, L) {
+  const cn = s => {
+    const c = b.card[s];
+    return c && HEROES[c.f] && HEROES[c.f][c.i] ? HEROES[c.f][c.i][0] : '';
+  };
+  G.lastBattle = {
+    id: G.round + '-' + G.log.length + '-' + b.to,
+    to: b.to,
+    att: b.att,
+    def: b.def,
+    W,
+    ta: R.ta,
+    td: R.td,
+    lossA: L === 'a' ? R.killed : 0,
+    lossD: L === 'd' ? R.killed : 0,
+    cardA: cn('a'),
+    cardD: cn('d')
+  };
+}
+// Свойства «на руке» за погибшие в бою отряды (Алатар)
+function rewardUnitsLost(b) {
+  const u1 = [b.att, b.def].reduce(
+    (x, pi) => x + G.units.reduce((y, L, t) => y + (G.owner[t] === pi ? L.length : 0), 0),
+    0
+  );
+  const dead = Math.max(0, (b.u0 || 0) + (b.added || 0) - u1);
+  if (!dead) return;
+  for (const pi of [b.att, b.def])
+    if (P(pi).alive)
+      for (const name of handHeroes('onUnitsLost')) {
+        const f = handFx(pi, name, 'onUnitsLost');
+        if (f) f(pi, dead);
+      }
 }
 function far2(t, pi, exclude) {
   const ok = n => G.owner[n] === pi || (G.owner[n] === -1 && !G.units[n].length);

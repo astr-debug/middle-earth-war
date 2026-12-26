@@ -764,6 +764,7 @@ function newGame(fnames, off) {
       (a, b) => TRACK_START[k].indexOf(players[a].f) - TRACK_START[k].indexOf(players[b].f)
     );
   G = {
+    gid: Date.now().toString(36), // отличает одну партию от другой (например, какое событие уже показано)
     players,
     units,
     owner,
@@ -2213,25 +2214,40 @@ function retreatAnswer(dest, perUnit) {
   b.ask = null;
   resolve3();
 }
+// Конец боя: награды героев, карты в сброс, приказы, запись итога, действия после боя
 function resolve3() {
   const b = G.battle,
     R = b.res,
     W = R.W,
     L = R.L,
     notes = b.notes.concat(R.notes);
-  if (R.attWins && hasFx('d', 'pushesTwo') && !galProt('a')) {
-    const mv = G.units[b.to];
-    G.units[b.to] = [];
-    G.units[b.from] = G.units[b.from].concat(mv).slice(0, CAP);
-    G.owner[b.from] = b.att;
-    leaveOrigin(b.to, b.def);
-    notes.push('Келеборн: армия победителя тоже отходит, территория остаётся пустой.');
-  }
+  if (R.attWins && hasFx('d', 'pushesTwo') && !galProt('a')) celebornPullback(b, notes);
   const winP = bp(W),
     loseP = bp(L);
   if (R.notes_t) notes.push(R.notes_t);
   if (R.notes_s) notes.push(R.notes_s);
   heroBattleRewards({ b, W, winP, loseP, notes });
+  discardBattleCards(b, W);
+  for (const pi of [b.att, b.def]) refillHand(P(pi));
+  clearBattleOrders(b, R, notes);
+  if (b.ring) G.ringUsed = true;
+  log(notes.join(' '));
+  recordLastBattle(b, R, W, L);
+  rewardUnitsLost(b);
+  b.post = heroPostActions(W);
+  nextPost();
+}
+// Келеборн защитника: армия победителя тоже отходит, территория остаётся пустой
+function celebornPullback(b, notes) {
+  const mv = G.units[b.to];
+  G.units[b.to] = [];
+  G.units[b.from] = G.units[b.from].concat(mv).slice(0, CAP);
+  G.owner[b.from] = b.att;
+  leaveOrigin(b.to, b.def);
+  notes.push('Келеборн: армия победителя тоже отходит, территория остаётся пустой.');
+}
+// Сыгранные карты — в сброс или обратно на руку (Грима, Радагаст и свойства самих карт)
+function discardBattleCards(b, W) {
   if (b.stolen) {
     const sc = b.stolen.card;
     if (W === b.stolen.side) P(sc.own).discard.push(sc.i);
@@ -2245,71 +2261,62 @@ function resolve3() {
     discardCard('a', b.card.a, W === 'a');
     discardCard('d', b.card.d, W === 'd');
   }
-  for (const pi of [b.att, b.def]) refillHand(P(pi));
+}
+// Использованные приказы поддержки и защиты снимаются; Углук переносит приказ атаки
+function clearBattleOrders(b, R, notes) {
   for (const [n, side] of Object.entries(b.sup)) {
     if (hasFx(side, 'keepsSupportOrders')) continue;
     G.orders[n] = null;
   }
-  {
-    const od = G.orders[b.to];
-    if (
-      !R.attWins &&
-      !b.defOff &&
-      od &&
-      od.p === b.def &&
-      ORD[od.k].t === 'D' &&
-      !hasFx('d', 'carriesOrder')
-    ) {
-      G.orders[b.to] = null;
-      notes.push('Приказ защиты использован и снят.');
-    }
+  const od = G.orders[b.to];
+  const defUsed = !R.attWins && !b.defOff && od && od.p === b.def && ORD[od.k].t === 'D';
+  if (defUsed && !hasFx('d', 'carriesOrder')) {
+    G.orders[b.to] = null;
+    notes.push('Приказ защиты использован и снят.');
   }
-  if (hasFx('a', 'carriesOrder')) {
-    if (R.attWins && G.owner[b.to] === b.att && G.units[b.to].length) {
-      G.orders[b.to] = { p: b.att, k: b.ok };
-      notes.push(`Углук: приказ переходит в «${D.names[b.to]}».`);
-    } else if (!R.attWins && G.units[b.from].length && G.owner[b.from] === b.att) {
-      G.orders[b.from] = { p: b.att, k: b.ok };
-      notes.push('Углук: приказ остаётся.');
-    }
+  if (!hasFx('a', 'carriesOrder')) return;
+  if (R.attWins && G.owner[b.to] === b.att && G.units[b.to].length) {
+    G.orders[b.to] = { p: b.att, k: b.ok };
+    notes.push(`Углук: приказ переходит в «${D.names[b.to]}».`);
+  } else if (!R.attWins && G.units[b.from].length && G.owner[b.from] === b.att) {
+    G.orders[b.from] = { p: b.att, k: b.ok };
+    notes.push('Углук: приказ остаётся.');
   }
-  if (b.ring) G.ringUsed = true;
-  log(notes.join(' '));
-  {
-    const cn = s => {
-      const c = b.card[s];
-      return c && HEROES[c.f] && HEROES[c.f][c.i] ? HEROES[c.f][c.i][0] : '';
-    };
-    G.lastBattle = {
-      id: G.round + '-' + G.log.length + '-' + b.to,
-      to: b.to,
-      att: b.att,
-      def: b.def,
-      W,
-      ta: R.ta,
-      td: R.td,
-      lossA: L === 'a' ? R.killed : 0,
-      lossD: L === 'd' ? R.killed : 0,
-      cardA: cn('a'),
-      cardD: cn('d')
-    };
-  }
-  {
-    const u1 = [b.att, b.def].reduce(
-      (x, pi) => x + G.units.reduce((y, L, t) => y + (G.owner[t] === pi ? L.length : 0), 0),
-      0
-    );
-    const dead = Math.max(0, (b.u0 || 0) + (b.added || 0) - u1);
-    for (const pi of [b.att, b.def])
-      if (dead && P(pi).alive)
-        for (const name of handHeroes('onUnitsLost')) {
-          const f = handFx(pi, name, 'onUnitsLost');
-          if (f) f(pi, dead);
-        }
-  }
-  b.post = heroPostActions(W);
-
-  nextPost();
+}
+// Итог боя для журнала, ботов и интерфейса
+function recordLastBattle(b, R, W, L) {
+  const cn = s => {
+    const c = b.card[s];
+    return c && HEROES[c.f] && HEROES[c.f][c.i] ? HEROES[c.f][c.i][0] : '';
+  };
+  G.lastBattle = {
+    id: G.round + '-' + G.log.length + '-' + b.to,
+    to: b.to,
+    att: b.att,
+    def: b.def,
+    W,
+    ta: R.ta,
+    td: R.td,
+    lossA: L === 'a' ? R.killed : 0,
+    lossD: L === 'd' ? R.killed : 0,
+    cardA: cn('a'),
+    cardD: cn('d')
+  };
+}
+// Свойства «на руке» за погибшие в бою отряды (Алатар)
+function rewardUnitsLost(b) {
+  const u1 = [b.att, b.def].reduce(
+    (x, pi) => x + G.units.reduce((y, L, t) => y + (G.owner[t] === pi ? L.length : 0), 0),
+    0
+  );
+  const dead = Math.max(0, (b.u0 || 0) + (b.added || 0) - u1);
+  if (!dead) return;
+  for (const pi of [b.att, b.def])
+    if (P(pi).alive)
+      for (const name of handHeroes('onUnitsLost')) {
+        const f = handFx(pi, name, 'onUnitsLost');
+        if (f) f(pi, dead);
+      }
 }
 function far2(t, pi, exclude) {
   const ok = n => G.owner[n] === pi || (G.owner[n] === -1 && !G.units[n].length);
@@ -2406,7 +2413,8 @@ function endBattle() {
   afterAttackStep();
 }
 
-// ---- js/engine/bots.js ----
+// ---- js/engine/bots/setup.js ----
+// Боты: уровни, настройка, кто решает
 // Боты: оценки, поиск по вариантам приказов (проигрывание раунда вперёд), решения в бою и во владычестве
 // ===== Бот (игра против компьютера на одном устройстве) =====
 // G.solo = {human, bots:{pi:'easy'|'normal'|'hard'}, style:{aggr,def,hold}, seenB, rec}
@@ -2603,6 +2611,8 @@ function botBusy() {
   return true;
 }
 
+// ---- js/engine/bots/evaluate.js ----
+// Боты: оценки территорий, угроз и сил
 // ---------- оценки ----------
 function base(f, i) {
   const c = HEROES[f][i];
@@ -2765,18 +2775,25 @@ function distMap(pi) {
   }
   return d;
 }
+
+// ---- js/engine/bots/plan.js ----
+// Боты: замыслы (расстановка приказов) и Палантир
 // ---------- замыслы ----------
 function botPlan(pi) {
+  botDecideFairly(pi, () => botPlanOnce(pi));
+}
+function botPlanOnce(pi) {
   if (!window._SIM && botLv(pi).K > 1) {
     try {
-      if (botPlanSearch(pi)) return planDone(pi);
+      if (botPlanSearch(pi)) return botCmd('planDone', pi);
     } catch (e) {
       console.error('bot search', e);
     }
   }
   botPlanCore(pi);
-  planDone(pi);
+  botCmd('planDone', pi);
 }
+// Замыслы бота: атаки на самые выгодные цели, защита угрожаемых земель, поддержка своих боёв
 function botPlanCore(pi) {
   const lv = botLv(pi),
     st = botStyle(),
@@ -2786,6 +2803,15 @@ function botPlanCore(pi) {
     relax = Math.min(0.6, stall() * 0.15);
   const mine = [];
   for (let t = 0; t < N; t++) if (G.owner[t] === pi && (G.units[t].length || hasBuildings(t))) mine.push(t);
+  const cands = planAttackCands(pi, mine, ag, dm, foc);
+  const { picks, used } = planPickAttacks(pi, cands, lv, relax);
+  const rest = mine.filter(t => !used.has(t));
+  const { thr, dset, di } = planDefense(pi, rest, lv);
+  planSupport(pi, rest, picks, thr, dset, foc);
+  planRestDefense(pi, thr, lv, di);
+}
+// Варианты походов: из каждой своей земли с войсками в каждую соседнюю, с оценкой выгоды
+function planAttackCands(pi, mine, ag, dm, foc) {
   const cands = [];
   for (const t of mine) {
     if (!G.units[t].length) continue;
@@ -2832,6 +2858,10 @@ function botPlanCore(pi) {
       cands.push({ t, n, sc: sc + botNoise(pi), battle });
     }
   }
+  return cands;
+}
+// Лучшие походы (не больше трёх, боёв — не больше, чем позволяет уровень) и приказы атаки на них
+function planPickAttacks(pi, cands, lv, relax) {
   cands.sort((a, b) => b.sc - a.sc);
   const used = new Set(),
     tgt = new Set(),
@@ -2848,9 +2878,11 @@ function botPlanCore(pi) {
   }
   const aKeys = ['A1', 'A0', 'Am'];
   picks.sort((a, b) => b.battle - a.battle || b.sc - a.sc);
-  picks.forEach((c, i) => setOrder(c.t, aKeys[i], pi, true));
-  // защита
-  const rest = mine.filter(t => !used.has(t));
+  picks.forEach((c, i) => botCmd('setOrder', c.t, aKeys[i], pi, true));
+  return { picks, used };
+}
+// Защита самых угрожаемых и ценных земель
+function planDefense(pi, rest, lv) {
   const thr = rest
     .map(t => ({ t, v: threat(t, pi) * tValue(t, pi) + botNoise(pi) * 0.5 }))
     .sort((a, b) => b.v - a.v);
@@ -2860,10 +2892,13 @@ function botPlanCore(pi) {
   for (const x of thr) {
     if (di >= lv.maxD) break;
     if (x.v < 0.4) break;
-    setOrder(x.t, dK[di++], pi, true);
+    botCmd('setOrder', x.t, dK[di++], pi, true);
     dset.add(x.t);
   }
-  // поддержка: соседи наших целей и наших угрожаемых земель
+  return { thr, dset, di };
+}
+// Поддержка: соседи наших целей, наших угрожаемых земель и целей союзников
+function planSupport(pi, rest, picks, thr, dset, foc) {
   const want = new Set([
     ...picks.filter(c => c.battle).map(c => c.n),
     ...thr.filter(x => x.v >= 0.4).map(x => x.t)
@@ -2885,14 +2920,18 @@ function botPlanCore(pi) {
     }))
     .sort((a, b) => b.v - a.v);
   const sK = ['S1', 'S0'];
-  sups.slice(0, 2).forEach((x, i) => setOrder(x.t, sK[i], pi, true));
-  // оставшиеся защиты — на самые ценные земли
+  sups.slice(0, 2).forEach((x, i) => botCmd('setOrder', x.t, sK[i], pi, true));
+}
+// Оставшиеся приказы защиты — на самые ценные земли
+function planRestDefense(pi, thr, lv, di) {
+  const dK = ['D2', 'D1'];
   for (const x of thr) {
     if (di >= lv.maxD) break;
     if (G.orders[x.t]) continue;
-    setOrder(x.t, dK[di++], pi, true);
+    botCmd('setOrder', x.t, dK[di++], pi, true);
   }
 }
+
 function botPalantir(pi) {
   const lv = botLv(pi);
   if (lv.learn) {
@@ -2917,12 +2956,14 @@ function botPalantir(pi) {
           best = t;
         }
       }
-      if (best != null) setOrder(best, freeD, pi, true);
+      if (best != null) botCmd('setOrder', best, freeD, pi, true);
     }
   }
-  palantirDone();
+  botCmd('palantirDone');
 }
 
+// ---- js/engine/bots/search.js ----
+// Боты: перебор вариантов приказов с проигрыванием раунда
 // ---------- поиск: перебор вариантов приказов с проигрыванием раунда вперёд ----------
 // Как в современных ботах для «Дипломатии» (SearchBot): кандидаты берутся из эвристической политики,
 // каждый проверяется симуляцией раунда, где соперники ходят по своей политике; выбирается лучший по оценке позиции.
@@ -3057,11 +3098,13 @@ function botPlanSearch(pi) {
     }
   }
   if (!best) return false;
-  G.orders = G.orders.map(x => (x && x.p === pi ? null : x));
-  for (const [t, k] of best.o) setOrder(t, k, pi, true);
+  botCmd('botClearOrders', pi);
+  for (const [t, k] of best.o) botCmd('setOrder', t, k, pi, true);
   return true;
 }
 
+// ---- js/engine/bots/attack.js ----
+// Боты: походы и поддержка
 // ---------- атаки ----------
 function chooseMove(pi, from) {
   const lv = botLv(pi),
@@ -3138,29 +3181,24 @@ function botAttack(pi) {
     if (o && o.p === pi && ORD[o.k].t === 'A') srcs.push(t);
   });
   if (!srcs.length) {
-    afterAttackStep();
+    botCmd('afterAttackStep');
     return;
   }
   const from = srcs[0];
-  attackPickFrom(from);
+  botCmd('attackPickFrom', from);
   const mv = chooseMove(pi, from);
   if (!mv) {
-    attackCancelOrder();
+    botCmd('attackCancelOrder');
     return;
   }
-  if (mv.p != null) {
-    const S = G.solo;
-    if (!S.bc || S.bc.r !== G.round) S.bc = { r: G.round };
-    S.bc[pi] = (S.bc[pi] || 0) + 1;
-  }
-  attackPickTo(mv.n);
-  const set = new Set(mv.take);
-  G.sel.take = G.units[from].map((_, i) => set.has(i));
-  const err = attackGo();
+  if (mv.p != null) botCmd('botCountAttack', pi);
+  botCmd('attackPickTo', mv.n);
+  botCmd('attackSetTakeList', mv.take);
+  const err = botCmd('attackGo');
   if (err) {
-    G.sel = { stage: 'to', from, k: G.orders[from] ? G.orders[from].k : 'A0', take: [] };
-    if (G.orders[from]) attackCancelOrder();
-    else afterAttackStep();
+    botCmd('attackResetTo', from);
+    if (G.orders[from]) botCmd('attackCancelOrder');
+    else botCmd('afterAttackStep');
   }
 }
 
@@ -3208,6 +3246,9 @@ function botNeutralSide(pi) {
   if (Math.abs(d) < my * 0.15 + 1) return null;
   return d > 0 ? 'd' : 'a';
 }
+
+// ---- js/engine/bots/battle-cards.js ----
+// Боты: выбор карты героя в бою
 // ---------- бой: выбор карты ----------
 function oppWeights(side, pi) {
   // какие карты вероятнее у противника (учёт привычек человека)
@@ -3364,6 +3405,8 @@ function botPickCard(side, pi) {
   return pick;
 }
 
+// ---- js/engine/bots/battle-choices.js ----
+// Боты: решения по свойствам героев, потери, отступление, Кольцо
 // ---------- бой: решения по свойствам ----------
 function curMargin(side) {
   const r = calcCore(),
@@ -3371,17 +3414,13 @@ function curMargin(side) {
   const W = battleWinner(r, b.card.a, b.card.d);
   return { win: W === side, d: r[side].total - r[OTH(side)].total, r };
 }
-function botAnswer(pi) {
-  const b = G.battle,
-    a = b.ask,
-    s = a.side,
-    o = OTH(s),
-    me = bp(s),
-    p = P(me),
-    f = p.f;
-  const oc = b.card[o];
-  if (a.kind === 'consent') return answer(allied(a.who, bp(a.side)));
-  if (a.kind === 'erestor') {
+// Решения бота на вопросы свойств героев: по одному обработчику на вид вопроса.
+// c — что известно о вопросе: b (бой), a (вопрос), s/o (стороны), me, p, f (бот и его фракция), oc (карта соперника), pi
+const BOT_ANSWERS = {
+  consent: ({ b, a, s, o, me, p, f, oc, pi }) => {
+    return botCmd('answer', allied(a.who, bp(a.side)));
+  },
+  erestor: ({ b, a, s, o, me, p, f, oc, pi }) => {
     const opp = oc ? [{ j: oc.i, w: 1 }] : oppWeights(s, pi);
     const curU = pairU(s, b.card[s], oc, pi);
     let best = null,
@@ -3393,9 +3432,9 @@ function botAnswer(pi) {
         best = k;
       }
     }
-    return answer(best);
-  }
-  if (a.kind === 'undulus') {
+    return botCmd('answer', best);
+  },
+  undulus: ({ b, a, s, o, me, p, f, oc, pi }) => {
     let best = null,
       bu = pairU(s, b.card[s], oc, pi) + 0.1;
     for (const k of p.discard) {
@@ -3405,10 +3444,12 @@ function botAnswer(pi) {
         best = k;
       }
     }
-    return answer(best);
-  }
-  if (a.kind === 'defuse') return answer(true);
-  if (a.kind === 't3') {
+    return botCmd('answer', best);
+  },
+  defuse: ({ b, a, s, o, me, p, f, oc, pi }) => {
+    return botCmd('answer', true);
+  },
+  t3: ({ b, a, s, o, me, p, f, oc, pi }) => {
     let best = null,
       bd = -1e9;
     b.t3 = b.t3 || {};
@@ -3425,9 +3466,9 @@ function botAnswer(pi) {
     }
     delete b.t3[s];
     delete b.t3i[s];
-    return answer(best);
-  }
-  if (a.kind === 'celeb') {
+    return botCmd('answer', best);
+  },
+  celeb: ({ b, a, s, o, me, p, f, oc, pi }) => {
     let best = 0,
       bv = -99;
     a.opts.forEach((o, i) => {
@@ -3437,9 +3478,9 @@ function botAnswer(pi) {
         best = i;
       }
     });
-    return answer(best);
-  }
-  if (a.kind === 'ori') {
+    return botCmd('answer', best);
+  },
+  ori: ({ b, a, s, o, me, p, f, oc, pi }) => {
     let best = null,
       bv = -1;
     for (const k of p.discard) {
@@ -3449,16 +3490,16 @@ function botAnswer(pi) {
         best = k;
       }
     }
-    return answer(best);
-  }
-  if (a.kind === 'thranduil') {
+    return botCmd('answer', best);
+  },
+  thranduil: ({ b, a, s, o, me, p, f, oc, pi }) => {
     const used = usedOrders(me);
     const cur = G.orders[b.to];
     const cb = cur && cur.p === me && ORD[cur.k].t === 'D' ? ORD[cur.k].b : -1;
     const k = ['D2', 'D1'].find(x => !used.has(x) && ORD[x].b > cb);
-    return answer(k || null);
-  }
-  if (a.kind === 'malbeth') {
+    return botCmd('answer', k || null);
+  },
+  malbeth: ({ b, a, s, o, me, p, f, oc, pi }) => {
     let best = null,
       bd = -1e9;
     for (const t of a.opts) {
@@ -3474,9 +3515,9 @@ function botAnswer(pi) {
         best = t;
       }
     }
-    return answer(best);
-  }
-  if (a.kind === 'grobok') {
+    return botCmd('answer', best);
+  },
+  grobok: ({ b, a, s, o, me, p, f, oc, pi }) => {
     const base0 = curMargin(s).d;
     let best = null,
       bd = base0 + 1;
@@ -3493,9 +3534,9 @@ function botAnswer(pi) {
         best = v;
       }
     }
-    return answer(best);
-  }
-  if (a.kind === 'coins') {
+    return botCmd('answer', best);
+  },
+  coins: ({ b, a, s, o, me, p, f, oc, pi }) => {
     const nm = cname(s);
     const sv = b.coinsUsed[s];
     let pick = 0;
@@ -3509,12 +3550,12 @@ function botAnswer(pi) {
       }
     }
     delete b.coinsUsed[s];
-    return answer(pick);
-  }
-  if (a.kind === 'golf') {
+    return botCmd('answer', pick);
+  },
+  golf: ({ b, a, s, o, me, p, f, oc, pi }) => {
     const L = sideUnits(s);
     const i = L.indexOf('п') >= 0 ? L.indexOf('п') : L.indexOf('о') >= 0 ? L.indexOf('о') : -1;
-    if (i < 0) return answer(null);
+    if (i < 0) return botCmd('answer', null);
     const m0 = curMargin(s);
     const sv = [...L];
     const L2 = [...L];
@@ -3524,9 +3565,9 @@ function botAnswer(pi) {
     const m1 = curMargin(s);
     setSideUnits(s, sv);
     delete b.golf[s];
-    return answer((m1.win && !m0.win) || (m1.win === m0.win && m1.d > m0.d + 0.5) ? i : null);
-  }
-  if (a.kind === 'supreq') {
+    return botCmd('answer', (m1.win && !m0.win) || (m1.win === m0.win && m1.d > m0.d + 0.5) ? i : null);
+  },
+  supreq: ({ b, a, s, o, me, p, f, oc, pi }) => {
     let best = null,
       bv = 0;
     for (const t of a.opts) {
@@ -3537,9 +3578,9 @@ function botAnswer(pi) {
         best = t;
       }
     }
-    return answer(best);
-  }
-  if (a.kind === 'saleme') {
+    return botCmd('answer', best);
+  },
+  saleme: ({ b, a, s, o, me, p, f, oc, pi }) => {
     const m0 = curMargin(s);
     let best = null,
       bv = -1e9;
@@ -3553,9 +3594,9 @@ function botAnswer(pi) {
         best = i;
       }
     }
-    return answer(m0.win && bv < 10 ? null : best);
-  }
-  if (a.kind === 'gulmatar') {
+    return botCmd('answer', m0.win && bv < 10 ? null : best);
+  },
+  gulmatar: ({ b, a, s, o, me, p, f, oc, pi }) => {
     const A = [...sideUnits(s)],
       Bv = [...sideUnits(o)];
     let pick = 0,
@@ -3573,32 +3614,52 @@ function botAnswer(pi) {
     }
     setSideUnits(s, A);
     setSideUnits(o, Bv);
-    return answer(pick);
-  }
-  if (a.kind === 'alatar') {
+    return botCmd('answer', pick);
+  },
+  alatar: ({ b, a, s, o, me, p, f, oc, pi }) => {
     const m = curMargin(s);
-    if (!m.win && m.d < -4 && s === 'd') return answer(sideUnits(s).map((_, i) => i));
-    return answer([]);
-  }
-  if (a.kind === 'saruman') {
+    if (!m.win && m.d < -4 && s === 'd')
+      return botCmd(
+        'answer',
+        sideUnits(s).map((_, i) => i)
+      );
+    return botCmd('answer', []);
+  },
+  saruman: ({ b, a, s, o, me, p, f, oc, pi }) => {
     const L = sideUnits(o);
     let bi = -1;
     L.forEach((u, i) => {
       if (u !== 'о' && (bi < 0 || UNIT[u].str > UNIT[L[bi]].str)) bi = i;
     });
-    return answer(bi < 0 ? null : bi);
-  }
-  if (a.kind === 'karsh') {
+    return botCmd('answer', bi < 0 ? null : bi);
+  },
+  karsh: ({ b, a, s, o, me, p, f, oc, pi }) => {
     const L = sideUnits(o);
     let bi = -1;
     L.forEach((u, i) => {
       if (u !== 'о' && (bi < 0 || UNIT[u].str > UNIT[L[bi]].str)) bi = i;
     });
-    return answer(bi < 0 ? null : bi);
+    return botCmd('answer', bi < 0 ? null : bi);
+  },
+  bilbo: ({ b, a, s, o, me, p, f, oc, pi }) => {
+    return botCmd('answer', bilboPick(me));
+  },
+  balin: ({ b, a, s, o, me, p, f, oc, pi }) => {
+    return botCmd('answer', null);
   }
-  if (a.kind === 'bilbo') return answer(bilboPick(me));
-  if (a.kind === 'balin') return answer(null);
-  return answer(null);
+};
+function botAnswer(pi) {
+  const b = G.battle,
+    a = b.ask,
+    s = a.side,
+    o = OTH(s),
+    me = bp(s),
+    p = P(me),
+    f = p.f;
+  const oc = b.card[o];
+  const handler = BOT_ANSWERS[a.kind];
+  if (handler) return handler({ b, a, s, o, me, p, f, oc, pi });
+  return botCmd('answer', null);
 }
 function bilboPick(pi) {
   if (G.arken.find(i => P(i).alive) !== pi) return 'arken';
@@ -3616,7 +3677,7 @@ function botKill(pi) {
     .sort((x, y) => x.v - y.v)
     .slice(0, n)
     .map(x => x.i);
-  killAnswer(idx);
+  botCmd('killAnswer', idx);
 }
 function botRetreat(pi) {
   const b = G.battle,
@@ -3642,41 +3703,53 @@ function botRetreat(pi) {
       }
       return opts[0];
     });
-    return retreatAnswer(null, per);
+    return botCmd('retreatAnswer', null, per);
   }
-  retreatAnswer(opts[0]);
+  botCmd('retreatAnswer', opts[0]);
 }
 function botPost(pi) {
   const q = G.battle.ask;
   if (q.kind === 'elrond') {
     const nx = elrondPeek();
-    return postAnswer(/^[DFHJL]/.test(nx) || !!(EVMAP[nx].fac && !EVMAP[nx].fac.includes(P(pi).f)));
+    return botCmd('postAnswer', /^[DFHJL]/.test(nx) || !!(EVMAP[nx].fac && !EVMAP[nx].fac.includes(P(pi).f)));
   }
-  if (q.kind === 'bilbo') return postAnswer(bilboPick(pi));
+  if (q.kind === 'bilbo') return botCmd('postAnswer', bilboPick(pi));
   if (q.kind === 'pengolod') {
     const en = bp(OTH(q.side));
     const k = ['ring', 'arken', 'palantir'].sort((x, y) => G[x].indexOf(en) - G[y].indexOf(en))[0];
-    return postAnswer(k);
+    return botCmd('postAnswer', k);
   }
-  postAnswer(null);
+  botCmd('postAnswer', null);
 }
 function botRing() {
+  const b = G.battle;
+  if (!b || b.stage !== 'reveal' || b.ring || G.ringUsed || b.botRing) return;
+  botDecideFairly(
+    G.ring.find(i => P(i).alive),
+    botRingOnce
+  );
+}
+function botRingOnce() {
   // решение о Кольце, если оно у бота
   const b = G.battle;
   if (!b || b.stage !== 'reveal' || b.ring || G.ringUsed || b.botRing) return;
   const rt = G.ring.find(i => P(i).alive);
   if (!isBot(rt) || (rt !== b.att && rt !== b.def)) return;
-  b.botRing = true;
   const side = rt === b.att ? 'a' : 'd';
   const r0 = battleCalc();
-  if (battleWinner(r0, b.card.a, b.card.d) === side) return;
+  if (battleWinner(r0, b.card.a, b.card.d) === side) return botCmd('botRingDecision', null);
+  // пробуем: поможет ли Кольцо выиграть (на копии, партия не меняется)
   b.ring = side;
   const r1 = battleCalc();
-  if (battleWinner(r1, b.card.a, b.card.d) !== side || rnd() > botLv(rt).ring) b.ring = null;
-  else b.notes.push(`${P(rt).f} использует Кольцо.`);
+  b.ring = null;
+  const use = battleWinner(r1, b.card.a, b.card.d) === side && rnd() <= botLv(rt).ring;
+  botCmd('botRingDecision', use ? side : null);
 }
 
 // ---------- владычество ----------
+
+// ---- js/engine/bots/build.js ----
+// Боты: владычество
 function botBuild(pi) {
   const lv = botLv(pi),
     st = botStyle(),
@@ -3738,23 +3811,26 @@ function botBuild(pi) {
     for (const x of sc) {
       if (x.v < 0.4) break;
       if (COST[x.w === 'up_к' || x.w === 'up_э' ? 'up' : x.w] > p.coins) continue;
-      if (!buyAt(x.t, x.w, pi)) {
+      if (!botCmd('buyAt', x.t, x.w, pi)) {
         done = true;
         break;
       }
     }
     if (!done) break;
   }
-  buildDone(pi);
+  botCmd('buildDone', pi);
 }
 
 // ---------- один шаг бота ----------
+
+// ---- js/engine/bots/step.js ----
+// Боты: один шаг бота и честная игра (решение по догадке)
 function botAct() {
   const pi = decider();
   if (!isBot(pi)) return false;
   const b = G.battle;
   if (G.phase === 'event' && !b) {
-    evAuto(true);
+    botCmd('evAuto', true);
     return;
   }
   if (b) {
@@ -3764,21 +3840,20 @@ function botAct() {
       let side = A && !Dd ? 'a' : Dd && !A ? 'd' : null;
       if (!side && !A && !Dd && botLv(pi).v2) side = botNeutralSide(pi);
       if (side && bp(side) !== pi && !isBot(bp(side))) {
-        b.supOffer = { t: b.supQ[0], side, from: pi };
-        return;
+        return botCmd('botOfferSupport', side, pi);
       } // бот сам предлагает помощь, человек решает, принять ли
-      return supportChoose(side);
+      return botCmd('supportChoose', side);
     }
-    if (b.stage === 'cardA') return pickCard(botPickCard('a', pi));
-    if (b.stage === 'cardD') return pickCard(botPickCard('d', pi));
-    if (b.stage === 'repick') return pickCard(botPickCard(b.repickSide, pi));
+    if (b.stage === 'cardA') return botCmd('pickCard', botPickCard('a', pi));
+    if (b.stage === 'cardD') return botCmd('pickCard', botPickCard('d', pi));
+    if (b.stage === 'repick') return botCmd('pickCard', botPickCard(b.repickSide, pi));
     if (b.stage === 'choice') return botAnswer(pi);
     if (b.stage === 'kill') return botKill(pi);
     if (b.stage === 'retreat') return botRetreat(pi);
     if (b.stage === 'post') return botPost(pi);
     if (b.stage === 'reveal') {
       botRing();
-      return battleResolve();
+      return botCmd('battleResolve');
     }
     return;
   }
@@ -3794,37 +3869,125 @@ function botFallback() {
   if (!isBot(pi)) return;
   if (b) {
     const p = P(pi);
-    if (b.stage === 'support') return supportChoose(null);
-    if (b.stage === 'cardA' || b.stage === 'cardD' || b.stage === 'repick') return pickCard(p.hand[0]);
+    if (b.stage === 'support') return botCmd('supportChoose', null);
+    if (b.stage === 'cardA' || b.stage === 'cardD' || b.stage === 'repick')
+      return botCmd('pickCard', p.hand[0]);
     if (b.stage === 'choice')
-      return answer(
+      return botCmd(
+        'answer',
         b.ask.kind === 'alatar' ? [] : b.ask.kind === 'coins' || b.ask.kind === 'gulmatar' ? 0 : null
       );
-    if (b.stage === 'kill') return killAnswer([...Array(b.ask.n).keys()]);
-    if (b.stage === 'retreat') return retreatAnswer(b.ask.opts[0]);
-    if (b.stage === 'post') return postAnswer(null);
-    if (b.stage === 'reveal') return battleResolve();
+    if (b.stage === 'kill') return botCmd('killAnswer', [...Array(b.ask.n).keys()]);
+    if (b.stage === 'retreat') return botCmd('retreatAnswer', b.ask.opts[0]);
+    if (b.stage === 'post') return botCmd('postAnswer', null);
+    if (b.stage === 'reveal') return botCmd('battleResolve');
     return;
   }
-  if (G.phase === 'plan') return planDone(pi);
-  if (G.phase === 'palantir') return palantirDone();
+  if (G.phase === 'plan') return botCmd('planDone', pi);
+  if (G.phase === 'palantir') return botCmd('palantirDone');
   if (G.phase === 'attack') {
+    botCmd('botDropAttack', pi);
+    return botCmd('afterAttackStep');
+  }
+  if (G.phase === 'build') return botCmd('buildDone', pi);
+}
+// ---------- честная игра ботов ----------
+// Все действия бота идут через botCmd. Бот решает на botBelief — партии, где
+// чужие тайны заменены случайной правдоподобной раскладкой, — а записанные
+// действия потом повторяются на настоящей партии. Так бот не видит чужих карт,
+// сброса, монет и приказов до раскрытия.
+const BOT_CMD_FNS = {
+  answer: (...a) => answer(...a),
+  pickCard: (...a) => pickCard(...a),
+  supportChoose: (...a) => supportChoose(...a),
+  battleResolve: () => battleResolve(),
+  killAnswer: (...a) => killAnswer(...a),
+  retreatAnswer: (...a) => retreatAnswer(...a),
+  postAnswer: (...a) => postAnswer(...a),
+  attackPickFrom: (...a) => attackPickFrom(...a),
+  attackPickTo: (...a) => attackPickTo(...a),
+  attackGo: () => attackGo(),
+  attackCancelOrder: () => attackCancelOrder(),
+  afterAttackStep: () => afterAttackStep(),
+  setOrder: (...a) => setOrder(...a),
+  palantirDone: () => palantirDone(),
+  evAuto: (...a) => evAuto(...a),
+  planDone: (...a) => planDone(...a),
+  buildDone: (...a) => buildDone(...a),
+  buyAt: (...a) => buyAt(...a),
+  // действия, которые раньше бот делал прямо в партии
+  botCountAttack: pi => {
+    const S = G.solo;
+    if (!S.bc || S.bc.r !== G.round) S.bc = { r: G.round };
+    S.bc[pi] = (S.bc[pi] || 0) + 1;
+  },
+  attackSetTakeList: take => {
+    const set = new Set(take);
+    if (G.sel) G.sel.take = G.units[G.sel.from].map((_, i) => set.has(i));
+  },
+  attackResetTo: from => {
+    G.sel = { stage: 'to', from, k: G.orders[from] ? G.orders[from].k : 'A0', take: [] };
+  },
+  botRingDecision: side => {
+    const b = G.battle;
+    if (!b) return;
+    b.botRing = true;
+    if (side) {
+      b.ring = side;
+      b.notes.push(`${P(bp(side)).f} использует Кольцо.`);
+    }
+  },
+  botOfferSupport: (side, from) => {
+    const b = G.battle;
+    if (b) b.supOffer = { t: b.supQ[0], side, from };
+  },
+  botClearOrders: pi => {
+    G.orders = G.orders.map(x => (x && x.p === pi ? null : x));
+  },
+  botDropAttack: pi => {
     const t = G.orders.findIndex(o => o && o.p === pi && ORD[o.k].t === 'A');
-    if (t >= 0) {
-      G.orders[t] = null;
-    } else {
+    if (t >= 0) G.orders[t] = null;
+    else
       G.orders.forEach((o, x) => {
         if (o && o.p === pi && ORD[o.k].t === 'D') {
           G.thrKeep = G.thrKeep || {};
           G.thrKeep[x] = true;
         }
       });
-    }
-    return afterAttackStep();
   }
-  if (G.phase === 'build') return buildDone(pi);
+};
+let BOT_REC = null; // записанные действия бота (пока он решает на догадке)
+function botCmd(name, ...args) {
+  if (BOT_REC && !window._SIM) BOT_REC.push([name, args]);
+  return BOT_CMD_FNS[name](...args);
+}
+// Решение бота pi по его догадке о партии; действия применяются к настоящей партии.
+// apply=false — только узнать, что бот решил (для проверок), партия не меняется.
+function botDecideFairly(pi, decide, apply = true) {
+  if (BOT_REC || window._SIM || pi == null || !P(pi)) return decide();
+  const real = G;
+  G = botBelief(pi);
+  BOT_REC = [];
+  let rec;
+  try {
+    decide();
+  } finally {
+    rec = BOT_REC;
+    BOT_REC = null;
+    G = real;
+  }
+  if (!apply) return rec;
+  for (const [name, args] of rec) BOT_CMD_FNS[name](...args);
+}
+// Что бот, который сейчас решает, сделал бы (без изменения партии)
+function botIntent() {
+  return botDecideFairly(decider(), botStepOnce, false);
 }
 function botStep() {
+  botDecideFairly(decider(), botStepOnce);
+  if (G && G.gate && G.solo) G.gate = null;
+}
+function botStepOnce() {
   const before = JSON.stringify([
     G.battle && G.battle.supOffer,
     G.phase,
@@ -3864,6 +4027,9 @@ function botStep() {
 }
 
 // ---------- обучение ----------
+
+// ---- js/engine/bots/learn.js ----
+// Боты: обучение на партиях человека
 function botLearn() {
   if (!G || !G.solo) return;
   const S = G.solo,
@@ -3913,67 +4079,12 @@ function botLearn() {
   }
 }
 
-// ---------- связь с интерфейсом ----------
+// Показывать ли бои между ботами (настройка игрока в этом браузере)
 function skipBotBattles() {
   try {
     return localStorage.getItem('ring_skipbb') === '1';
   } catch (e) {
     return false;
-  }
-}
-function resultOpen() {
-  return false;
-  const lb = G && G.lastBattle;
-  if (!lb || G.battle) return false;
-  if (window._skipB && lb.id !== window._skipFrom) {
-    window._seenb = lb.id;
-    window._skipB = false;
-    return false;
-  }
-  return window._seenb !== lb.id && !(typeof seenB === 'function' && seenB(lb.id));
-}
-let botT = null;
-function botHook() {
-  if (!G || !G.solo || G.paused) return;
-  if (G.online) return; // в сетевой игре ботами управляет сервер
-  if (NET.on && G.phase === 'plan' && G.online && !G.battle) {
-    for (const k of Object.keys(G.solo.bots)) {
-      const pi = +k;
-      if (!P(pi).alive || (G.ready && G.ready[pi]) || G.phase !== 'plan') continue;
-      try {
-        botPlan(pi);
-      } catch (e) {
-        console.error('bot plan', e);
-      }
-      if (G.phase === 'plan' && !(G.ready && G.ready[pi]))
-        try {
-          planDone(pi);
-        } catch (e) {}
-    }
-    if (G.phase === 'plan') return;
-  }
-  try {
-    botLearn();
-  } catch (e) {}
-  try {
-    botRing();
-  } catch (e) {}
-  if (!NET.on && resultOpen() && !skipBotBattles()) return; // ждём, пока человек закроет итог боя
-  if (botBusy() && !botT) {
-    const b = G.battle;
-    const nb = Object.keys(G.solo.bots).length;
-    const d =
-      (nb > 3 ? 0.5 : 1) *
-      (b ? (b.stage === 'cardA' || b.stage === 'cardD' ? 900 : 650) : G.phase === 'build' ? 800 : 600);
-    botT = setTimeout(
-      () => {
-        botT = null;
-        if (!G || !G.solo) return;
-        botStep();
-        render();
-      },
-      d * (window.BOT_SPEED || 1)
-    );
   }
 }
 
@@ -4464,7 +4575,7 @@ function elrondBottom() {
 // =====================================================================
 // Реестр свойств героев.
 // Здесь в одном месте описано, что делает каждая карта героя. Движок
-// (battle.js, attack.js, build.js, core.js, bots.js) сам не знает имён
+// (battle.js, attack.js, build.js, core.js, bots/) сам не знает имён
 // героев: он спрашивает реестр «есть ли у этой карты такое свойство» и
 // вызывает нужный обработчик в нужный момент боя.
 //
@@ -5687,6 +5798,103 @@ for (const [name, fx] of Object.entries(HERO_FX)) {
   if (fx.post) HERO_POST[fx.post.kind] = Object.assign({ hero: name }, fx.post);
 }
 
+// ---- js/engine/secrets.js ----
+// =====================================================================
+// Тайная информация (книга правил, стр. 11): карты героев на руке, сброс,
+// монеты, выбранная в бою карта и приказы до раскрытия. Союзники видят
+// монеты и приказы друг друга. Следующее событие знает только тот, у кого
+// на руке Элронд.
+//
+// playerView(pi) — партия глазами игрока pi: тайное заменено заглушками
+//   (так сервер отправляет партию игроку).
+// botBelief(pi) — партия, какой её может представить себе бот pi: тайное
+//   заменено правдоподобной случайной раскладкой. Бот решает по ней,
+//   а ход применяется к настоящей партии — так боты играют честно.
+// =====================================================================
+
+const HIDDEN_CARD_STAGES = ['cardA', 'cardD', 'repick'];
+
+// Видит ли игрок pi тайное игрока q, которое открыто союзникам (монеты, приказы)
+function seesAllyInfo(pi, q) {
+  return q === pi || (pi != null && allied(q, pi));
+}
+
+function playerView(pi) {
+  const V = JSON.parse(JSON.stringify(G));
+  V.players.forEach((p, q) => {
+    if (q === pi) return;
+    p.hand = p.hand.map(() => -1);
+    p.discard = p.discard.map(() => -1);
+    if (!seesAllyInfo(pi, q)) p.coins = null;
+    p.tok = typeof p.tok === 'string' && p.tok.startsWith('bot-') ? 'bot-' + q : 'player-' + q;
+  });
+  hideForeignOrders(V, pi, o => ({ p: o.p, k: Object.keys(ORD)[0], hid: true }));
+  hideBattleCards(V, pi, c => ({ f: c.f, i: -1, own: c.own, hid: true }));
+  hideEvents(V, pi);
+  if (Array.isArray(V.chat))
+    V.chat = V.chat.filter(m => m.to == null || m.to < 0 || m.p === pi || m.to === pi);
+  V.hist = pi != null && V.hist && V.hist[pi] ? { [pi]: V.hist[pi] } : {};
+  return V;
+}
+
+function botBelief(pi) {
+  const V = JSON.parse(JSON.stringify(G));
+  const hiddenCards = {}; // игрок -> карты, которые бот не видит (рука, сброс, карта в бою до вскрытия)
+  V.players.forEach((p, q) => {
+    if (q === pi) return;
+    hiddenCards[q] = p.hand.concat(p.discard);
+    if (!seesAllyInfo(pi, q)) p.coins = guessCoins(q);
+  });
+  hideBattleCards(V, pi, c => {
+    hiddenCards[c.own] = (hiddenCards[c.own] || []).concat([c.i]);
+    return { ...c, guess: true };
+  });
+  // карты сортируются перед перемешиванием: догадка не должна зависеть от того, где карты лежат на самом деле
+  for (const [q, cards] of Object.entries(hiddenCards))
+    dealGuess(V, +q, shuffled(cards.sort((x, y) => x - y)));
+  hideForeignOrders(V, pi, () => null);
+  hideEvents(V, pi);
+  V.hist = {};
+  return V;
+}
+// Раскладка-догадка: те же количества карт на руке, в сбросе и в бою, но какие именно — случайно
+function dealGuess(V, q, cards) {
+  const p = V.players[q];
+  const b = V.battle;
+  const inBattle =
+    b && b.card ? ['a', 'd'].filter(s => b.card[s] && b.card[s].guess && b.card[s].own === q) : [];
+  for (const s of inBattle) b.card[s] = { f: b.card[s].f, i: cards.pop(), own: q };
+  p.hand = cards.splice(0, p.hand.length);
+  p.discard = cards;
+}
+// Сколько монет может быть у соперника: по его доходу
+function guessCoins(q) {
+  return Math.max(1, income(q));
+}
+
+// Во время замыслов чужие приказы не видны (союзникам — видны)
+function hideForeignOrders(V, pi, mask) {
+  if (V.phase !== 'plan') return;
+  V.orders = V.orders.map(o => (o && !seesAllyInfo(pi, o.p) ? mask(o) : o));
+}
+// Пока соперник выбирает карту, ваша ему не видна
+function hideBattleCards(V, pi, mask) {
+  const b = V.battle;
+  if (!b || !b.card || !HIDDEN_CARD_STAGES.includes(b.stage)) return;
+  for (const side of ['a', 'd']) {
+    const owner = side === 'a' ? b.att : b.def;
+    const c = b.card[side];
+    // свою карту игрок знает, даже если её забрал соперник (Грима)
+    if (c && owner !== pi && c.own !== pi) b.card[side] = mask(c);
+  }
+}
+// Порядок колоды событий не знает никто; следующее событие — только владелец Элронда
+function hideEvents(V, pi) {
+  for (const k of ['evDeck', 'evDeck2']) if (Array.isArray(V[k])) V[k] = shuffled(V[k]);
+  const elrond = pi != null && G.players[pi] && G.players[pi].alive && handHas(pi, 'seesNextEvent');
+  if (!elrond) V.nextEv = null;
+}
+
 // ---- js/engine/session.js ----
 // =====================================================================
 // Правила ведения партии: пауза, таймер хода, пропуск хода.
@@ -5990,6 +6198,23 @@ function startLobbyGame(lobby) {
   G.v = 1;
 }
 
+// ----- старые сохранения и игра на одном устройстве -----
+// Сохранение из старой версии: событие или реликвия, которых больше нет, убираются
+function fixOldState() {
+  if (!G) return;
+  if (G.relic != null && !RELICS[G.relic]) G.relic = null;
+  if (G.event && !EVMAP[G.event]) G.event = null;
+  if (
+    G.nextEv &&
+    ((G.nextEv.t === 'r' && !RELICS[G.nextEv.i]) || (G.nextEv.t === 'e' && !EVMAP[G.nextEv.id]))
+  )
+    G.nextEv = null;
+}
+// Экран «передайте устройство» не нужен, когда ходят только боты и один человек
+function clearSoloGate() {
+  if (G && G.solo && G.gate) G.gate = null;
+}
+
 // ---- js/engine/commands.js ----
 // =====================================================================
 // Команды игроков.
@@ -6157,10 +6382,18 @@ function runCommand(pi, name, args) {
     allied,
     teamOf,
     log,
+    playerView,
+    botBelief,
+    ADJ,
+    N,
+    T,
+    UNIT,
+    COMMANDS,
     ORD,
     HEROES,
     FACTIONS,
     MAX_PLAYERS,
     BOT_LV,
+    fns: {active, actorNow, addPrev, afterAttackStep, aggrEff, aliveCount, aliveN, alivePlayers, allied, amandilTargets, answer, applyAct, applyAuto, applyHand, applyOff, applyOwn, applyPalantirConflicts, applyRelic, applySupPre, army, ask, atkOrd, attackBack, attackCancelOrder, attackGo, attackPickFrom, attackPickTo, attackSetTake, attacksLeft, balinTargets, base, battleCalc, battleOrder, battleResolve, battleStage, battleWinner, bilboPick, bldCount, botAct, botAnswer, botAttack, botBelief, botBuild, botBusy, botCmd, botDecideFairly, botFallback, botIntent, botKill, botLearn, botLv, botMem, botMemSave, botNeutralSide, botNoise, botPalantir, botPickCard, botPlan, botPlanCore, botPlanOnce, botPlanSearch, botPost, botRetreat, botRing, botRingOnce, botSetup, botStep, botStepOnce, botStyle, bp, buildDone, buyAt, byStr, calcCore, calcSide, canReach, canRecruitAt, canUndo, canUseRing, cardExp, cardOf, celebornPullback, checkElims, chooseMove, clearBattleOrders, clearSoloGate, cmdArr, cmdInt, cmdObj, cmdSide, cname, coinsPre, commandAllowed, count, curEv, curMargin, dealGuess, decUsed, decider, declareWin, decreeLimit, defWalls, discardBattleCards, discardCard, distMap, drawRelic, effName, elrondBottom, elrondPeek, endBattle, endBoost, endRound, enemiesOf, estAttack, evArrange, evAskUnit, evAuto, evCardBanned, evDeckFresh, evDone, evDraw, evFacBonus, evMineGold, evNext, evNextTxt, evOrdBanned, evOrdMod, evPick, evPickUnit, evQueueFor, evSkip, evStepValid, evTargets, far2, finishCancelled, fixF, fixOldState, fname, foePri, freeT, fxCtx, fxOf, galNote, galProt, gate, guessCoins, handFx, handHas, handHeroes, hasBuildings, hasFort, hasFx, hasWalls, heroBattleRewards, heroExtraDecrees, heroFx, heroPostActions, heroReach, heroesInHand, hideBattleCards, hideEvents, hideForeignOrders, homeOwner, inDiscard, inHand, income, isBot, isOff, killAnswer, killN, learnedAtk, leaveOrigin, load, log, lsKey, menaceTo, migrateNames, migrateTracks, movable, newBattle, newGame, nextAttacker, nextBuilder, nextPlanner, nextPost, nextSupport, normalizeOwners, oppWeights, pairU, palRank, palantirDone, pauseOff, pauseSet, pauseWho, pickCard, planAttackCands, planDefense, planDone, planEligible, planPickAttacks, planRestDefense, planSupport, playerView, posValue, postAnswer, powerOf, preAdj, recordLastBattle, refillHand, relValue, relicOk, resolve2, resolve3, resolveRandom, retreatAnswer, retreatOptions, revealOrders, rewardUnitsLost, ringHolder, ringRank, rowFor, runCommand, runPre, save, seesAllyInfo, selStage, setOrder, setSideUnits, setTurnSecRule, shuffled, sideFx, sideUnits, sideUnitsPower, simPrep, simRound, simWith, simul, sinkTracks, sirenKill, skipAttacks, skipBattleStep, skipBotBattles, skipFor, spendCost, stakeOf, stall, startAttacks, startBuild, startEvents, startLobbyGame, startPlan, startPre, strength, supEst, supOK, supOfferAnswer, supportChoose, supportCounts, supportPower, supportPreset, supportRequest, surrender, tValue, takeFromHand, taurielPick, teamArmy, teamFocus, teamName, teamOf, terrCount, thrOn, threat, timeoutAct, timeoutAttack, tmKey, trackDown, trackUp, turnSec, turnTimerTick, undoAct, unitStr, useRing, usedOrders, wallsPower}
   };
 }

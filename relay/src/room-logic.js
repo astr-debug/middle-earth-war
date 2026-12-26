@@ -165,6 +165,11 @@ export class RoomLogic {
   // ----- то, что сервер делает сам: боты, таймер хода, пропуск хода -----
   // Вызывается по таймеру; возвращает время следующего вызова (или null)
   tick(now) {
+    // в комнате никого нет — партия замирает до возвращения кого-нибудь
+    if (this.G && !this.anyHumanOnline()) {
+      this.goneAt = {};
+      return null;
+    }
     // шаги повторяются, пока партия меняется: таймер хода должен увидеть итоговое состояние
     for (let i = 0; i < 20; i++) {
       if (!this.G || this.G.phase === 'over' || this.G.paused) break;
@@ -256,6 +261,10 @@ export class RoomLogic {
     if (G.phase === 'plan' && G.ready && !G.battle) return E.alivePlayers().filter(pi => !G.ready[pi]);
     const a = G.battle ? E.decider() : (E.actorNow() ?? E.decider());
     return a == null ? [] : [a];
+  }
+  // Кто-то из людей в комнате (в том числе выбывший игрок, который досматривает партию)
+  anyHumanOnline() {
+    return this.online.size > 0;
   }
   isGone(pi) {
     const p = this.G.players[pi];

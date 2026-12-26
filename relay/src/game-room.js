@@ -5,6 +5,10 @@ import { makeEngine } from './engine.gen.js';
 import { RoomLogic } from './room-logic.js';
 
 const STORE_KEY = 'room';
+const DAY = 24 * 60 * 60 * 1000;
+const KEEP_EMPTY_MS = { lobby: DAY, over: DAY, game: 14 * DAY }; // сколько хранить комнату, где никого нет
+const MAX_MESSAGE = 64 * 1024; // больше игроку присылать нечего
+const RATE = { perSecond: 20 }; // защита от потока сообщений с одного соединения
 
 export class GameRoom {
   constructor(ctx, env) {
@@ -45,6 +49,7 @@ export class GameRoom {
 
   async webSocketMessage(ws, raw) {
     const tok = this.tokOf(ws);
+    if ((raw.length || raw.byteLength || 0) > MAX_MESSAGE || this.tooFast(tok)) return;
     let m;
     try {
       m = JSON.parse(typeof raw === 'string' ? raw : new TextDecoder().decode(raw));
@@ -75,7 +80,29 @@ export class GameRoom {
   }
 
   async alarm() {
+    // давно пустая комната удаляется целиком
+    const cleanAt = await this.ctx.storage.get('cleanAt');
+    if (cleanAt && Date.now() >= cleanAt && this.logic.online.size === 0) {
+      await this.ctx.storage.deleteAll();
+      return;
+    }
     await this.settle();
+  }
+  // Не больше RATE.perSecond сообщений в секунду от одного игрока; лишние молча отбрасываются
+  tooFast(tok) {
+    const now = Date.now();
+    this.rate = this.rate || {};
+    const r = (this.rate[tok] =
+      this.rate[tok] && now - this.rate[tok].t < 1000 ? this.rate[tok] : { t: now, n: 0 });
+    r.n++;
+    return r.n > RATE.perSecond;
+  }
+  // Когда удалить комнату, если в ней никого не будет
+  cleanupTime() {
+    if (this.logic.online.size) return null;
+    const G = this.logic.G;
+    const kind = !G ? 'lobby' : G.phase === 'over' ? 'over' : 'game';
+    return Date.now() + KEEP_EMPTY_MS[kind];
   }
 
   // Довести комнату до покоя: ходы ботов и таймеры, сохранить, разослать, завести будильник
@@ -86,7 +113,10 @@ export class GameRoom {
       this.logic.broadcast();
       await this.updateDirectory();
     }
-    if (due != null) await this.ctx.storage.setAlarm(Math.max(due, Date.now() + 20));
+    const cleanAt = this.cleanupTime();
+    await this.ctx.storage.put('cleanAt', cleanAt);
+    const wake = [due, cleanAt].filter(t => t != null);
+    if (wake.length) await this.ctx.storage.setAlarm(Math.max(Math.min(...wake), Date.now() + 20));
     else await this.ctx.storage.deleteAlarm();
   }
 
