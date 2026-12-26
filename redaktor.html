@@ -136,7 +136,7 @@ label.ck{display:flex;gap:8px;align-items:center}
 </div>
 <div id="wrap">
   <svg id="map" viewBox="0 660 5120 3436" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Карта Средиземья">
-    <image href="map.jpg" x="0" y="660" width="5120" height="3436" opacity=".85" preserveAspectRatio="none"/>
+    <image href="map.jpg?v=2612b" x="0" y="660" width="5120" height="3436" opacity=".85" preserveAspectRatio="none"/>
     <g id="gT"></g><g id="gA"></g><g id="gL"></g><g id="gN"></g><g id="gX"></g>
   </svg>
   <div id="zoom"><button onclick="zoomBy(1/1.4)" aria-label="Приблизить">+</button><button onclick="zoomBy(1.4)" aria-label="Отдалить">−</button><button onclick="fitView()" aria-label="Вся карта" style="font-size:14px">⤢</button></div>
@@ -480,7 +480,7 @@ function idb(){ return new Promise((res,rej)=>{ const r=indexedDB.open('map_edit
 async function idbSet(k,v){ try{ const db=await idb(); await new Promise((res,rej)=>{ const tx=db.transaction('kv','readwrite'); v==null?tx.objectStore('kv').delete(k):tx.objectStore('kv').put(v,k); tx.oncomplete=res; tx.onerror=()=>rej(tx.error); }); }catch(e){ toast('Не удалось сохранить фон в браузере'); } }
 async function idbGet(k){ try{ const db=await idb(); return await new Promise(res=>{ const q=db.transaction('kv').objectStore('kv').get(k); q.onsuccess=()=>res(q.result); q.onerror=()=>res(null); }); }catch(e){ return null; } }
 function applyBG(){ const im=document.querySelector('#map image'); if(BG&&BG.data){ im.setAttribute('href',BG.data); im.setAttribute('preserveAspectRatio',BG.fit==='none'?'none':'xMidYMid meet'); }
-  else { im.setAttribute('href','map.jpg'); im.setAttribute('preserveAspectRatio','none'); }
+  else { im.setAttribute('href','map.jpg?v=2612b'); im.setAttribute('preserveAspectRatio','none'); }
   $('bginfo').innerHTML=BG&&BG.data?`Своя картинка ${BG.w}×${BG.h}${BG.w<2560?' <span style="color:#ffb08a">— маловато, лучше от 2560 в ширину</span>':''}`:'Стандартная карта Средиземья'; $('bgfit').value=BG&&BG.fit||'meet'; $('bgfit').disabled=!(BG&&BG.data); }
 function loadBG(f){ if(!/^image\//.test(f.type)) return alert('Это не картинка. Подойдут JPG, PNG или WEBP.');
   const r=new FileReader(); r.onload=()=>{ const img=new Image(); img.onload=()=>{ BG={data:r.result,fit:'meet',w:img.naturalWidth,h:img.naturalHeight}; idbSet('bg',BG); applyBG(); toast('Фон заменён. Чтобы рисовать территории с нуля, нажмите «Рисовать с нуля».'); }; img.onerror=()=>alert('Не получилось открыть картинку'); img.src=r.result; }; r.readAsDataURL(f); }
