@@ -43,7 +43,8 @@
 //  Пока карта на руке (hand: {...}):
 //    units, card, marks — добавки к силе в бою (с пояснением)
 //    onBattleEnd(c), onUnitsLost(pi,n) — монеты
-//    extraDecree, mineGold, defenseOrderAttacks, moveReach, seesNextEvent
+//    extraDecree, mineGold, defenseOrderAttacks, moveReach, seesNextEvent,
+//    numenorDefense (Амандиль: поддержка из Нуменора при обороне, не больше 3)
 //
 //  Для ботов:
 //    bot(c)             — грубая оценка до боя: c.my / c.op
@@ -846,16 +847,10 @@ heroFx('Келеборн', { pushesTwo: true });
 // =====================================================================
 // Треки
 // =====================================================================
+// За каждое пройденное деление трека Палантира (включая текущее) противник теряет 1 силы войск
 heroFx('Тар-Палантир', {
-  auto(c) {
-    if (c.b.tpDone) return;
-    c.b.tpDone = true;
-    trackUp('palantir', c.me, 1);
-    c.b.notes.push('Тар-Палантир: +1 деление на треке Палантира.');
-  },
-  // противник теряет силу войск за каждое деление, пройденное владельцем вверх по треку Палантира
   foeUnitsLate(c, v) {
-    const k = Math.max(0, G.palantir.length - 1 - G.palantir.indexOf(c.foe));
+    const k = Math.max(0, G.players.length - G.palantir.indexOf(c.foe));
     if (!(k && v)) return v;
     const now = Math.max(0, v - k);
     c.hfx.push(`Тар-Палантир противника: −${v - now} к силе войск`);
@@ -996,8 +991,8 @@ heroFx('Ган-Бури-Ган', {
   }
 });
 heroFx('Балин', { hand: { moveReach: (from, pi) => balinTargets(from, pi) } });
-heroFx('Амандиль', { hand: { moveReach: (from, pi) => amandilTargets(from, pi) } });
-heroFx('Тар-Альдарион', { hand: { numenorSupport: true } });
+// Амандиль на руке: переброска из Нуменора на свободное побережье и поддержка из Нуменора при обороне
+heroFx('Амандиль', { hand: { moveReach: (from, pi) => amandilTargets(from, pi), numenorDefense: true } });
 
 // =====================================================================
 // Сила карты
@@ -1090,12 +1085,21 @@ heroFx('Бифур, Бофур, Бомбур', {
   }
 });
 heroFx('Рогаш', { extra: (c, v) => (c.s === 'a' ? v + sideUnits(c.o).length : v) });
-heroFx('Кирьятур', { extra: (c, v) => v + countOf(sideUnits(c.s), 'п') });
+// Кирьятур: мечей и щитов столько, какова сила вашего приказа в этом бою
+heroFx('Кирьятур', {
+  marks(c, m) {
+    const k = Math.max(0, c.orderV || 0);
+    m.sw += k;
+    m.sh += k;
+  }
+});
+heroFx('Тар-Альдарион', { extra: (c, v) => v + countOf(sideUnits(c.s), 'п') });
 heroFx('Теоден', {
   extra: (c, v) => v + c.cav,
   botKeep: (pi, f) => (P(pi).hand.some(x => ['Хама', 'Гамлинг'].includes(HEROES[f][x][0])) ? 1 : 0)
 });
-heroFx('Эльрос Тар-Миньятур', { walls: (c, v) => (c.s === 'd' && hasWalls(c.b.to) ? v * 2 : v) });
+// Эльрос: +1 к силе карты, пока территория «Нуменор» ваша
+heroFx('Эльрос Тар-Миньятур', { card: (c, v) => (NUM_T >= 0 && G.owner[NUM_T] === c.me ? v + 1 : v) });
 
 // =====================================================================
 // Мечи и щиты

@@ -275,7 +275,8 @@ def online_tests(br, base):
     play(5000)
     v1 = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.v"); play(6000)
     v2 = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.v")
-    check('сеть: без пропавшего игрока партия продолжается', v2 > v1, (v1, v2, srv.evaluate(SRV_STATE)))
+    over = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.phase === 'over'")  # партия могла честно закончиться
+    check('сеть: без пропавшего игрока партия продолжается', v2 > v1 or over, (v1, v2, srv.evaluate(SRV_STATE)))
     B = player('B', 'tokLenaBBBBBB2', '#room=E2ETEST'); B.wait_for_timeout(800)
     check('сеть: вернувшийся игрок снова на своём месте', B.evaluate("NET.you") == 1 - va[0] and B.evaluate("G.players[NET.you].hand.every(i=>i>=0)"))
     ctx.close()

@@ -35,6 +35,7 @@ function fight(heroA, heroD, opts = {}) {
     G.players[pi].discard = [];
   }
   if (opts.coins) opts.coins.forEach((c, i) => (G.players[i].coins = c));
+  if (opts.setup) opts.setup(E, G);
   F.newBattle(ta, to, 0, 1, [...G.units[ta]], opts.order || 'A1');
   const b = G.battle;
   Object.assign(b, {
@@ -116,9 +117,37 @@ test('герои: Оин в обороне ослабляет каждый от�
   const { r } = fight(PLAIN, 'Оин', { aUnits: ['п', 'к'] });
   eq(r.a.units, 0 + 1, 'сила войск атакующего (пехота 0, кавалерия 1)');
 });
-test('герои: Эльрос удваивает защиту крепости', () => {
-  const { r } = fight(PLAIN, 'Эльрос Тар-Миньятур', { fort: true });
-  eq(r.d.walls, 6, 'защита');
+test('герои: Эльрос — +1 к силе карты, пока Нуменор ваш', () => {
+  const card = E => E.HEROES['Нуменор'].find(c => c[0] === 'Эльрос Тар-Миньятур')[1];
+  const mine = fight(PLAIN, 'Эльрос Тар-Миньятур');
+  eq(mine.r.d.card, card(mine.E) + 1, 'Нуменор у защитника');
+  const lost = fight(PLAIN, 'Эльрос Тар-Миньятур', { setup: (E, G) => (G.owner[E.T('Нуменор')] = 0) });
+  eq(lost.r.d.card, card(lost.E), 'Нуменор у противника');
+});
+test('герои: Кирьятур — мечи и щиты по силе своего приказа', () => {
+  const { r, card } = fight('Кирьятур', PLAIN, { order: 'A1' });
+  eq(r.a.sw, card('a', 'Кирьятур')[2] + r.a.order, 'мечи');
+  eq(r.a.sh, card('a', 'Кирьятур')[3] + r.a.order, 'щиты');
+  ok(r.a.order > 0, 'приказ должен давать силу');
+});
+test('герои: Тар-Альдарион — +1 за каждый свой пеший отряд', () => {
+  const plain = fight('Ар-Фаразон Золотой', PLAIN, { aUnits: ['п', 'п', 'к'] });
+  const ta = fight('Тар-Альдарион', PLAIN, { aUnits: ['п', 'п', 'к'] });
+  eq(ta.r.a.extra - plain.r.a.extra, 2, 'прибавка');
+});
+test('герои: Амандиль на руке — поддержка из Нуменора при обороне, не больше 3', () => {
+  const setup = (E, G) => {
+    const n = E.T('Нуменор');
+    G.owner[n] = 1;
+    G.units[n] = ['к', 'к', 'п'];
+  };
+  const without = fight(PLAIN, 'Тар-Минастир', { setup });
+  const withA = fight(PLAIN, 'Тар-Минастир', { setup, dHand: ['Амандиль'] });
+  eq(withA.r.d.support - without.r.d.support, 3, 'поддержка (5 по отрядам, но не больше 3)');
+  ok(
+    withA.r.d.hfx.some(x => x.includes('Амандиль')),
+    'нет пояснения про Амандиля'
+  );
 });
 test('герои: Король-чародей забирает щиты противника себе в мечи', () => {
   const base = fight(PLAIN, 'Боромир');
@@ -139,9 +168,9 @@ test('герои: Элендиль — мечи по своим отрядам, 
   eq(r.a.sw, card('a', 'Элендиль')[2] + 3, 'мечи');
   eq(r.a.sh, card('a', 'Элендиль')[3] + 2, 'щиты');
 });
-test('герои: Тар-Палантир противника уменьшает силу войск', () => {
+test('герои: Тар-Палантир — противник теряет силу войск за пройденные деления трека (включая текущее)', () => {
   const E0 = fight(PLAIN, 'Тар-Палантир', { aUnits: ['к', 'к'] });
   const G = E0.E.G;
-  const k = Math.max(0, G.palantir.length - 1 - G.palantir.indexOf(1));
+  const k = G.players.length - G.palantir.indexOf(1);
   eq(E0.r.a.units, Math.max(0, 4 - k), 'сила войск атакующего');
 });

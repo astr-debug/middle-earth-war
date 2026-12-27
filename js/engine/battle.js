@@ -143,17 +143,16 @@ function newBattle(from, to, att, def, moving, ok) {
     const o = G.orders[n];
     if (o && ORD[o.k].t === 'S' && G.units[n].length) G.battle.supQ.push(n);
   }
-  if (NUM_T >= 0 && !ADJ[to].has(NUM_T) && NUM_T !== to) {
-    const o = G.orders[NUM_T];
-    if (
-      o &&
-      ORD[o.k].t === 'S' &&
-      G.units[NUM_T].length &&
-      (o.p === att || o.p === def) &&
-      handHas(o.p, 'numenorSupport')
-    )
-      G.battle.supQ.push(NUM_T);
-  }
+  // Амандиль на руке у защитника: поддержка из Нуменора без приказа (не больше 3)
+  if (
+    NUM_T >= 0 &&
+    NUM_T !== to &&
+    G.owner[NUM_T] === def &&
+    G.units[NUM_T].length &&
+    !G.battle.supQ.includes(NUM_T) &&
+    handHas(def, 'numenorDefense')
+  )
+    G.battle.amand = NUM_T;
   nextSupport();
 }
 function nextSupport() {
@@ -351,6 +350,7 @@ function supportCounts() {
   const noSup = { a: hasFx('d', 'blocksFoeSupport'), d: hasFx('a', 'blocksFoeSupport') };
   for (const [n, side] of Object.entries(b.sup)) if (G.orders[n] && !noSup[side]) cnt[side]++;
   for (const [n, side] of Object.entries(b.xsup || {})) if (!noSup[side]) cnt[side]++;
+  if (b.amand != null && !noSup.d) cnt.d++;
   return { cnt, noSup };
 }
 // Приказ, который действует для стороны s в этом бою (или null)
@@ -399,7 +399,19 @@ function supportPower(c, noSup) {
     const od = G.orders[n];
     support += v + (od && ORD[od.k].t === 'S' ? orderBonus(od.k) : 0);
   }
+  if (s === 'd' && b.amand != null && !noSup.d) support += amandilSupport(c, b.amand, orderBonus);
   return support;
+}
+// Поддержка из Нуменора по Амандилю: отряды (+ приказ поддержки, если есть), но не больше 3
+const AMANDIL_MAX = 3;
+function amandilSupport(c, t, orderBonus) {
+  let v = 0;
+  G.units[t].forEach(u => (v += c.unitVal(u, false)));
+  const od = G.orders[t];
+  if (od && od.p === c.me && ORD[od.k].t === 'S') v += orderBonus(od.k);
+  const got = Math.max(0, Math.min(AMANDIL_MAX, v));
+  if (got) c.hfx.push(`Амандиль: поддержка из Нуменора +${got}`);
+  return got;
 }
 function wallsPower(s) {
   if (s !== 'd') return 0;
@@ -439,6 +451,7 @@ function calcSide(s, supCnt, noSup, walls) {
   units = foeHook('foeUnits', units);
   c.ordK = battleOrder(s);
   const order = applyOwn(c, 'order', c.ordK ? ORD[c.ordK].b + evOrdMod(ORD[c.ordK].t) : 0);
+  c.orderV = order; // для свойств, которые зависят от силы приказа (Кирьятур)
   const support = supportPower(c, noSup);
   let wallsV = wallsPower(s);
   let cardV = card ? card[1] : 0;

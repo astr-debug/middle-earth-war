@@ -31,60 +31,60 @@ const FACTIONS = {
 
 const TRACK_START_ALL = {
   arken: [
-    'Рохан',
     'Мглистые горы',
-    'Гондор',
-    'Железные холмы',
-    'Эребор',
-    'Хоббиты',
-    'Имладрис',
     'Харадрим',
-    'Арнор',
-    'Лотлориэн',
-    'Линдон',
-    'Чернолесье',
     'Ангмар',
-    'Нуменор',
+    'Гондор',
+    'Эребор',
+    'Арнор',
+    'Имладрис',
+    'Линдон',
+    'Рохан',
+    'Хоббиты',
     'Изенгард',
+    'Железные холмы',
+    'Нуменор',
+    'Синие горы',
+    'Лотлориэн',
     'Мордор',
-    'Синие горы'
+    'Чернолесье'
   ],
   palantir: [
-    'Гондор',
-    'Рохан',
-    'Железные холмы',
-    'Харадрим',
-    'Синие горы',
-    'Арнор',
-    'Хоббиты',
-    'Эребор',
-    'Мглистые горы',
     'Имладрис',
-    'Нуменор',
-    'Мордор',
-    'Линдон',
-    'Ангмар',
+    'Лотлориэн',
     'Изенгард',
+    'Хоббиты',
+    'Ангмар',
+    'Гондор',
     'Чернолесье',
-    'Лотлориэн'
+    'Нуменор',
+    'Эребор',
+    'Харадрим',
+    'Линдон',
+    'Арнор',
+    'Железные холмы',
+    'Синие горы',
+    'Рохан',
+    'Мордор',
+    'Мглистые горы'
   ],
   ring: [
-    'Имладрис',
-    'Синие горы',
-    'Харадрим',
-    'Арнор',
-    'Эребор',
-    'Железные холмы',
-    'Рохан',
-    'Чернолесье',
     'Хоббиты',
+    'Имладрис',
+    'Гондор',
     'Линдон',
     'Лотлориэн',
-    'Ангмар',
-    'Изенгард',
+    'Железные холмы',
     'Нуменор',
-    'Гондор',
     'Мглистые горы',
+    'Синие горы',
+    'Харадрим',
+    'Изенгард',
+    'Чернолесье',
+    'Арнор',
+    'Рохан',
+    'Эребор',
+    'Ангмар',
     'Мордор'
   ]
 };
@@ -593,15 +593,21 @@ const HEROES = {
     ]
   ],
   Нуменор: [
-    ['Эльрос Тар-Миньятур', 3, 0, 0, 'При обороне замков и крепостей удвойте их бонус к силе'],
+    ['Эльрос Тар-Миньятур', 3, 0, 0, 'Пока Нуменор под вашим контролем, вы получаете +1 к силе карты'],
     ['Ар-Фаразон Золотой', 2, 0, 0, 'При атаке 3 знака меча'],
-    ['Кирьятур', 2, 0, 0, 'Получите +1 к силе войск за каждый ваш пеший отряд на оспариваемой территории'],
+    [
+      'Кирьятур',
+      2,
+      0,
+      0,
+      'Вы получаете знаки меча и щита равные силе вашего приказа на оспариваемой территории'
+    ],
     [
       'Тар-Альдарион',
       1,
       0,
       0,
-      'Пока карта Тар-Альдариона у вас на руках, выставляя приказ поддержки на территории Нуменора, вы можете ее получить в сражении на любой территории'
+      'Получите +1 к силе войск за каждый ваш пеший отряд на оспариваемой территории'
     ],
     ['Тар-Минастир', 1, 0, 2, ''],
     [
@@ -609,21 +615,21 @@ const HEROES = {
       0,
       0,
       0,
-      'Немедленно продвиньтесь на одно деление вверх по треку Палантира.\nВы уменьшаете силу войск противника на 1, но не ниже 0, в оспариваемой территории за каждое пройденное деление вверх на треке Палантира'
+      'За каждое пройденное деление на треке Палантира, включая текущее, уменьшите силу войск противника на оспариваемой территории на 1'
     ],
     [
       'Амандиль',
       0,
       0,
       0,
-      'Пока карта Амандиля у вас на руках, вы можете перебрасывать свои войска из Нуменора на берега Средиземья, но только на свободные территории'
+      'Пока Амандиль у вас на руке, вы можете перебрасывать войска из Нуменора на свободные прибрежные территории Средиземья и получать поддержку из Нуменора при обороне любой своей территории, даже без приказа поддержки, но сила поддержки будет не больше 3'
     ]
   ]
 };
 
 // ---- data/cards.js ----
 // Картинки карт героев для игры (ui/cards/<код>.webp). CARDV — метка версии (ставит tools/build.py).
-const CARDV='a1ff016c';
+const CARDV='05093c4b';
 const CARDIMG={"Имладрис|Элладан": "04_3", "Харадрим|Мухад": "12_2", "Арнор|Арведуи": "10_2", "Мордор|Назгул на твари": "08_0", "Мглистые горы|Горкил": "n4_misty_3", "Мордор|Назгул пеший": "08_2", "Арнор|Арафант": "10_4", "Мглистые горы|Голлум": "n4_misty_6", "Харадрим|Кастамир": "12_3", "Лотлориэн|Галадриэль": "06_6t", "Лотлориэн|Древобород": "06_1", "Изенгард|Углук": "n4_isengard_2", "Арнор|Исильдур": "10_1", "Мордор|Голос Саурона": "08_3", "Чернолесье|Трандуил": "05_0", "Харадрим|Суладан": "12_0t", "Имладрис|Эрестор": "04_6", "Мглистые горы|Азог": "n4_misty_0", "Арнор|Элендиль": "10_0", "Гондор|Берегонд": "02_4", "Рохан|Гамлинг": "n4_rohan_4", "Рохан|Эомер": "n4_rohan_1", "Арнор|Ундулус": "10_5", "Изенгард|Вульфгар": "n4_isengard_3", "Рохан|Теодред": "n4_rohan_2", "Чернолесье|Тауриэль": "05_3t", "Ангмар|Король чародей": "11_0", "Гондор|Арагорн": "02_0", "Харадрим|Алатар": "12_6t", "Изенгард|Маухур": "n4_isengard_4", "Ангмар|Халдар": "11_3", "Ангмар|Гольфимбул": "11_4", "Харадрим|Поландо": "12_5", "Чернолесье|Беорн": "05_2", "Мордор|Гришнак": "08_5", "Мглистые горы|Дрогот": "n4_misty_5", "Чернолесье|Радагаст": "05_6t", "Рохан|Теоден": "n4_rohan_0", "Рохан|Эовин": "n4_rohan_5", "Гондор|Дэнетор": "02_5", "Мордор|Назгул на коне": "08_1", "Ангмар|Рогаш": "11_2", "Харадрим|Салеме": "12_4", "Рохан|Хама": "n4_rohan_3", "Изенгард|Грима": "n4_isengard_5", "Арнор|Мальбет": "10_6", "Ангмар|Карш": "11_5", "Лотлориэн|Румил": "06_3", "Рохан|Ган-Бури-Ган": "n4_rohan_6", "Чернолесье|Леголас": "05_1", "Изенгард|Шарку": "n4_isengard_1", "Мордор|Саурон": "08_6", "Чернолесье|Галион": "05_5", "Мглистые горы|Бурдур": "n4_misty_2", "Изенгард|Лурц": "n4_isengard_0", "Арнор|Аранарт": "10_3", "Лотлориэн|Келеборн": "06_5", "Мглистые горы|Болг": "n4_misty_1", "Имладрис|Гвайхир": "04_1", "Харадрим|Гунбатар": "12_1", "Гондор|Боромир": "02_1", "Имладрис|Элрохир": "04_4", "Гондор|Фарамир": "02_2", "Гондор|Гэндальф": "02_6t", "Имладрис|Арвен": "04_5t", "Мглистые горы|Гробок": "n4_misty_4", "Изенгард|Саруман": "n4_isengard_6", "Мордор|Готмог": "08_4", "Имладрис|Глорфиндел": "04_2", "Лотлориэн|Халдир": "06_2", "Имладрис|Элронд": "04_0", "Лотлориэн|Орофин": "06_4", "Гондор|Имрахиль": "02_3", "Чернолесье|Сирен": "05_4", "Ангмар|Моргамир": "11_1", "Лотлориэн|Амрот": "06_0", "Ангмар|Гульматар": "11_6", "Линдон|Гиль-галад": "n4_lindon_0", "Линдон|Кирдан": "n4_lindon_1", "Линдон|Келебримбор": "n4_lindon_2", "Линдон|Аранвион": "n4_lindon_3", "Линдон|Гилдор": "n4_lindon_4", "Линдон|Галдор": "n4_lindon_5", "Линдон|Пенголод": "n4_lindon_6", "Синие горы|Торин II Дубощит": "n4_bluemts_0", "Синие горы|Фили": "n4_bluemts_1", "Синие горы|Кили": "n4_bluemts_2", "Синие горы|Двалин": "n4_bluemts_3", "Синие горы|Оин": "n4_bluemts_4", "Синие горы|Бифур, Бофур, Бомбур": "n4_bluemts_5", "Синие горы|Ори": "n4_bluemts_6", "Железные холмы|Даин II Железностоп": "n4_ironhills_0", "Железные холмы|Грор": "n4_ironhills_1", "Железные холмы|Фрор": "n4_ironhills_2", "Железные холмы|Нарин": "n4_ironhills_3", "Железные холмы|Мурин": "n4_ironhills_4", "Железные холмы|Драр": "n4_ironhills_5", "Железные холмы|Торин III Каменный Шлем": "n4_ironhills_6", "Эребор|Трор": "n4_erebor_0", "Эребор|Траин II": "n4_erebor_1", "Эребор|Гимли": "n4_erebor_2", "Эребор|Глоин": "n4_erebor_3", "Эребор|Бард": "n4_erebor_4", "Эребор|Дрозд Эребора": "n4_erebor_5", "Эребор|Балин": "n4_erebor_6", "Хоббиты|Бандобрас": "n4_hobbits_0", "Хоббиты|Сэмвайз": "n4_hobbits_1", "Хоббиты|Фродо": "n4_hobbits_2", "Хоббиты|Мериадок": "n4_hobbits_3", "Хоббиты|Перегрин": "n4_hobbits_4", "Хоббиты|Бильбо": "n4_hobbits_5", "Хоббиты|Том Бомбадил": "n4_hobbits_6", "Нуменор|Эльрос Тар-Миньятур": "n4_numenor_0", "Нуменор|Ар-Фаразон Золотой": "n4_numenor_1", "Нуменор|Кирьятур": "n4_numenor_2", "Нуменор|Тар-Альдарион": "n4_numenor_3", "Нуменор|Тар-Минастир": "n4_numenor_4", "Нуменор|Тар-Палантир": "n4_numenor_5", "Нуменор|Амандиль": "n4_numenor_6"};
 
 // ---- js/engine/core.js ----
@@ -1607,17 +1613,16 @@ function newBattle(from, to, att, def, moving, ok) {
     const o = G.orders[n];
     if (o && ORD[o.k].t === 'S' && G.units[n].length) G.battle.supQ.push(n);
   }
-  if (NUM_T >= 0 && !ADJ[to].has(NUM_T) && NUM_T !== to) {
-    const o = G.orders[NUM_T];
-    if (
-      o &&
-      ORD[o.k].t === 'S' &&
-      G.units[NUM_T].length &&
-      (o.p === att || o.p === def) &&
-      handHas(o.p, 'numenorSupport')
-    )
-      G.battle.supQ.push(NUM_T);
-  }
+  // Амандиль на руке у защитника: поддержка из Нуменора без приказа (не больше 3)
+  if (
+    NUM_T >= 0 &&
+    NUM_T !== to &&
+    G.owner[NUM_T] === def &&
+    G.units[NUM_T].length &&
+    !G.battle.supQ.includes(NUM_T) &&
+    handHas(def, 'numenorDefense')
+  )
+    G.battle.amand = NUM_T;
   nextSupport();
 }
 function nextSupport() {
@@ -1815,6 +1820,7 @@ function supportCounts() {
   const noSup = { a: hasFx('d', 'blocksFoeSupport'), d: hasFx('a', 'blocksFoeSupport') };
   for (const [n, side] of Object.entries(b.sup)) if (G.orders[n] && !noSup[side]) cnt[side]++;
   for (const [n, side] of Object.entries(b.xsup || {})) if (!noSup[side]) cnt[side]++;
+  if (b.amand != null && !noSup.d) cnt.d++;
   return { cnt, noSup };
 }
 // Приказ, который действует для стороны s в этом бою (или null)
@@ -1863,7 +1869,19 @@ function supportPower(c, noSup) {
     const od = G.orders[n];
     support += v + (od && ORD[od.k].t === 'S' ? orderBonus(od.k) : 0);
   }
+  if (s === 'd' && b.amand != null && !noSup.d) support += amandilSupport(c, b.amand, orderBonus);
   return support;
+}
+// Поддержка из Нуменора по Амандилю: отряды (+ приказ поддержки, если есть), но не больше 3
+const AMANDIL_MAX = 3;
+function amandilSupport(c, t, orderBonus) {
+  let v = 0;
+  G.units[t].forEach(u => (v += c.unitVal(u, false)));
+  const od = G.orders[t];
+  if (od && od.p === c.me && ORD[od.k].t === 'S') v += orderBonus(od.k);
+  const got = Math.max(0, Math.min(AMANDIL_MAX, v));
+  if (got) c.hfx.push(`Амандиль: поддержка из Нуменора +${got}`);
+  return got;
 }
 function wallsPower(s) {
   if (s !== 'd') return 0;
@@ -1903,6 +1921,7 @@ function calcSide(s, supCnt, noSup, walls) {
   units = foeHook('foeUnits', units);
   c.ordK = battleOrder(s);
   const order = applyOwn(c, 'order', c.ordK ? ORD[c.ordK].b + evOrdMod(ORD[c.ordK].t) : 0);
+  c.orderV = order; // для свойств, которые зависят от силы приказа (Кирьятур)
   const support = supportPower(c, noSup);
   let wallsV = wallsPower(s);
   let cardV = card ? card[1] : 0;
@@ -4617,7 +4636,8 @@ function elrondBottom() {
 //  Пока карта на руке (hand: {...}):
 //    units, card, marks — добавки к силе в бою (с пояснением)
 //    onBattleEnd(c), onUnitsLost(pi,n) — монеты
-//    extraDecree, mineGold, defenseOrderAttacks, moveReach, seesNextEvent
+//    extraDecree, mineGold, defenseOrderAttacks, moveReach, seesNextEvent,
+//    numenorDefense (Амандиль: поддержка из Нуменора при обороне, не больше 3)
 //
 //  Для ботов:
 //    bot(c)             — грубая оценка до боя: c.my / c.op
@@ -5420,16 +5440,10 @@ heroFx('Келеборн', { pushesTwo: true });
 // =====================================================================
 // Треки
 // =====================================================================
+// За каждое пройденное деление трека Палантира (включая текущее) противник теряет 1 силы войск
 heroFx('Тар-Палантир', {
-  auto(c) {
-    if (c.b.tpDone) return;
-    c.b.tpDone = true;
-    trackUp('palantir', c.me, 1);
-    c.b.notes.push('Тар-Палантир: +1 деление на треке Палантира.');
-  },
-  // противник теряет силу войск за каждое деление, пройденное владельцем вверх по треку Палантира
   foeUnitsLate(c, v) {
-    const k = Math.max(0, G.palantir.length - 1 - G.palantir.indexOf(c.foe));
+    const k = Math.max(0, G.players.length - G.palantir.indexOf(c.foe));
     if (!(k && v)) return v;
     const now = Math.max(0, v - k);
     c.hfx.push(`Тар-Палантир противника: −${v - now} к силе войск`);
@@ -5570,8 +5584,8 @@ heroFx('Ган-Бури-Ган', {
   }
 });
 heroFx('Балин', { hand: { moveReach: (from, pi) => balinTargets(from, pi) } });
-heroFx('Амандиль', { hand: { moveReach: (from, pi) => amandilTargets(from, pi) } });
-heroFx('Тар-Альдарион', { hand: { numenorSupport: true } });
+// Амандиль на руке: переброска из Нуменора на свободное побережье и поддержка из Нуменора при обороне
+heroFx('Амандиль', { hand: { moveReach: (from, pi) => amandilTargets(from, pi), numenorDefense: true } });
 
 // =====================================================================
 // Сила карты
@@ -5664,12 +5678,21 @@ heroFx('Бифур, Бофур, Бомбур', {
   }
 });
 heroFx('Рогаш', { extra: (c, v) => (c.s === 'a' ? v + sideUnits(c.o).length : v) });
-heroFx('Кирьятур', { extra: (c, v) => v + countOf(sideUnits(c.s), 'п') });
+// Кирьятур: мечей и щитов столько, какова сила вашего приказа в этом бою
+heroFx('Кирьятур', {
+  marks(c, m) {
+    const k = Math.max(0, c.orderV || 0);
+    m.sw += k;
+    m.sh += k;
+  }
+});
+heroFx('Тар-Альдарион', { extra: (c, v) => v + countOf(sideUnits(c.s), 'п') });
 heroFx('Теоден', {
   extra: (c, v) => v + c.cav,
   botKeep: (pi, f) => (P(pi).hand.some(x => ['Хама', 'Гамлинг'].includes(HEROES[f][x][0])) ? 1 : 0)
 });
-heroFx('Эльрос Тар-Миньятур', { walls: (c, v) => (c.s === 'd' && hasWalls(c.b.to) ? v * 2 : v) });
+// Эльрос: +1 к силе карты, пока территория «Нуменор» ваша
+heroFx('Эльрос Тар-Миньятур', { card: (c, v) => (NUM_T >= 0 && G.owner[NUM_T] === c.me ? v + 1 : v) });
 
 // =====================================================================
 // Мечи и щиты
@@ -6394,6 +6417,6 @@ function runCommand(pi, name, args) {
     FACTIONS,
     MAX_PLAYERS,
     BOT_LV,
-    fns: {active, actorNow, addPrev, afterAttackStep, aggrEff, aliveCount, aliveN, alivePlayers, allied, amandilTargets, answer, applyAct, applyAuto, applyHand, applyOff, applyOwn, applyPalantirConflicts, applyRelic, applySupPre, army, ask, atkOrd, attackBack, attackCancelOrder, attackGo, attackPickFrom, attackPickTo, attackSetTake, attacksLeft, balinTargets, base, battleCalc, battleOrder, battleResolve, battleStage, battleWinner, bilboPick, bldCount, botAct, botAnswer, botAttack, botBelief, botBuild, botBusy, botCmd, botDecideFairly, botFallback, botIntent, botKill, botLearn, botLv, botMem, botMemSave, botNeutralSide, botNoise, botPalantir, botPickCard, botPlan, botPlanCore, botPlanOnce, botPlanSearch, botPost, botRetreat, botRing, botRingOnce, botSetup, botStep, botStepOnce, botStyle, bp, buildDone, buyAt, byStr, calcCore, calcSide, canReach, canRecruitAt, canUndo, canUseRing, cardExp, cardOf, celebornPullback, checkElims, chooseMove, clearBattleOrders, clearSoloGate, cmdArr, cmdInt, cmdObj, cmdSide, cname, coinsPre, commandAllowed, count, curEv, curMargin, dealGuess, decUsed, decider, declareWin, decreeLimit, defWalls, discardBattleCards, discardCard, distMap, drawRelic, effName, elrondBottom, elrondPeek, endBattle, endBoost, endRound, enemiesOf, estAttack, evArrange, evAskUnit, evAuto, evCardBanned, evDeckFresh, evDone, evDraw, evFacBonus, evMineGold, evNext, evNextTxt, evOrdBanned, evOrdMod, evPick, evPickUnit, evQueueFor, evSkip, evStepValid, evTargets, far2, finishCancelled, fixF, fixOldState, fname, foePri, freeT, fxCtx, fxOf, galNote, galProt, gate, guessCoins, handFx, handHas, handHeroes, hasBuildings, hasFort, hasFx, hasWalls, heroBattleRewards, heroExtraDecrees, heroFx, heroPostActions, heroReach, heroesInHand, hideBattleCards, hideEvents, hideForeignOrders, homeOwner, inDiscard, inHand, income, isBot, isOff, killAnswer, killN, learnedAtk, leaveOrigin, load, log, lsKey, menaceTo, migrateNames, migrateTracks, movable, newBattle, newGame, nextAttacker, nextBuilder, nextPlanner, nextPost, nextSupport, normalizeOwners, oppWeights, pairU, palRank, palantirDone, pauseOff, pauseSet, pauseWho, pickCard, planAttackCands, planDefense, planDone, planEligible, planPickAttacks, planRestDefense, planSupport, playerView, posValue, postAnswer, powerOf, preAdj, recordLastBattle, refillHand, relValue, relicOk, resolve2, resolve3, resolveRandom, retreatAnswer, retreatOptions, revealOrders, rewardUnitsLost, ringHolder, ringRank, rowFor, runCommand, runPre, save, seesAllyInfo, selStage, setOrder, setSideUnits, setTurnSecRule, shuffled, sideFx, sideUnits, sideUnitsPower, simPrep, simRound, simWith, simul, sinkTracks, sirenKill, skipAttacks, skipBattleStep, skipBotBattles, skipFor, spendCost, stakeOf, stall, startAttacks, startBuild, startEvents, startLobbyGame, startPlan, startPre, strength, supEst, supOK, supOfferAnswer, supportChoose, supportCounts, supportPower, supportPreset, supportRequest, surrender, tValue, takeFromHand, taurielPick, teamArmy, teamFocus, teamName, teamOf, terrCount, thrOn, threat, timeoutAct, timeoutAttack, tmKey, trackDown, trackUp, turnSec, turnTimerTick, undoAct, unitStr, useRing, usedOrders, wallsPower}
+    fns: {active, actorNow, addPrev, afterAttackStep, aggrEff, aliveCount, aliveN, alivePlayers, allied, amandilSupport, amandilTargets, answer, applyAct, applyAuto, applyHand, applyOff, applyOwn, applyPalantirConflicts, applyRelic, applySupPre, army, ask, atkOrd, attackBack, attackCancelOrder, attackGo, attackPickFrom, attackPickTo, attackSetTake, attacksLeft, balinTargets, base, battleCalc, battleOrder, battleResolve, battleStage, battleWinner, bilboPick, bldCount, botAct, botAnswer, botAttack, botBelief, botBuild, botBusy, botCmd, botDecideFairly, botFallback, botIntent, botKill, botLearn, botLv, botMem, botMemSave, botNeutralSide, botNoise, botPalantir, botPickCard, botPlan, botPlanCore, botPlanOnce, botPlanSearch, botPost, botRetreat, botRing, botRingOnce, botSetup, botStep, botStepOnce, botStyle, bp, buildDone, buyAt, byStr, calcCore, calcSide, canReach, canRecruitAt, canUndo, canUseRing, cardExp, cardOf, celebornPullback, checkElims, chooseMove, clearBattleOrders, clearSoloGate, cmdArr, cmdInt, cmdObj, cmdSide, cname, coinsPre, commandAllowed, count, curEv, curMargin, dealGuess, decUsed, decider, declareWin, decreeLimit, defWalls, discardBattleCards, discardCard, distMap, drawRelic, effName, elrondBottom, elrondPeek, endBattle, endBoost, endRound, enemiesOf, estAttack, evArrange, evAskUnit, evAuto, evCardBanned, evDeckFresh, evDone, evDraw, evFacBonus, evMineGold, evNext, evNextTxt, evOrdBanned, evOrdMod, evPick, evPickUnit, evQueueFor, evSkip, evStepValid, evTargets, far2, finishCancelled, fixF, fixOldState, fname, foePri, freeT, fxCtx, fxOf, galNote, galProt, gate, guessCoins, handFx, handHas, handHeroes, hasBuildings, hasFort, hasFx, hasWalls, heroBattleRewards, heroExtraDecrees, heroFx, heroPostActions, heroReach, heroesInHand, hideBattleCards, hideEvents, hideForeignOrders, homeOwner, inDiscard, inHand, income, isBot, isOff, killAnswer, killN, learnedAtk, leaveOrigin, load, log, lsKey, menaceTo, migrateNames, migrateTracks, movable, newBattle, newGame, nextAttacker, nextBuilder, nextPlanner, nextPost, nextSupport, normalizeOwners, oppWeights, pairU, palRank, palantirDone, pauseOff, pauseSet, pauseWho, pickCard, planAttackCands, planDefense, planDone, planEligible, planPickAttacks, planRestDefense, planSupport, playerView, posValue, postAnswer, powerOf, preAdj, recordLastBattle, refillHand, relValue, relicOk, resolve2, resolve3, resolveRandom, retreatAnswer, retreatOptions, revealOrders, rewardUnitsLost, ringHolder, ringRank, rowFor, runCommand, runPre, save, seesAllyInfo, selStage, setOrder, setSideUnits, setTurnSecRule, shuffled, sideFx, sideUnits, sideUnitsPower, simPrep, simRound, simWith, simul, sinkTracks, sirenKill, skipAttacks, skipBattleStep, skipBotBattles, skipFor, spendCost, stakeOf, stall, startAttacks, startBuild, startEvents, startLobbyGame, startPlan, startPre, strength, supEst, supOK, supOfferAnswer, supportChoose, supportCounts, supportPower, supportPreset, supportRequest, surrender, tValue, takeFromHand, taurielPick, teamArmy, teamFocus, teamName, teamOf, terrCount, thrOn, threat, timeoutAct, timeoutAttack, tmKey, trackDown, trackUp, turnSec, turnTimerTick, undoAct, unitStr, useRing, usedOrders, wallsPower}
   };
 }
