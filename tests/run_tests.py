@@ -95,6 +95,41 @@ def editor_tests(br, base):
     check('редактор героев загружает данные игры', ok and not errs, errs[:2])
     html = pg.evaluate("cstage('Нуменор',0,1,false)")
     check('редактор рисует карту героя', 'Эльрос' in html)
+    # треки: перетаскивание мышью и пальцем, отдельное скачивание, возврат к картам
+    pg.evaluate("HED.f='Гондор';hedRender();HED.f='__trk';hedRender()")
+    def row_box(k, i):
+        return pg.evaluate(f"(()=>{{const b=document.querySelector('#hedG .r[data-k=\"{k}\"][data-i=\"{i}\"] span').getBoundingClientRect();return [b.x+b.width/2,b.y+b.height/2]}})()")
+    before = pg.evaluate("trkGet().ring.slice()")
+    x0, y0 = row_box('ring', 0); x3, y3 = row_box('ring', 3)
+    pg.mouse.move(x0, y0); pg.mouse.down(); pg.mouse.move(x0, y0 + 10, steps=2); pg.mouse.move(x3, y3 + 6, steps=8); pg.mouse.up()
+    after = pg.evaluate("trkGet().ring.slice()")
+    check('треки: фракцию можно перетащить мышью', after[3] == before[0] and after[:3] == before[1:4], (before[:4], after[:4]))
+    moved = pg.evaluate("""async () => {
+      const row = i => document.querySelector('#hedG .r[data-k="arken"][data-i="'+i+'"] span');
+      const pt = (el, dy) => { const b = el.getBoundingClientRect(); return {x: b.x + b.width / 2, y: b.y + b.height / 2 + (dy || 0)}; };
+      const fire = (type, el, p) => { const t = new Touch({identifier: 1, target: el, clientX: p.x, clientY: p.y});
+        el.dispatchEvent(new TouchEvent(type, {bubbles: true, cancelable: true, touches: type === 'touchend' ? [] : [t], changedTouches: [t]})); };
+      const was = trkGet().arken.slice(), a = row(4), p0 = pt(a), p1 = pt(row(1), -6);
+      fire('touchstart', a, p0); await new Promise(r => setTimeout(r, 300));
+      fire('touchmove', a, {x: p0.x, y: (p0.y + p1.y) / 2}); fire('touchmove', a, p1); fire('touchend', a, p1);
+      return [was, trkGet().arken.slice()]; }""")
+    check('треки: фракцию можно перетащить пальцем', moved[1][1] == moved[0][4], [m[:5] for m in moved])
+    quick = pg.evaluate("""() => { const was = trkGet().palantir.slice(), a = document.querySelector('#hedG .r[data-k="palantir"][data-i="2"] span');
+      const b = a.getBoundingClientRect(), t = (y) => new Touch({identifier: 2, target: a, clientX: b.x + 5, clientY: y});
+      a.dispatchEvent(new TouchEvent('touchstart', {bubbles: true, touches: [t(b.y + 5)], changedTouches: [t(b.y + 5)]}));
+      a.dispatchEvent(new TouchEvent('touchmove', {bubbles: true, cancelable: true, touches: [t(b.y + 80)], changedTouches: [t(b.y + 80)]}));
+      a.dispatchEvent(new TouchEvent('touchend', {bubbles: true, touches: [], changedTouches: [t(b.y + 80)]}));
+      return trkGet().palantir.join() === was.join(); }""")
+    check('треки: быстрое движение пальцем — прокрутка, порядок не меняется', quick)
+    with pg.expect_download() as dl:
+        pg.click('text=Скачать расположение треков')
+    d = json.loads(open(dl.value.path()).read())
+    check('треки скачиваются отдельным файлом', dl.value.suggested_filename.startswith('treki-') and d['type'] == 'heroes'
+          and d['changes'] == [] and d['tracks']['ring'] == after, dl.value.suggested_filename)
+    pg.click('text=К картам героев')
+    check('из треков можно вернуться к картам героев', pg.evaluate("HED.f") == 'Гондор' and pg.locator('#hedG .hc').count() == 7)
+    check('редактор треков без ошибок', not errs, errs[:2])
+    pg.evaluate("trkSet(null)")
     pg.close()
 
 # «Человек» в сетевом тесте: ставит приказ атаки у границы, нападает, отвечает на вопросы боя.

@@ -102,7 +102,7 @@ function cstage(f, i, scale, big) {
 function cthumb(f, i, w) {
   const F = HED.L.fac[f],
     k = w / F.W;
-  return `<div class="thumb" style="height:${F.H * k}px" onclick="cedOpen('${f}',${i})" title="Открыть карту: двигать портрет, цифру, текст, вырезку рамки">${cstage(f, i, k, false)}</div>`;
+  return `<div class="thumb" style="width:${w}px;height:${F.H * k}px" onclick="cedOpen('${f}',${i})" title="Открыть карту: двигать портрет, цифру, текст, вырезку рамки">${cstage(f, i, k, false)}</div>`;
 }
 
 // --- окно редактора карты ---

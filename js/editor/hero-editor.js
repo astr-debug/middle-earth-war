@@ -56,6 +56,7 @@ function hedGrab(src, name) {
   }
   return new Function('return (' + src.slice(j, k + 1) + ')')();
 }
+const HED_THUMB_W = 120; // ширина картинки карты в списке, px
 async function hedLoad() {
   if (HED.base) return true;
   try {
@@ -114,7 +115,7 @@ function hedSet(f, i, k, v) {
   if (c) {
     c.classList.toggle('chg', hedChanged(f, i));
     const t = c.querySelector('.thumb');
-    if (t && HED.L && k !== 'img') t.outerHTML = cthumb(f, i, 120);
+    if (t && HED.L && k !== 'img') t.outerHTML = cthumb(f, i, HED_THUMB_W);
   }
   hedFL();
 }
@@ -139,12 +140,13 @@ function hedRender() {
     trkRender();
     return;
   }
+  HED.lastF = f; // куда вернуться из треков
   document.getElementById('hedT').innerHTML =
     `<h2 style="font-size:20px;color:#f0c96a;text-transform:none;margin:0 0 12px">${HED.crest[f] ? `<img src="${HED.crest[f]}" style="width:30px;vertical-align:middle;margin-right:8px">` : ''}${hedEsc(f)}</h2>`;
   document.getElementById('hedG').innerHTML = HED.base[f]
     .map((b, i) => {
       const c = hedCur(f, i);
-      return `<div class="hc${hedChanged(f, i) ? ' chg' : ''}" id="hc${i}"><div class="im">${cthumb(f, i, 120)}${c.img ? '<span class="np">новый портрет</span>' : ''}<button class="btn sm" onclick="cedOpen('${f}',${i})">✎ Открыть карту</button><label class="btn sm">🖼 Новый портрет<input type="file" accept="image/*" onchange="if(this.files[0]) cImg('${f}',${i},this.files[0],hedRender); this.value=''"></label>${c.img ? `<button class="btn sm" onclick="hedSet('${f}',${i},'img',null);cput('${f}',${i},{px:null,py:null,pw:null,ph:null,ps:null});hedRender()">убрать портрет</button>` : ''}</div>
+      return `<div class="hc${hedChanged(f, i) ? ' chg' : ''}" id="hc${i}"><div class="im">${cthumb(f, i, HED_THUMB_W)}${c.img ? '<span class="np">новый портрет</span>' : ''}<button class="btn sm" onclick="cedOpen('${f}',${i})">✎ Открыть карту</button><label class="btn sm">🖼 Новый портрет<input type="file" accept="image/*" onchange="if(this.files[0]) cImg('${f}',${i},this.files[0],hedRender); this.value=''"></label>${c.img ? `<button class="btn sm" onclick="hedSet('${f}',${i},'img',null);cput('${f}',${i},{px:null,py:null,pw:null,ph:null,ps:null});hedRender()">убрать портрет</button>` : ''}</div>
     <div class="f"><label>Имя<input value="${hedEsc(c.name)}" oninput="hedSet('${f}',${i},'name',this.value)"></label>
     <div class="nums"><label>Сила<input type="number" min="0" max="9" value="${c.str}" oninput="hedSet('${f}',${i},'str',this.value)"></label><label>Мечи<input type="number" min="0" max="9" value="${c.sw}" oninput="hedSet('${f}',${i},'sw',this.value)"></label><label>Щиты<input type="number" min="0" max="9" value="${c.sh}" oninput="hedSet('${f}',${i},'sh',this.value)"></label></div>
     <label>Свойство<textarea oninput="hedSet('${f}',${i},'text',this.value)">${hedEsc(c.text)}</textarea></label>
@@ -189,17 +191,34 @@ function hedExport() {
     hedToast('Правок пока нет');
     return;
   }
-  const bl = new Blob([JSON.stringify(out, null, 1)], { type: 'application/json' });
+  hedDownload(out, 'geroi');
+  hedToast('Файл скачан: правок ' + out.changes.length + (out.tracks ? ' + треки' : ''));
+}
+// Сохранить объект файлом <prefix>-<дата>.json
+function hedDownload(obj, prefix) {
+  const bl = new Blob([JSON.stringify(obj, null, 1)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(bl);
-  a.download = 'geroi-' + new Date().toISOString().slice(0, 10) + '.json';
+  a.download = prefix + '-' + new Date().toISOString().slice(0, 10) + '.json';
   document.body.appendChild(a);
   a.click();
   setTimeout(() => {
     URL.revokeObjectURL(a.href);
     a.remove();
   }, 500);
-  hedToast('Файл скачан: правок ' + out.changes.length + (out.tracks ? ' + треки' : ''));
+}
+// Отдельный файл только с расположением треков (весь порядок, даже без правок).
+// Формат тот же, что у файла героев, поэтому его открывает «Загрузить файл героев».
+function trkExport() {
+  const out = {
+    type: 'heroes',
+    game: 'Битва за Средиземье',
+    date: new Date().toISOString(),
+    changes: [],
+    tracks: trkGet()
+  };
+  hedDownload(out, 'treki');
+  hedToast('Расположение треков скачано');
 }
 function hedImport(file) {
   const rd = new FileReader();
@@ -216,12 +235,32 @@ function hedImport(file) {
       if (j.tracks) trkSet(j.tracks);
       hedSave();
       hedRender();
-      hedToast('Загружено правок: ' + j.changes.length);
+      hedToast('Загружено правок: ' + j.changes.length + (j.tracks ? ' + треки' : ''));
     } catch (e) {
       hedToast('Это не файл героев');
     }
   };
   rd.readAsText(file);
+}
+// Убрать черновик карт из этого браузера и заново загрузить карты из игры.
+// Нужна, когда в редакторе видны старые правки, а в игре карты уже новые. Треки не трогает.
+async function hedFromGame() {
+  const n = Object.values(HED.edits).reduce((s, e) => s + Object.keys(e || {}).length, 0);
+  const ask = n
+    ? 'В этом браузере есть черновик правок карт (' +
+      n +
+      '). Он пропадёт, и карты станут такими, как сейчас в игре. Если правки нужны — сначала нажмите «Скачать файл героев». Продолжить?'
+    : 'Загрузить карты заново из игры?';
+  if (!confirm(ask)) return;
+  HED.edits = {};
+  hedSave();
+  HED.base = null;
+  HED.L = null;
+  if (!(await hedLoad())) return;
+  await hedLayout();
+  if (HED.f !== '__trk' && !HED.base[HED.f]) HED.f = null;
+  hedRender();
+  hedToast('Карты взяты из игры');
 }
 function hedReset() {
   HED.edits = {};
@@ -269,18 +308,22 @@ function trkMove(k, from, to) {
   trkSet(c);
   hedRender();
 }
+// Из треков — обратно к картам той фракции, что была открыта до этого
+function trkBack() {
+  HED.f = HED.lastF || Object.keys(HED.base).sort((a, b) => a.localeCompare(b, 'ru'))[0];
+  hedRender();
+}
 function trkResetOne(k) {
   const c = trkGet();
   c[k] = (HED.trk0[k] || []).slice();
   trkSet(c);
   hedRender();
 }
-let TRK_DRAG = null;
 function trkRender() {
   const c = trkGet(),
     b = HED.trk0 || {};
   document.getElementById('hedT').innerHTML =
-    '<h2 style="font-size:20px;color:#f0c96a;text-transform:none;margin:0 0 6px">🏁 Стартовые места на треках</h2><p class="note" style="margin:0 0 12px">Перетащите фракцию мышью или двигайте стрелками. Вверху — 1-е место. Фракции, которых нет в партии, пропускаются, остальные сдвигаются вверх. Изменения попадут в «Скачать файл героев».</p>';
+    '<h2 style="font-size:20px;color:#f0c96a;text-transform:none;margin:0 0 6px">🏁 Стартовые места на треках</h2><p class="note" style="margin:0 0 12px">Перетащите фракцию мышью, а на телефоне — коснитесь, чуть подержите и тяните. Вверху — 1-е место. Фракции, которых нет в партии, пропускаются, остальные сдвигаются вверх. Изменения попадут и в «Скачать файл героев».</p><button class="btn" style="display:inline-block;width:auto;margin:0 8px 12px 0" onclick="trkBack()">← К картам героев</button><button class="btn main" style="display:inline-block;width:auto;margin:0 0 12px" onclick="trkExport()">💾 Скачать расположение треков</button>';
   document.getElementById('hedG').innerHTML =
     '<div class="tk" style="grid-column:1/-1">' +
     ['arken', 'palantir', 'ring']
@@ -290,7 +333,7 @@ function trkRender() {
           c[k]
             .map(
               (f, i) =>
-                `<div class="r${(b[k] || []).indexOf(f) !== i ? ' chg' : ''}" draggable="true" ondragstart="TRK_DRAG=['${k}',${i}];this.classList.add('dr')" ondragend="this.classList.remove('dr')" ondragover="if(TRK_DRAG&&TRK_DRAG[0]==='${k}'){event.preventDefault();this.classList.add('ov')}" ondragleave="this.classList.remove('ov')" ondrop="event.preventDefault();this.classList.remove('ov');if(TRK_DRAG&&TRK_DRAG[0]==='${k}') trkMove('${k}',TRK_DRAG[1],${i});TRK_DRAG=null"><b>${i + 1}</b>${HED.crest[f] ? `<img src="${HED.crest[f]}" alt="">` : ''}<span>${hedEsc(f)}</span><button title="Выше" onclick="trkMove('${k}',${i},${i - 1})">▲</button><button title="Ниже" onclick="trkMove('${k}',${i},${i + 1})">▼</button></div>`
+                `<div class="r${(b[k] || []).indexOf(f) !== i ? ' chg' : ''}" data-k="${k}" data-i="${i}"><b>${i + 1}</b>${HED.crest[f] ? `<img src="${HED.crest[f]}" alt="" draggable="false">` : ''}<span>${hedEsc(f)}</span><button title="Выше" onclick="trkMove('${k}',${i},${i - 1})">▲</button><button title="Ниже" onclick="trkMove('${k}',${i},${i + 1})">▼</button></div>`
             )
             .join('') +
           '</div>'

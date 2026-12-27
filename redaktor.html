@@ -79,7 +79,7 @@ label.ck{display:flex;gap:8px;align-items:center}
 #hed .fl button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;margin:2px 0;padding:6px 8px;background:#1b140c;color:#f1e4c4;border:1px solid #5a4520;border-radius:6px;cursor:pointer;font:14px Georgia,serif}
 #hed .fl button.on{border-color:#d9b800;background:#3a2c12}
 #hed .fl button img{width:24px;height:24px}
-#hed .tk{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}#hed .tk .col{background:#1b140c;border:1px solid #5a4520;border-radius:8px;padding:10px;min-width:250px}#hed .tk h3{margin:0 0 8px;color:#f0c96a;font-size:17px}#hed .tk .r{display:flex;align-items:center;gap:7px;padding:4px 6px;margin:2px 0;border:1px solid #3a2c12;border-radius:6px;background:#22170e;cursor:grab;font-size:14px}#hed .tk .r.dr{opacity:.4}#hed .tk .r.ov{border-color:#d9b800}#hed .tk .r b{width:22px;text-align:right;color:#d9b800}#hed .tk .r img{width:26px;height:26px}#hed .tk .r span{flex:1}#hed .tk .r button{background:#3a2c12;color:#f1e4c4;border:1px solid #8a6d2d;border-radius:5px;cursor:pointer;padding:1px 7px;font:13px Georgia,serif}#hed .tk .r.chg span{color:#ffb347}
+#hed .tk{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}#hed .tk .col{background:#1b140c;border:1px solid #5a4520;border-radius:8px;padding:10px;min-width:250px}#hed .tk h3{margin:0 0 8px;color:#f0c96a;font-size:17px}#hed .tk .r{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;display:flex;align-items:center;gap:7px;padding:4px 6px;margin:2px 0;border:1px solid #3a2c12;border-radius:6px;background:#22170e;cursor:grab;font-size:14px}#hed .tk .r.dr{opacity:.4}#hed .tk .r.ov{border-color:#d9b800}#hed .tk .r b{width:22px;text-align:right;color:#d9b800}#hed .tk .r img{width:26px;height:26px}#hed .tk .r span{flex:1}#hed .tk .r button{background:#3a2c12;color:#f1e4c4;border:1px solid #8a6d2d;border-radius:5px;cursor:pointer;padding:1px 7px;font:13px Georgia,serif}#hed .tk .r.chg span{color:#ffb347}
 #hed .fl .ch{margin-left:auto;color:#ffb347;font-size:12px}
 #hed .btn{display:block;width:100%;margin:5px 0;padding:8px;background:#1b140c;color:#f1e4c4;border:1px solid #8a6d2d;border-radius:7px;cursor:pointer;font:700 13px Georgia,serif;text-align:center;box-sizing:border-box;position:relative;overflow:hidden}
 #hed .btn.main{background:#d9b800;color:#1b140c;border-color:#d9b800}
@@ -171,10 +171,12 @@ label.ck{display:flex;gap:8px;align-items:center}
  <h2>Файл</h2>
  <button class="btn main" onclick="hedExport()">💾 Скачать файл героев</button>
  <label class="btn">📂 Загрузить файл героев<input type="file" accept=".json,application/json" onchange="if(this.files[0]) hedImport(this.files[0]); this.value=''"></label>
+ <button class="btn" onclick="hedFromGame()">⟳ Взять карты из игры</button>
  <button class="btn" onclick="if(confirm('Сбросить все правки героев?')) hedReset()">↺ Сбросить все правки</button>
  <p class="note">Меняйте имя, силу, мечи, щиты и текст свойства. Нажмите на карту — откроется её вид: там можно двигать портрет, цифру силы и текст, менять размеры, заменять изображение и вырезать рамку кистью. Изменённые карты подсвечены оранжевым. Когда закончите — скачайте файл и отправьте его.</p>
 </div><div class="hm"><div id="hedT"></div><div class="grid" id="hedG"></div></div><div class="toast" id="hedToast"></div></div>
-<script src="js/editor/hero-editor.js?v=cef31afc"></script>
+<script src="js/editor/hero-editor.js?v=0a978307"></script>
+<script src="js/editor/track-drag.js?v=fe5f82c1"></script>
 <style>
 @font-face{font-family:Tk;src:url(ui/fonts/tolkien.ttf)}
 .cst{position:relative;overflow:hidden;background:#0d0a06;transform-origin:0 0;user-select:none;-webkit-user-select:none}
@@ -249,7 +251,7 @@ label.ck{display:flex;gap:8px;align-items:center}
  <button class="btn main" onclick="cedClose()">✓ Готово</button>
  <p class="hint">Все изменения сохраняются сразу. Потом закройте окно и скачайте файл героев.</p>
 </div></div>
-<script src="js/editor/card-layout.js?v=5b8595a6"></script>
+<script src="js/editor/card-layout.js?v=a833d01d"></script>
 
-<script src="js/editor/update.js?v=1b8e7d67"></script>
+<script src="js/editor/update.js?v=bb4cc881"></script>
 </body></html>
