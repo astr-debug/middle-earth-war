@@ -89,6 +89,16 @@ def game_tests(pg, errs):
     check('наблюдатель: 6 ботов играют без человека', r['players'] == 6 and r['allBots'] and r['human'] is None
           and (r['round'] > 3 or r['phase'] == 'over') and len(errs) == e0, (r, errs[e0:e0 + 2]))
     check('наблюдатель может поставить и снять паузу', r['pausedBy'] == -1 and r['shown'] == 'flex' and r['unpaused'], r)
+    # «Показывать бои между ботами» выключено — окно боя двух ботов не появляется
+    r = ev("""()=>{ const F=Object.keys(FACTIONS).slice(0,4); newGame(F); const bots={}; F.forEach((_,i)=>bots[i]='easy'); botSetup(bots,99,null);
+       const seen={on:false, off:false}; let n=0;
+       while(n<40000 && !(seen.on&&seen.off) && G.phase!=='over'){ botStep(); n++;
+         if(G.battle && G.phase==='attack'){ localStorage.setItem('ring_skipbb','1'); render();
+           if(document.getElementById('battle').style.display==='flex') return {bad:'показано при выключенном'};
+           seen.on=true; localStorage.setItem('ring_skipbb','0'); render();
+           if(document.getElementById('battle').style.display==='flex') seen.off=true; } }
+       localStorage.removeItem('ring_skipbb'); resetGame(); return seen; }""")
+    check('бои ботов: при «не показывать» окна боя нет, при «показывать» — есть', r == {'on': True, 'off': True}, r)
     # автообновление: сохранение вида
     ev("newGame(['Гондор','Мордор']); save(); render(); s=3; tx=-2000; ty=-1500; clamp(); applyCam(); uiSnap();")
     pg.reload(); pg.wait_for_timeout(1500)

@@ -33,9 +33,15 @@ function botHook() {
   if (botBusy() && !botT) {
     const b = G.battle;
     const nb = Object.keys(G.solo.bots).length;
-    const d =
-      (nb > 3 ? 0.5 : 1) *
-      (b ? (b.stage === 'cardA' || b.stage === 'cardD' ? 900 : 650) : G.phase === 'build' ? 800 : 600);
+    const stageMs = b
+      ? b.stage === 'cardA' || b.stage === 'cardD'
+        ? 900
+        : 650
+      : G.phase === 'build'
+        ? 800
+        : 600;
+    // скрытый бой ботов проходит быстро: смотреть на него некому
+    const d = hiddenBotFight() ? 120 : (nb > 3 ? 0.5 : 1) * stageMs;
     botT = setTimeout(
       () => {
         botT = null;

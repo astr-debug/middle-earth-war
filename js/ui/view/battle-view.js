@@ -6,6 +6,11 @@ function battleTab() {
     btn('Открыть окно боя', 'battleMin=false;render()', false, 'main')
   );
 }
+// Бой двух ботов, когда игрок выключил «Показывать бои между ботами»: окно боя не нужно
+function hiddenBotFight() {
+  const b = G && G.battle;
+  return !!b && isBot(b.att) && isBot(b.def) && skipBotBattles();
+}
 function renderBattle() {
   const bEl = document.getElementById('battle');
   if (!bEl) return;
@@ -13,7 +18,7 @@ function renderBattle() {
     const z = document.getElementById('czoom');
     if (z && z.className === 'on') z.className = '';
   }
-  if (!G || !G.battle || G.phase !== 'attack' || (G.gate && !NET.on) || mapPick()) {
+  if (!G || !G.battle || G.phase !== 'attack' || (G.gate && !NET.on) || mapPick() || hiddenBotFight()) {
     bEl.style.display = 'none';
     return;
   }
