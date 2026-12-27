@@ -491,21 +491,18 @@ function cedNewImg(file) {
     cedSliders();
   });
 }
+// Новый портрет: сохраняется исходный файл как есть (без пережатия и уменьшения),
+// на карте он вписывается в окно портрета с сохранением пропорций
 function cImg(f, i, file, cb) {
   const rd = new FileReader();
   rd.onload = () => {
     const im = new Image();
     im.onload = () => {
-      const k = Math.min(1, 1400 / Math.max(im.width, im.height));
-      const cv = document.createElement('canvas');
-      cv.width = Math.round(im.width * k);
-      cv.height = Math.round(im.height * k);
-      cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
-      hedSet(f, i, 'img', cv.toDataURL('image/jpeg', 0.88));
+      hedSet(f, i, 'img', rd.result);
       const d0 = cdef(f, i),
-        s = Math.max(d0.pw / cv.width, d0.ph / cv.height),
-        pw = cv.width * s,
-        ph = cv.height * s;
+        s = Math.max(d0.pw / im.naturalWidth, d0.ph / im.naturalHeight),
+        pw = im.naturalWidth * s,
+        ph = im.naturalHeight * s;
       cput(f, i, {
         px: Math.round(d0.px + d0.pw / 2 - pw / 2),
         py: Math.round(d0.py),

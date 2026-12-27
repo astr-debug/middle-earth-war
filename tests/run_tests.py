@@ -130,6 +130,25 @@ def editor_tests(br, base):
     check('из треков можно вернуться к картам героев', pg.evaluate("HED.f") == 'Гондор' and pg.locator('#hedG .hc').count() == 7)
     check('редактор треков без ошибок', not errs, errs[:2])
     pg.evaluate("trkSet(null)")
+    # новый портрет хранится как есть (без JPEG и уменьшения), переживает перезагрузку и попадает в файл
+    import base64, io as _io
+    from PIL import Image as _Im
+    buf = _io.BytesIO(); _Im.new('RGB', (2400, 3200), (120, 60, 30)).save(buf, 'PNG'); png = buf.getvalue()
+    pg.evaluate("HED.f='Гондор';hedRender()")
+    pg.set_input_files('#hc0 input[type=file]', files=[{'name': 'big.png', 'mimeType': 'image/png', 'buffer': png}])
+    pg.wait_for_timeout(1500)
+    url = 'data:image/png;base64,' + base64.b64encode(png).decode()
+    check('новый портрет хранится без пережатия', pg.evaluate("hedCur('Гондор',0).img") == url)
+    pg.reload(); pg.wait_for_function('HED.base && HED.pics', timeout=15000); pg.wait_for_timeout(500)  # редактор героев откроется сам (#heroes)
+    check('новый портрет сохраняется после перезагрузки', pg.evaluate("hedCur('Гондор',0).img") == url and pg.evaluate("typeof HED.edits['Гондор'][0].img") == 'number')
+    with pg.expect_download() as dl:
+        pg.evaluate("hedExport()")
+    d = json.loads(open(dl.value.path()).read())
+    ch = [c for c in d['changes'] if c['faction'] == 'Гондор' and c['index'] == 0]
+    check('новый портрет попадает в файл героев как есть', ch and ch[0]['portrait'] == url and ch[0]['card']['pw'] > 0)
+    pg.evaluate("hedReset()"); pg.wait_for_timeout(300)
+    check('сброс правок убирает и портрет', pg.evaluate("hedCur('Гондор',0).img") is None)
+    check('портреты без ошибок', not errs, errs[:2])
     pg.close()
 
 # «Человек» в сетевом тесте: ставит приказ атаки у границы, нападает, отвечает на вопросы боя.

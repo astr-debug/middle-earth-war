@@ -1,6 +1,6 @@
 // Редактор героев: данные, правки, экспорт
 // ===== редактор героев: данные берутся из файлов игры (data/factions.js, data/heroes.js, data/cards.js), правки — в этом браузере, итог — файл .json =====
-const HED = { base: null, img: null, crest: {}, edits: {}, f: null };
+const HED = { base: null, img: null, crest: {}, edits: {}, pics: {}, f: null };
 const HED_KEY = 'ring_hero_edits';
 try {
   HED.edits = JSON.parse(localStorage.getItem(HED_KEY) || '{}') || {};
@@ -68,6 +68,7 @@ async function hedLoad() {
       )
     ).join('\n');
     HED.base = hedGrab(t, 'HEROES');
+    await picLoadAll();
     HED.img = hedGrab(t, 'CARDIMG='.replace('=', '')) || {};
     HED.trk0 = hedGrab(t, 'TRACK_START_ALL');
     const fx = hedGrab(t, 'FACTIONS');
@@ -89,7 +90,7 @@ function hedCur(f, i) {
     sw: e.sw ?? b[2],
     sh: e.sh ?? b[3],
     text: e.text ?? b[4],
-    img: e.img || null
+    img: e.img ? picGet(f, i) : null
   };
 }
 function hedChanged(f, i) {
@@ -107,6 +108,11 @@ function hedChanged(f, i) {
   );
 }
 function hedSet(f, i, k, v) {
+  if (k === 'img') {
+    picSet(f, i, v);
+    hedSave();
+    return;
+  }
   HED.edits[f] = HED.edits[f] || {};
   const e = (HED.edits[f][i] = HED.edits[f][i] || {});
   e[k] = k === 'str' || k === 'sw' || k === 'sh' ? Math.max(0, Math.min(9, parseInt(v) || 0)) : v;
@@ -153,23 +159,6 @@ function hedRender() {
     ${hedChanged(f, i) ? `<button class="btn sm" onclick="delete (HED.edits['${f}']||{})[${i}];hedSave();hedRender()">↺ вернуть как было</button>` : ''}</div></div>`;
     })
     .join('');
-}
-function hedImg(f, i, file) {
-  const rd = new FileReader();
-  rd.onload = () => {
-    const im = new Image();
-    im.onload = () => {
-      const k = Math.min(1, 1024 / Math.max(im.width, im.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(im.width * k);
-      c.height = Math.round(im.height * k);
-      c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-      hedSet(f, i, 'img', c.toDataURL('image/jpeg', 0.86));
-      hedRender();
-    };
-    im.src = rd.result;
-  };
-  rd.readAsDataURL(file);
 }
 function hedExport() {
   const out = { type: 'heroes', game: 'Битва за Средиземье', date: new Date().toISOString(), changes: [] };
@@ -229,7 +218,8 @@ function hedImport(file) {
       for (const ch of j.changes) {
         if (!HED.base[ch.faction]) continue;
         HED.edits[ch.faction] = HED.edits[ch.faction] || {};
-        HED.edits[ch.faction][ch.index] = { ...ch.now, img: ch.portrait || null };
+        HED.edits[ch.faction][ch.index] = { ...ch.now };
+        picSet(ch.faction, ch.index, ch.portrait || null);
         if (ch.card) HED.edits[ch.faction][ch.index].card = ch.card;
       }
       if (j.tracks) trkSet(j.tracks);
@@ -253,6 +243,7 @@ async function hedFromGame() {
     : 'Загрузить карты заново из игры?';
   if (!confirm(ask)) return;
   HED.edits = {};
+  picClear();
   hedSave();
   HED.base = null;
   HED.L = null;
@@ -264,6 +255,7 @@ async function hedFromGame() {
 }
 function hedReset() {
   HED.edits = {};
+  picClear();
   hedSave();
   trkSet(null);
   hedRender();
