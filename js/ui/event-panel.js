@@ -93,7 +93,9 @@ function evFullCheck() {
     evFullHide();
     return;
   }
-  const key = (G.gid || 'local') + ':' + G.round + ':' + G.evN;
+  // показываем один раз — когда карта выпала (номер вытянутой карты в этой партии);
+  // смена раунда, пока карта ещё лежит, — не повод показывать её снова
+  const key = (G.gid || 'local') + ':' + G.evN;
   if (key === EV_SEEN) return;
   let el = document.getElementById('evfull');
   if (el && el.dataset.k === key) return;

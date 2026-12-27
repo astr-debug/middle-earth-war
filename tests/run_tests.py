@@ -59,6 +59,13 @@ def game_tests(pg, errs):
         check(f'события без повторов ({n} игрока)', len(set(seq[:size])) == size and len(set(seq[size:2 * size])) == size)
     order = ev("""(()=>{ newGame(Object.keys(FACTIONS).slice(0,6)); const o=[]; let c=G.nextEv; for(let k=0;k<40;k++){ if(c.t==='r') o.push(RELICS[c.i].k); c=evDraw(6); } return o; })()""")
     check('карты треков идут по кругу Палантир → Аркенстон → Кольцо', all(order[i] == ['palantir', 'arken', 'ring'][i % 3] for i in range(len(order))), order[:6])
+    # карта события на весь экран — только когда выпала, не при смене раунда
+    ev_show = ev("""(()=>{ newGame(['Гондор','Мордор']); EV_SEEN=null; G.evN=1; G.relic=null; G.event=EVENTS[0].id; render();
+       const a=!!document.getElementById('evfull'); evFullHide(true);
+       G.round++; render(); const b=!!document.getElementById('evfull');
+       G.evN++; G.event=EVENTS[1].id; render(); const c=!!document.getElementById('evfull'); evFullHide(true);
+       return [a,b,c]; })()""")
+    check('событие на весь экран: при выпаде — да, при смене раунда — нет, при новой карте — да', ev_show == [True, False, True], ev_show)
     # случайная фракция
     rr = ev("resolveRandom(['?','?','Гондор'],[])")
     check('случайная фракция: без повторов', len(set(rr)) == 3 and '?' not in rr and rr[2] == 'Гондор', rr)
