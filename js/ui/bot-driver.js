@@ -4,6 +4,27 @@ function resultOpen() {
   return false;
 }
 let botT = null;
+// Скорость партии в режиме наблюдателя: 1–5 (во сколько раз быстрее обычного)
+const WATCH_SPEEDS = [1, 2, 3, 4, 5];
+function watchSpeed() {
+  try {
+    const v = +localStorage.getItem('ring_wspd');
+    return WATCH_SPEEDS.includes(v) ? v : 1;
+  } catch (e) {
+    return 1;
+  }
+}
+function setWatchSpeed(v) {
+  try {
+    localStorage.setItem('ring_wspd', String(v));
+  } catch (e) {}
+  renderHud();
+}
+function watchSpeedHtml() {
+  if (!isWatching()) return '';
+  const cur = watchSpeed();
+  return `<label class="tmset">Скорость партии: <select onchange="setWatchSpeed(+this.value)">${WATCH_SPEEDS.map(v => `<option value="${v}"${v === cur ? ' selected' : ''}>×${v}</option>`).join('')}</select></label>`;
+}
 function botHook() {
   if (!G || !G.solo || G.paused) return;
   if (G.online) return; // в сетевой игре ботами управляет сервер
@@ -49,7 +70,7 @@ function botHook() {
         botStep();
         render();
       },
-      d * (window.BOT_SPEED || 1)
+      (d * (window.BOT_SPEED || 1)) / (isWatching() ? watchSpeed() : 1)
     );
   }
 }

@@ -73,6 +73,12 @@ def game_tests(pg, errs):
     same = ev("""(()=>{ newGame(['Гондор','Мордор']); psTab='set'; renderHud(); const a=document.querySelector('#pw .pwb');
        render(); render(); const b=document.querySelector('#pw .pwb'); psTab=null; renderHud(); resetGame(); return a===b && !!a; })()""")
     check('окно настроек не дёргается при ходах в фоне', same is True, same)
+    # скорость партии наблюдателя: настройка видна только в режиме наблюдателя и меняет паузы ботов
+    spd = ev("""(()=>{ newGame(['Гондор','Мордор']); const plain=watchSpeedHtml();
+       botSetup({0:'easy',1:'easy'}, null, null, true); setWatchSpeed(4); const html=watchSpeedHtml();
+       const r=[plain==='', html.includes('×5') && html.includes('selected>×4'), watchSpeed()===4];
+       localStorage.removeItem('ring_wspd'); resetGame(); return r; })()""")
+    check('наблюдатель: скорость партии от ×1 до ×5', spd == [True, True, True], spd)
     # просьбы боту-союзнику из чата
     ask = ev("""(()=>{ newGame(['Гондор','Рохан','Мордор','Харадрим']); botSetup({1:'normal',2:'normal',3:'normal'},0,[1,1,2,2]);
        const ally=botAskHtml(0,1), foe=botAskHtml(0,2); L2CHAT_TO=1; BOTASK={k:'coins',t:null}; botAskSend();
