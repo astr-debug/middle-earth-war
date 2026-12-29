@@ -105,6 +105,10 @@ def game_tests(pg, errs):
        const has=[...document.querySelectorAll('#pw button')].some(b=>b.textContent==='Закончить игру'); askEndWatch(); askAns(true);
        return [has, !G]; })()""")
     check('наблюдатель: «Закончить игру» в настройках останавливает и убирает партию', endw == [True, True], endw)
+    # наблюдатель видит золото всех фракций
+    gold = ev("""(()=>{ newGame(['Гондор','Мордор']); botSetup({0:'easy',1:'easy'}, null, null, true); G.players[1].coins=7; psTab='players'; renderHud();
+       const t=document.getElementById('pw').innerText; psTab=null; renderHud(); resetGame(); return t.includes('7') && !t.includes('?'); })()""")
+    check('наблюдатель видит, у кого сколько золота', gold is True, gold)
     # просьбы боту-союзнику из чата
     ask = ev("""(()=>{ newGame(['Гондор','Рохан','Мордор','Харадрим']); botSetup({1:'normal',2:'normal',3:'normal'},0,[1,1,2,2]);
        const ally=botAskHtml(0,1), foe=botAskHtml(0,2); L2CHAT_TO=1; BOTASK={k:'coins',t:null}; botAskSend();

@@ -88,6 +88,7 @@ function viewer() {
 }
 // союзник видит приказы и золото своей команды
 function seeAlly(p) {
+  if (isWatching()) return true; // наблюдатель партии ботов видит всё: золото и приказы всех
   const v = viewer();
   if (v == null) return false;
   if (p === v) return true;
