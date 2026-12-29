@@ -265,25 +265,67 @@ function resolveRandom(fs, off) {
     .sort(() => Math.random() - 0.5);
   return fs.map(f => (f === '?' ? free.shift() : f));
 }
-// «Карта вокруг фракций»: когда фракции станут известны (в том числе случайные), в партии остаются
-// земли не дальше steps шагов от их столиц. Если столицы так не связаны между собой, радиус растёт.
+// «Карта вокруг фракций»: земли не дальше steps шагов от столиц плюс кратчайшие пути,
+// соединяющие все столицы между собой (чтобы фракции могли дойти друг до друга).
 // Возвращает список выключенных территорий.
 function mapAroundHomes(fs, steps) {
-  const homes = fs.map(homeT).filter(t => t >= 0);
-  const dist = Array(N).fill(99),
-    q = [...homes];
-  homes.forEach(h => (dist[h] = 0));
+  const on = homesArea(
+    fs.map(homeT).filter(t => t >= 0),
+    steps
+  );
+  return [...Array(N).keys()].filter(t => !on.has(t));
+}
+function homesArea(homes, steps) {
+  const r = Math.max(0, steps | 0);
+  const on = new Set();
+  for (const h of homes) bfsDist([h]).forEach((d, t) => d <= r && on.add(t));
+  linkHomes(homes, on);
+  return on;
+}
+// Расстояния от набора территорий до всех остальных (и откуда пришли — для восстановления пути)
+function bfsDist(from) {
+  const dist = Array(N).fill(Infinity);
+  from.forEach(t => (dist[t] = 0));
+  const q = [...from];
   for (let i = 0; i < q.length; i++)
     for (const n of ADJ0[q[i]])
-      if (dist[n] > dist[q[i]] + 1) {
+      if (dist[n] === Infinity) {
         dist[n] = dist[q[i]] + 1;
         q.push(n);
       }
-  for (let r = Math.max(1, steps | 0); r <= 12; r++) {
-    const on = t => dist[t] <= r;
-    if (homesLinked(homes, on)) return [...Array(N).keys()].filter(t => !on(t));
+  return dist;
+}
+// Соединить столицы кратчайшими путями: от уже соединённой части — к ближайшей ещё не соединённой столице
+function linkHomes(homes, on) {
+  if (homes.length < 2) return;
+  const tree = new Set([homes[0]]);
+  homes.forEach(h => on.add(h));
+  let left = homes.slice(1);
+  while (left.length) {
+    const prev = Array(N).fill(-1),
+      seen = new Set(tree),
+      q = [...tree];
+    let hit = -1;
+    for (let i = 0; i < q.length && hit < 0; i++)
+      for (const n of ADJ0[q[i]])
+        if (!seen.has(n)) {
+          seen.add(n);
+          prev[n] = q[i];
+          if (left.includes(n)) {
+            hit = n;
+            break;
+          }
+          q.push(n);
+        }
+    if (hit < 0) return; // недостижимо (острова без перехода) — оставляем как есть
+    for (let t = hit; t >= 0 && !tree.has(t); t = prev[t]) {
+      tree.add(t);
+      on.add(t);
+    }
+    // всё, что уже включено и связано с деревом, тоже считаем деревом — пути короче
+    for (const t of on) if ([...ADJ0[t]].some(n => tree.has(n))) tree.add(t);
+    left = left.filter(h => !tree.has(h));
   }
-  return [];
 }
 // Связаны ли все столицы через включённые земли
 function homesLinked(homes, on) {
@@ -298,15 +340,15 @@ function homesLinked(homes, on) {
       }
   return homes.every(h => seen.has(h));
 }
-// lobby: {players: [{tok, name, f, t, bot}], off: [территории вне карты], auto: шагов вокруг столиц или 0}
+// lobby: {players: [{tok, name, f, t, bot}], off: [территории вне карты], auto: шагов вокруг столиц или null}
 function startLobbyGame(lobby) {
   const L = lobby,
-    auto = L.auto | 0;
+    auto = L.auto == null ? null : L.auto | 0;
   const fs = resolveRandom(
     L.players.map(p => p.f),
-    auto ? [] : L.off || []
+    auto != null ? [] : L.off || []
   );
-  newGame(fs, auto ? mapAroundHomes(fs, auto) : L.off || []);
+  newGame(fs, auto != null ? mapAroundHomes(fs, auto) : L.off || []);
   L.players.forEach((p, i) => {
     G.players[i].tok = p.tok;
     G.players[i].name = p.name;

@@ -313,7 +313,7 @@ function startBot() {
     }
     taken.add(b.f);
   }
-  const free = FL.filter(f => !taken.has(f) && (MSEL.auto || !MSEL.off.has(homeT(f)))).sort(
+  const free = FL.filter(f => !taken.has(f) && (MSEL.auto != null || !MSEL.off.has(homeT(f)))).sort(
     () => Math.random() - 0.5
   );
   if (fs[0] === '?') fs[0] = free.shift();

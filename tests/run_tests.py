@@ -116,7 +116,7 @@ def game_tests(pg, errs):
     # карта «вокруг фракций» для случайных фракций в игре с ботами
     am = ev("""(()=>{ MSEL.steps=2; mselAuto(); BS.watch=true; BS.me={f:'?',t:0,lv:'easy'}; BS.bots=[{lv:'easy',f:'?',t:0},{lv:'easy',f:'?',t:0}]; startBot();
        const homes=G.players.map(p=>homeT(p.f)); const r=[G.off.length>0, homes.every(h=>!isOff(h)), /вокруг фракций/.test(mapRowHtml('bots'))];
-       BS.watch=false; MSEL.auto=0; mselSave(); resetGame(); return r; })()""")
+       BS.watch=false; MSEL.auto=null; mselSave(); resetGame(); return r; })()""")
     check('случайные фракции: карта вокруг выпавших фракций строится при старте', am == [True, True, True], am)
     # просьбы боту-союзнику из чата
     ask = ev("""(()=>{ newGame(['Гондор','Рохан','Мордор','Харадрим']); botSetup({1:'normal',2:'normal',3:'normal'},0,[1,1,2,2]);

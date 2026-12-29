@@ -118,7 +118,8 @@ export class RoomLogic {
       if (p) p.t = Math.max(0, Math.min(6, m.team | 0));
     } else if (m.op === 'off') {
       L.off = Array.isArray(m.off) ? m.off.map(x => x | 0).filter(x => x >= 0) : [];
-      L.auto = Math.max(0, Math.min(8, m.auto | 0)); // карта вокруг фракций, когда они станут известны
+      // карта вокруг фракций, когда они станут известны: число шагов или null (обычный выбор)
+      L.auto = m.auto == null || m.auto < 0 ? null : Math.min(8, m.auto | 0);
     } else return this.reply(m, 'Неизвестное действие');
     this.dirty = true;
     return this.reply(m, null);
