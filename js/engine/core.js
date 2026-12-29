@@ -25,6 +25,28 @@ function applyOff() {
     for (const n of ADJ0[t]) if (!off.has(n)) ADJ[t].add(n);
   }
 }
+// Отряды, которые из-за старой ошибки оказались на выключенной территории, возвращаются на карту:
+// на соседнюю свою территорию (если есть место) или на соседнюю свободную; иначе отряд пропадает.
+function rescueOffUnits() {
+  if (!G || !G.off || !G.units) return;
+  for (const t of G.off) {
+    const pi = G.owner[t];
+    const units = G.units[t] || [];
+    G.units[t] = [];
+    G.owner[t] = -1;
+    if (pi == null || pi < 0) continue;
+    for (const u of units) {
+      const near = [...ADJ0[t]].filter(n => !isOff(n));
+      const to =
+        near.find(n => G.owner[n] === pi && G.units[n].length < CAP) ??
+        near.find(n => G.owner[n] < 0 && !G.units[n].length);
+      if (to == null) continue;
+      G.units[to].push(u);
+      G.owner[to] = pi;
+      log(`${P(pi).f}: отряд с территории вне карты партии вернулся в «${D.names[to]}».`);
+    }
+  }
+}
 const CAP = 3;
 
 // Замки (часть карты): +3 к обороне, доход 1, найм и улучшение

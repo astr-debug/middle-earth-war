@@ -60,7 +60,7 @@ wr('relay/src/engine.gen.js',
    '  const window = {};\n'
    '  const localStorage = { getItem: () => null, setItem() {}, removeItem() {} };\n'
    + body +
-   '\n  return {\n    get G() { return G; },\n    set G(v) { G = v; },\n'
+   '\n  return {\n    get G() { return G; },\n    // партия, загруженная после перезапуска сервера: выключенные территории снова убираем из соседства\n    set G(v) { G = v; applyOff(); rescueOffUnits(); },\n'
    + ''.join(f'    {n},\n' for n in SERVER_API)
    # все функции правил — для мелких тестов (tests/engine)
    + '    fns: {' + ', '.join(ALL_FNS) + '}\n  };\n}\n')

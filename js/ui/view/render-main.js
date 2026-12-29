@@ -147,7 +147,11 @@ function renderMenuScreen() {
 }
 function render() {
   if (window._SIM) return;
-  if (!NET.on) fixOldState();
+  if (!NET.on) {
+    fixOldState();
+    if (G) rescueOffUnits();
+  }
+  if (G) applyOff(); // партия могла прийти с сервера или из сохранения — соседство по её карте
   if (G) menuShow(false);
   try {
     renderPause();

@@ -131,6 +131,7 @@ function runCommand(pi, name, args) {
   const c = Object.prototype.hasOwnProperty.call(COMMANDS, name) ? COMMANDS[name] : null;
   if (!c) return 'Неизвестное действие';
   if (!G || G.phase === 'over') return 'Игра закончена';
+  applyOff(); // соседство — по карте этой партии (после загрузки партии оно могло сброситься)
   if (G.paused && !c.paused) return 'Игра на паузе';
   // пауза — особый случай: её может поставить и снять любой игрок, даже выбывший
   const isPause =

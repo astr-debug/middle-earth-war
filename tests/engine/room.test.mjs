@@ -120,3 +120,27 @@ test('комната: если людей на связи нет, партия �
   R.connect(B);
   ok(R.tick((now += 1000)) != null, 'партия не продолжилась после возвращения игрока');
 });
+
+test('комната: после перезапуска сервера партия на части карты не теряет границ', () => {
+  const E1 = engine();
+  const shire = E1.T('Шир');
+  const off = [...E1.ADJ[shire]].slice(0, 2); // выключаем двух соседей Шира
+  E1.fns.newGame(['Хоббиты', 'Ангмар'], off);
+  // как в сломанной партии: отряд Хоббитов успел зайти на выключенную территорию
+  E1.G.units[off[0]] = ['п'];
+  E1.G.owner[off[0]] = E1.G.players.findIndex(p => p.f === 'Хоббиты');
+  const saved = JSON.stringify(E1.G);
+  // новая копия правил — как сервер, который проснулся и загрузил партию из хранилища
+  const E2 = engine();
+  E2.G = JSON.parse(saved);
+  ok(!E2.G.units[off[0]].length && E2.G.owner[off[0]] < 0, 'отряд остался вне карты');
+  const hob = E2.G.players.findIndex(p => p.f === 'Хоббиты');
+  ok(
+    E2.G.units.some((u, t) => E2.G.owner[t] === hob && u.length && !off.includes(t)),
+    'отряд не вернулся на карту'
+  );
+  for (const t of off) {
+    ok(E2.fns.isOff(t), 'территория должна быть выключена');
+    ok(!E2.ADJ[shire].has(t), 'выключенная территория осталась соседней после загрузки');
+  }
+});
