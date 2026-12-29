@@ -78,7 +78,14 @@ def game_tests(pg, errs):
        botSetup({0:'easy',1:'easy'}, null, null, true); setWatchSpeed(4); const html=watchSpeedHtml();
        const r=[plain==='', html.includes('×5') && html.includes('selected>×4'), watchSpeed()===4];
        localStorage.removeItem('ring_wspd'); resetGame(); return r; })()""")
-    check('наблюдатель: скорость партии от ×1 до ×5', spd == [True, True, True], spd)
+    check('наблюдатель: скорость партии от ×1 до ×20', spd == [True, True, True], spd)
+    # быстрый просмотр: эффекты выключаются сами, экран обновляется пачками, партия идёт
+    fast = ev("""async ()=>{ newGame(['Гондор','Мордор','Рохан']); botSetup({0:'easy',1:'easy',2:'easy'}, null, null, true);
+       localStorage.setItem('ring_wspd','20'); let renders=0; const r0=render; render=function(){renders++; return r0.apply(this, arguments)};
+       const v0=G.v||0, log0=G.log.length; r0(); await new Promise(r=>setTimeout(r,2500));
+       const fx=document.body.classList.contains('fastfx'), steps=G.log.length-log0; render=r0;
+       localStorage.removeItem('ring_wspd'); resetGame(); return {fx, steps, renders, gone:!document.body.classList.contains('fastfx')}; }""")
+    check('наблюдатель ×20: эффекты выключены, ходов больше, чем перерисовок', fast['fx'] and fast['gone'] and fast['steps'] > 20 and fast['renders'] < fast['steps'], fast)
     # кнопка «Настройки» не пересоздаётся на ходу, Escape открывает и закрывает настройки
     esc_ = ev("""(()=>{ newGame(['Гондор','Мордор']); render(); const b1=document.querySelector('#l2left .l2set');
        render(); render(); const b2=document.querySelector('#l2left .l2set');

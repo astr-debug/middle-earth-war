@@ -25,7 +25,34 @@ function watchSpeedHtml() {
   const cur = watchSpeed();
   return `<label class="tmset">Скорость партии: <select onchange="setWatchSpeed(+this.value)">${WATCH_SPEEDS.map(v => `<option value="${v}"${v === cur ? ' selected' : ''}>×${v}</option>`).join('')}</select></label>`;
 }
+// Быстрый просмотр (наблюдатель, ×5 и быстрее): эффекты на это время выключены, экран
+// обновляется не после каждого шага бота, а не чаще FAST_RENDER_MS — так ускорение действительно ускоряет.
+// На то, как играют боты, это не влияет.
+const FAST_RENDER_MS = 150;
+let lastBotRender = 0,
+  fastRenderT = null;
+function fastWatch() {
+  return isWatching() && watchSpeed() >= 5;
+}
+// После шага бота: перерисовать сейчас или чуть позже (в быстром просмотре)
+function renderAfterBot() {
+  const now = performance.now();
+  if (!fastWatch() || now - lastBotRender >= FAST_RENDER_MS) {
+    lastBotRender = now;
+    clearTimeout(fastRenderT);
+    fastRenderT = null;
+    return render(); // render() сам вызовет botHook()
+  }
+  if (!fastRenderT)
+    fastRenderT = setTimeout(() => {
+      fastRenderT = null;
+      lastBotRender = performance.now();
+      render();
+    }, FAST_RENDER_MS);
+  botHook(); // следующий шаг бота — без ожидания перерисовки
+}
 function botHook() {
+  document.body.classList.toggle('fastfx', fastWatch());
   if (!G || !G.solo || G.paused) return;
   if (G.online) return; // в сетевой игре ботами управляет сервер
   if (NET.on && G.phase === 'plan' && G.online && !G.battle) {
@@ -68,7 +95,7 @@ function botHook() {
         botT = null;
         if (!G || !G.solo) return;
         botStep();
-        render();
+        renderAfterBot();
       },
       (d * (window.BOT_SPEED || 1)) / (isWatching() ? watchSpeed() : 1)
     );

@@ -333,6 +333,7 @@ function startBot() {
 }
 function resetGame() {
   psTab = null;
+  document.body.classList.remove('fastfx'); // быстрый просмотр наблюдателя закончился
   askQ = null;
   try {
     renderHud();

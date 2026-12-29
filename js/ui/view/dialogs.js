@@ -88,7 +88,7 @@ function turnBanner() {
       a: 0.25 + Math.random() * 0.6
     });
   (function tick() {
-    if (document.body.classList.contains('lowfx')) {
+    if (document.body.classList.contains('lowfx') || document.body.classList.contains('fastfx')) {
       x.clearRect(0, 0, c.width, c.height);
       setTimeout(() => requestAnimationFrame(tick), 500);
       return;
