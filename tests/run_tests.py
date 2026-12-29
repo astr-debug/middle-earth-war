@@ -113,6 +113,11 @@ def game_tests(pg, errs):
     tms = ev("""(()=>{ newGame(['Гондор','Рохан','Мордор','Харадрим']); botSetup({0:'easy',1:'easy',2:'easy',3:'easy'}, null, [1,1,2,2], true); render();
        const g=[...document.querySelectorAll('#l2right .crs .tm')].map(e=>e.querySelectorAll('img').length); resetGame(); return g; })()""")
     check('команды видны на панели «Игроки»', tms == [2, 2], tms)
+    # карта «вокруг фракций» для случайных фракций в игре с ботами
+    am = ev("""(()=>{ MSEL.steps=2; mselAuto(); BS.watch=true; BS.me={f:'?',t:0,lv:'easy'}; BS.bots=[{lv:'easy',f:'?',t:0},{lv:'easy',f:'?',t:0}]; startBot();
+       const homes=G.players.map(p=>homeT(p.f)); const r=[G.off.length>0, homes.every(h=>!isOff(h)), /вокруг фракций/.test(mapRowHtml('bots'))];
+       BS.watch=false; MSEL.auto=0; mselSave(); resetGame(); return r; })()""")
+    check('случайные фракции: карта вокруг выпавших фракций строится при старте', am == [True, True, True], am)
     # просьбы боту-союзнику из чата
     ask = ev("""(()=>{ newGame(['Гондор','Рохан','Мордор','Харадрим']); botSetup({1:'normal',2:'normal',3:'normal'},0,[1,1,2,2]);
        const ally=botAskHtml(0,1), foe=botAskHtml(0,2); L2CHAT_TO=1; BOTASK={k:'coins',t:null}; botAskSend();

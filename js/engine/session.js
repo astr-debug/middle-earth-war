@@ -265,17 +265,48 @@ function resolveRandom(fs, off) {
     .sort(() => Math.random() - 0.5);
   return fs.map(f => (f === '?' ? free.shift() : f));
 }
-// lobby: {players: [{tok, name, f, t, bot}], off: [территории вне карты]}
+// «Карта вокруг фракций»: когда фракции станут известны (в том числе случайные), в партии остаются
+// земли не дальше steps шагов от их столиц. Если столицы так не связаны между собой, радиус растёт.
+// Возвращает список выключенных территорий.
+function mapAroundHomes(fs, steps) {
+  const homes = fs.map(homeT).filter(t => t >= 0);
+  const dist = Array(N).fill(99),
+    q = [...homes];
+  homes.forEach(h => (dist[h] = 0));
+  for (let i = 0; i < q.length; i++)
+    for (const n of ADJ0[q[i]])
+      if (dist[n] > dist[q[i]] + 1) {
+        dist[n] = dist[q[i]] + 1;
+        q.push(n);
+      }
+  for (let r = Math.max(1, steps | 0); r <= 12; r++) {
+    const on = t => dist[t] <= r;
+    if (homesLinked(homes, on)) return [...Array(N).keys()].filter(t => !on(t));
+  }
+  return [];
+}
+// Связаны ли все столицы через включённые земли
+function homesLinked(homes, on) {
+  if (homes.length < 2) return true;
+  const seen = new Set([homes[0]]),
+    q = [homes[0]];
+  while (q.length)
+    for (const n of ADJ0[q.pop()])
+      if (on(n) && !seen.has(n)) {
+        seen.add(n);
+        q.push(n);
+      }
+  return homes.every(h => seen.has(h));
+}
+// lobby: {players: [{tok, name, f, t, bot}], off: [территории вне карты], auto: шагов вокруг столиц или 0}
 function startLobbyGame(lobby) {
   const L = lobby,
-    off = L.off || [];
-  newGame(
-    resolveRandom(
-      L.players.map(p => p.f),
-      off
-    ),
-    off
+    auto = L.auto | 0;
+  const fs = resolveRandom(
+    L.players.map(p => p.f),
+    auto ? [] : L.off || []
   );
+  newGame(fs, auto ? mapAroundHomes(fs, auto) : L.off || []);
   L.players.forEach((p, i) => {
     G.players[i].tok = p.tok;
     G.players[i].name = p.name;

@@ -6432,17 +6432,48 @@ function resolveRandom(fs, off) {
     .sort(() => Math.random() - 0.5);
   return fs.map(f => (f === '?' ? free.shift() : f));
 }
-// lobby: {players: [{tok, name, f, t, bot}], off: [территории вне карты]}
+// «Карта вокруг фракций»: когда фракции станут известны (в том числе случайные), в партии остаются
+// земли не дальше steps шагов от их столиц. Если столицы так не связаны между собой, радиус растёт.
+// Возвращает список выключенных территорий.
+function mapAroundHomes(fs, steps) {
+  const homes = fs.map(homeT).filter(t => t >= 0);
+  const dist = Array(N).fill(99),
+    q = [...homes];
+  homes.forEach(h => (dist[h] = 0));
+  for (let i = 0; i < q.length; i++)
+    for (const n of ADJ0[q[i]])
+      if (dist[n] > dist[q[i]] + 1) {
+        dist[n] = dist[q[i]] + 1;
+        q.push(n);
+      }
+  for (let r = Math.max(1, steps | 0); r <= 12; r++) {
+    const on = t => dist[t] <= r;
+    if (homesLinked(homes, on)) return [...Array(N).keys()].filter(t => !on(t));
+  }
+  return [];
+}
+// Связаны ли все столицы через включённые земли
+function homesLinked(homes, on) {
+  if (homes.length < 2) return true;
+  const seen = new Set([homes[0]]),
+    q = [homes[0]];
+  while (q.length)
+    for (const n of ADJ0[q.pop()])
+      if (on(n) && !seen.has(n)) {
+        seen.add(n);
+        q.push(n);
+      }
+  return homes.every(h => seen.has(h));
+}
+// lobby: {players: [{tok, name, f, t, bot}], off: [территории вне карты], auto: шагов вокруг столиц или 0}
 function startLobbyGame(lobby) {
   const L = lobby,
-    off = L.off || [];
-  newGame(
-    resolveRandom(
-      L.players.map(p => p.f),
-      off
-    ),
-    off
+    auto = L.auto | 0;
+  const fs = resolveRandom(
+    L.players.map(p => p.f),
+    auto ? [] : L.off || []
   );
+  newGame(fs, auto ? mapAroundHomes(fs, auto) : L.off || []);
   L.players.forEach((p, i) => {
     G.players[i].tok = p.tok;
     G.players[i].name = p.name;
@@ -6666,6 +6697,6 @@ function runCommand(pi, name, args) {
     FACTIONS,
     MAX_PLAYERS,
     BOT_LV,
-    fns: {active, actorNow, addPrev, afterAttackStep, aggrEff, aliveCount, aliveN, alivePlayers, allied, amandilSupport, amandilTargets, answer, applyAct, applyAuto, applyHand, applyOff, applyOwn, applyPalantirConflicts, applyRelic, applySupPre, army, ask, askApplyOrders, askBestFrom, askBot, askFreeKey, askFreeText, askNearMine, askProblem, askReply, askSavesCoins, askSetOrder, askSpares, askText, asksFor, asksNewRound, atkOrd, attackBack, attackCancelOrder, attackGo, attackPickFrom, attackPickTo, attackSetTake, attacksLeft, balinTargets, base, battleCalc, battleOrder, battleResolve, battleStage, battleWinner, bilboPick, bldCount, botAct, botAnswer, botAttack, botBelief, botBuild, botBusy, botCmd, botDecideFairly, botFallback, botHasHumanMate, botIntent, botKill, botLearn, botLv, botMem, botMemSave, botNeutralSide, botNoise, botPalantir, botPickCard, botPlan, botPlanCore, botPlanOnce, botPlanSearch, botPost, botRetreat, botRing, botRingOnce, botSetup, botStep, botStepOnce, botStyle, botTellPlan, botWaitsForMates, bp, buildDone, buyAt, byStr, calcCore, calcSide, canReach, canRecruitAt, canUndo, canUseRing, cardExp, cardOf, celebornPullback, checkElims, chooseMove, clearBattleOrders, clearSoloGate, cmdArr, cmdInt, cmdObj, cmdSide, cname, coinsPre, commandAllowed, count, curEv, curMargin, dealGuess, decUsed, decider, declareWin, decreeLimit, defWalls, discardBattleCards, discardCard, distMap, drawRelic, effName, elrondBottom, elrondPeek, endBattle, endBoost, endRound, enemiesOf, estAttack, evArrange, evAskUnit, evAuto, evCardBanned, evDeckFresh, evDone, evDraw, evFacBonus, evMineGold, evNext, evNextTxt, evOrdBanned, evOrdMod, evPick, evPickUnit, evQueueFor, evSkip, evStepValid, evTargets, far2, finishCancelled, fixF, fixOldState, fname, foePri, freeT, fxCtx, fxOf, galNote, galProt, gate, guessCoins, handFx, handHas, handHeroes, hasBuildings, hasFort, hasFx, hasWalls, heroBattleRewards, heroExtraDecrees, heroFx, heroPostActions, heroReach, heroesInHand, hideBattleCards, hideChat, hideEvents, hideForeignOrders, homeOwner, inDiscard, inHand, income, isBot, isOff, killAnswer, killN, learnedAtk, leaveOrigin, load, log, lsKey, menaceTo, migrateNames, migrateTracks, movable, newBattle, newGame, nextAttacker, nextBuilder, nextPlanner, nextPost, nextSupport, normalizeOwners, oppWeights, pairU, palRank, palantirDone, pauseOff, pauseSet, pauseWho, pickCard, planAttackCands, planDefense, planDone, planEligible, planOrder, planPickAttacks, planRestDefense, planSupport, playerView, posValue, postAnswer, powerOf, preAdj, recordLastBattle, refillHand, relValue, relicOk, rescueOffUnits, resolve2, resolve3, resolveRandom, retreatAnswer, retreatOptions, revealOrders, rewardUnitsLost, ringHolder, ringRank, rowFor, runCommand, runPre, save, seesAllyInfo, selStage, setOrder, setSideUnits, setTurnSecRule, shuffled, sideFx, sideSum, sideUnits, sideUnitsPower, simPrep, simRound, simWith, simul, sinkTracks, sirenKill, skipAttacks, skipBattleStep, skipBotBattles, skipFor, spendCost, stakeOf, stall, startAttacks, startBuild, startEvents, startLobbyGame, startPlan, startPre, strength, supEst, supOK, supOfferAnswer, supportChoose, supportCounts, supportPower, supportPreset, supportRequest, surrender, tValue, takeFromHand, taurielPick, teamArmy, teamFocus, teamName, teamOf, terrCount, thrOn, threat, timeoutAct, timeoutAttack, tmKey, trackDown, trackUp, turnSec, turnTimerTick, undoAct, unitStr, useRing, usedOrders, wallsPower}
+    fns: {active, actorNow, addPrev, afterAttackStep, aggrEff, aliveCount, aliveN, alivePlayers, allied, amandilSupport, amandilTargets, answer, applyAct, applyAuto, applyHand, applyOff, applyOwn, applyPalantirConflicts, applyRelic, applySupPre, army, ask, askApplyOrders, askBestFrom, askBot, askFreeKey, askFreeText, askNearMine, askProblem, askReply, askSavesCoins, askSetOrder, askSpares, askText, asksFor, asksNewRound, atkOrd, attackBack, attackCancelOrder, attackGo, attackPickFrom, attackPickTo, attackSetTake, attacksLeft, balinTargets, base, battleCalc, battleOrder, battleResolve, battleStage, battleWinner, bilboPick, bldCount, botAct, botAnswer, botAttack, botBelief, botBuild, botBusy, botCmd, botDecideFairly, botFallback, botHasHumanMate, botIntent, botKill, botLearn, botLv, botMem, botMemSave, botNeutralSide, botNoise, botPalantir, botPickCard, botPlan, botPlanCore, botPlanOnce, botPlanSearch, botPost, botRetreat, botRing, botRingOnce, botSetup, botStep, botStepOnce, botStyle, botTellPlan, botWaitsForMates, bp, buildDone, buyAt, byStr, calcCore, calcSide, canReach, canRecruitAt, canUndo, canUseRing, cardExp, cardOf, celebornPullback, checkElims, chooseMove, clearBattleOrders, clearSoloGate, cmdArr, cmdInt, cmdObj, cmdSide, cname, coinsPre, commandAllowed, count, curEv, curMargin, dealGuess, decUsed, decider, declareWin, decreeLimit, defWalls, discardBattleCards, discardCard, distMap, drawRelic, effName, elrondBottom, elrondPeek, endBattle, endBoost, endRound, enemiesOf, estAttack, evArrange, evAskUnit, evAuto, evCardBanned, evDeckFresh, evDone, evDraw, evFacBonus, evMineGold, evNext, evNextTxt, evOrdBanned, evOrdMod, evPick, evPickUnit, evQueueFor, evSkip, evStepValid, evTargets, far2, finishCancelled, fixF, fixOldState, fname, foePri, freeT, fxCtx, fxOf, galNote, galProt, gate, guessCoins, handFx, handHas, handHeroes, hasBuildings, hasFort, hasFx, hasWalls, heroBattleRewards, heroExtraDecrees, heroFx, heroPostActions, heroReach, heroesInHand, hideBattleCards, hideChat, hideEvents, hideForeignOrders, homeOwner, homesLinked, inDiscard, inHand, income, isBot, isOff, killAnswer, killN, learnedAtk, leaveOrigin, load, log, lsKey, mapAroundHomes, menaceTo, migrateNames, migrateTracks, movable, newBattle, newGame, nextAttacker, nextBuilder, nextPlanner, nextPost, nextSupport, normalizeOwners, oppWeights, pairU, palRank, palantirDone, pauseOff, pauseSet, pauseWho, pickCard, planAttackCands, planDefense, planDone, planEligible, planOrder, planPickAttacks, planRestDefense, planSupport, playerView, posValue, postAnswer, powerOf, preAdj, recordLastBattle, refillHand, relValue, relicOk, rescueOffUnits, resolve2, resolve3, resolveRandom, retreatAnswer, retreatOptions, revealOrders, rewardUnitsLost, ringHolder, ringRank, rowFor, runCommand, runPre, save, seesAllyInfo, selStage, setOrder, setSideUnits, setTurnSecRule, shuffled, sideFx, sideSum, sideUnits, sideUnitsPower, simPrep, simRound, simWith, simul, sinkTracks, sirenKill, skipAttacks, skipBattleStep, skipBotBattles, skipFor, spendCost, stakeOf, stall, startAttacks, startBuild, startEvents, startLobbyGame, startPlan, startPre, strength, supEst, supOK, supOfferAnswer, supportChoose, supportCounts, supportPower, supportPreset, supportRequest, surrender, tValue, takeFromHand, taurielPick, teamArmy, teamFocus, teamName, teamOf, terrCount, thrOn, threat, timeoutAct, timeoutAttack, tmKey, trackDown, trackUp, turnSec, turnTimerTick, undoAct, unitStr, useRing, usedOrders, wallsPower}
   };
 }

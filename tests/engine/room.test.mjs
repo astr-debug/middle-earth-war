@@ -144,3 +144,28 @@ test('комната: после перезапуска сервера парт�
     ok(!E2.ADJ[shire].has(t), 'выключенная территория осталась соседней после загрузки');
   }
 });
+
+test('карта вокруг фракций: строится при старте из выпавших (случайных) фракций, столицы связаны', () => {
+  const E = engine(),
+    F = E.fns;
+  F.startLobbyGame({
+    players: [
+      { tok: 'a', name: 'А', f: '?' },
+      { tok: 'b', name: 'Б', f: '?' },
+      { tok: 'c', name: 'В', f: 'Гондор' }
+    ],
+    off: [],
+    auto: 2
+  });
+  const G = E.G,
+    homes = G.players.map(p => E.T(E.FACTIONS[p.f].home));
+  ok(G.off.length > 0 && G.off.length < E.N, 'карта должна быть частью: выключено ' + G.off.length);
+  ok(
+    homes.every(h => !F.isOff(h)),
+    'столица выключена'
+  );
+  ok(
+    F.homesLinked(homes, t => !F.isOff(t)),
+    'столицы не связаны между собой'
+  );
+});

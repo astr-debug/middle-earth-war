@@ -216,7 +216,7 @@ function startFromSetup() {
     return;
   }
   focus = null;
-  newGame(f, [...MSEL.off]);
+  newGame(f, mselOffFor(f));
   render();
 }
 // Настройки игры с ботами (хранятся в браузере).
@@ -313,7 +313,9 @@ function startBot() {
     }
     taken.add(b.f);
   }
-  const free = FL.filter(f => !taken.has(f) && !MSEL.off.has(homeT(f))).sort(() => Math.random() - 0.5);
+  const free = FL.filter(f => !taken.has(f) && (MSEL.auto || !MSEL.off.has(homeT(f)))).sort(
+    () => Math.random() - 0.5
+  );
   if (fs[0] === '?') fs[0] = free.shift();
   for (const b of BS.bots) fs.push(b.f === '?' ? free.shift() : b.f);
   const teams = [BS.me.t, ...BS.bots.map(b => b.t)];
@@ -324,7 +326,7 @@ function startBot() {
     return;
   }
   focus = null;
-  newGame(fs, [...MSEL.off]);
+  newGame(fs, mselOffFor(fs));
   const bots = {};
   if (BS.watch) bots[0] = BS.me.lv || 'normal';
   BS.bots.forEach((b, i) => (bots[i + 1] = b.lv));
