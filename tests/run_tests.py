@@ -100,6 +100,11 @@ def game_tests(pg, errs):
        document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); const closed=psTab===null;
        resetGame(); return [!!b1 && b1===b2, open, closed]; })()""")
     check('кнопка настроек не пересоздаётся, Escape открывает и закрывает настройки', esc_ == [True, True, True], esc_)
+    # наблюдатель может закончить партию из настроек
+    endw = ev("""(()=>{ newGame(['Гондор','Мордор']); botSetup({0:'easy',1:'easy'}, null, null, true); psTab='set'; renderHud();
+       const has=[...document.querySelectorAll('#pw button')].some(b=>b.textContent==='Закончить игру'); askEndWatch(); askAns(true);
+       return [has, !G]; })()""")
+    check('наблюдатель: «Закончить игру» в настройках останавливает и убирает партию', endw == [True, True], endw)
     # просьбы боту-союзнику из чата
     ask = ev("""(()=>{ newGame(['Гондор','Рохан','Мордор','Харадрим']); botSetup({1:'normal',2:'normal',3:'normal'},0,[1,1,2,2]);
        const ally=botAskHtml(0,1), foe=botAskHtml(0,2); L2CHAT_TO=1; BOTASK={k:'coins',t:null}; botAskSend();

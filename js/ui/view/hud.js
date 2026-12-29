@@ -24,7 +24,7 @@ function psBody() {
     return h + '</table>';
   }
   if (psTab === 'set')
-    return `<div class="setv">${G && G.phase !== 'over' && !G.paused && pauseMe() != null ? btn('⏸ Пауза', 'uiPause()', false, 'main') : ''}${musHtml()}${watchSpeedHtml()}${btn('Правила', "psTab='rules';renderHud()")}${btn('Игроки', "psTab='players';renderHud()")}${btn('Журнал', "psTab='log';renderHud()")}${G && (!NET.on || NET.host) ? `<label class="tmset">Время на ход: <select onchange="setTurnSec(this.value)">${TURN_OPTS.map(([v, l]) => `<option value="${v}"${v === turnSec() ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : G ? `<p class="tmset">Время на ход: ${(TURN_OPTS.find(o => o[0] === turnSec()) || [0, turnSec() + ' сек'])[1]} (меняет хозяин комнаты)</p>` : ''}${btn('Сохранить партию в файл', 'saveFile()')}${btn('Сдаться', 'askSurrender()')}${btn('Новая игра', "uiAsk(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.',resetGame)")}</div>`;
+    return `<div class="setv">${G && G.phase !== 'over' && !G.paused && pauseMe() != null ? btn('⏸ Пауза', 'uiPause()', false, 'main') : ''}${musHtml()}${watchSpeedHtml()}${btn('Правила', "psTab='rules';renderHud()")}${btn('Игроки', "psTab='players';renderHud()")}${btn('Журнал', "psTab='log';renderHud()")}${G && (!NET.on || NET.host) ? `<label class="tmset">Время на ход: <select onchange="setTurnSec(this.value)">${TURN_OPTS.map(([v, l]) => `<option value="${v}"${v === turnSec() ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : G ? `<p class="tmset">Время на ход: ${(TURN_OPTS.find(o => o[0] === turnSec()) || [0, turnSec() + ' сек'])[1]} (меняет хозяин комнаты)</p>` : ''}${btn('Сохранить партию в файл', 'saveFile()')}${isWatching() ? btn('Закончить игру', 'askEndWatch()') : btn('Сдаться', 'askSurrender()')}${btn('Новая игра', "uiAsk(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.',resetGame)")}</div>`;
   if (psTab === 'log')
     return `<p style="text-align:center">${btn(LOGFULL ? 'Обычный журнал' : 'Подробный журнал (все действия)', 'LOGFULL=!LOGFULL;renderHud()')} ${btn('Скачать подробный журнал', 'dlogDownload()')}</p><div class="log">${(LOGFULL ? DLOG : G.log).slice().reverse().map(esc).join('<br>')}</div>`;
   if (psTab === 'rules')
@@ -150,6 +150,10 @@ function renderHud() {
     et.style.display = '';
     et.innerHTML = `${un ? '<button class="undo" onclick="doUndo()" title="Отменить последнее действие · Ctrl+Z">↶ Отменить</button>' : ''}<button class="${ET_READY ? 'ready' : ''}" onclick="${ET.js}">${ET.label}</button>`;
   } else et.style.display = 'none';
+}
+// Наблюдатель заканчивает партию ботов: она останавливается и удаляется, открывается главное меню
+function askEndWatch() {
+  uiAsk('Закончить игру? Боты остановятся, партия будет удалена.', resetGame);
 }
 // Открыть или закрыть настройки (кнопка ⚙ и клавиша Escape; Escape закрывает любое открытое окно)
 function toggleSettings() {
