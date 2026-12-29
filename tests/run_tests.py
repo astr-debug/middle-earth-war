@@ -86,6 +86,13 @@ def game_tests(pg, errs):
        const fx=document.body.classList.contains('fastfx'), steps=G.log.length-log0; render=r0;
        localStorage.removeItem('ring_wspd'); resetGame(); return {fx, steps, renders, gone:!document.body.classList.contains('fastfx')}; }""")
     check('наблюдатель ×20: эффекты выключены, ходов больше, чем перерисовок', fast['fx'] and fast['gone'] and fast['steps'] > 20 and fast['renders'] < fast['steps'], fast)
+    # окна журнала и игроков: пока боты ходят, кнопки остаются теми же элементами (их можно нажать)
+    keep = ev("""(()=>{ newGame(['Гондор','Мордор','Рохан']); botSetup({0:'easy',1:'easy',2:'easy'}, null, null, true);
+       const r={}; for (const tab of ['log','players','set']) { psTab=tab; renderHud(); const btns=[...document.querySelectorAll('#pw button')];
+         for (let n=0;n<30;n++) botStep(); render(); renderHud();
+         r[tab]=btns.length>0 && btns.every(b=>document.body.contains(b)); psTab=null; renderHud(); }
+       resetGame(); return r; })()""")
+    check('окна журнала, игроков и настроек: кнопки не пересоздаются при ходах ботов', keep == {'log': True, 'players': True, 'set': True}, keep)
     # кнопка «Настройки» не пересоздаётся на ходу, Escape открывает и закрывает настройки
     esc_ = ev("""(()=>{ newGame(['Гондор','Мордор']); render(); const b1=document.querySelector('#l2left .l2set');
        render(); render(); const b2=document.querySelector('#l2left .l2set');

@@ -164,17 +164,22 @@ addEventListener('keydown', e => {
   e.preventDefault();
   toggleSettings();
 });
-// Окно «Настройки/Журнал/Игроки/Правила»: пока партия идёт, окно перерисовывается только когда
-// его содержимое изменилось, и прокрутка сохраняется — иначе на каждом ходу ботов оно дёргается
+// Окно «Настройки/Журнал/Игроки/Правила»: пока партия идёт, меняются только те части окна,
+// которые стали другими (morphHtml), и прокрутка сохраняется — кнопки не пропадают под пальцем
 function setPanelWindow(pw, html) {
   if (pw.dataset.h === html) return;
-  const old = pw.querySelector('.pwc'),
-    top = old ? old.scrollTop : 0,
-    same = pw.dataset.tab === psTab;
+  const same = pw.dataset.tab === psTab;
   pw.dataset.h = html;
   pw.dataset.tab = psTab;
-  pw.innerHTML = html;
-  if (same) pw.querySelector('.pwc').scrollTop = top;
+  if (!same) {
+    pw.innerHTML = html; // другое окно — рисуем заново
+    return;
+  }
+  const box = pw.querySelector('.pwc'),
+    top = box ? box.scrollTop : 0;
+  morphHtml(pw, html);
+  const now = pw.querySelector('.pwc');
+  if (now) now.scrollTop = top;
 }
 function renderTerrCard() {
   let el = document.getElementById('tcard');
