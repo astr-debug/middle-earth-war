@@ -8,14 +8,14 @@ S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st
 <title>[ТЕСТ] Битва за Средиземье</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap">
 <link rel="preload" as="image" href="map_lo.jpg?v=83942157" fetchpriority="high"><link rel="preload" as="image" href="ui/tray.svg"><link rel="preload" as="image" href="ui/palantir.svg"><link rel="preload" as="image" href="ui/battle_frame.svg"><link rel="preload" as="image" href="ui/btn_dark.svg"><link rel="preload" as="image" href="ui/endturn.svg"><link rel="preload" as="image" href="ui/frame_gold.svg"><link rel="preload" as="image" href="ui/decree.svg">
-<link rel="stylesheet" href="css/game.css?v=51729962">
+<link rel="stylesheet" href="css/game.css?v=26f7d2be">
 </head><body><div id="boot"><i></i><b>Загрузка</b></div>
 <div id="menu" style="display:none"></div><div id="app"><div id="mapw"><div id="trk" style="display:none"></div><div id="top"></div><div id="ps" style="display:none"></div><div id="et" style="display:none"></div><div id="pal" style="display:none"></div><div id="rb" style="display:none"></div>
 <svg id="map" viewBox="0 660 5120 3436" preserveAspectRatio="xMidYMid meet"><defs><filter id="glow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="6" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter><filter id="sh" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity=".85"/></filter></defs><g id="cam"><image id="mapimg" href="map_lo.jpg?v=83942157" x="0" y="660" width="5120" height="3436"/><g id="terr"></g><g id="units"></g></g></svg></div>
 <div id="panel"></div><svg width="0" height="0" style="position:absolute"><defs><linearGradient id="gg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3c4"/><stop offset=".5" stop-color="#f0c45c"/><stop offset="1" stop-color="#b07a24"/></linearGradient><linearGradient id="gb" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#cfe8ff"/><stop offset=".5" stop-color="#4f8fe0"/><stop offset="1" stop-color="#1d4a9a"/></linearGradient><linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#e6e6ea"/><stop offset="1" stop-color="#a9aab3"/></linearGradient></defs></svg></div><div id="gate"></div><div id="battle"></div>
 <!-- порядок подключения важен: данные → движок → интерфейс → запуск (js/main.js) -->
 <script src="js/boot/migrate.js?v=0024f196"></script>
-<script src="js/update.js?v=da9a0bd7"></script>
+<script src="js/update.js?v=aac3f624"></script>
 <script src="data/map.js?v=47c63294"></script>
 <script src="js/net.js?v=acfd7679"></script>
 <script src="data/factions.js?v=4c5153fd"></script>
@@ -47,7 +47,7 @@ S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st
 <script src="js/ui/view/map-draw.js?v=37a960dd"></script>
 <script src="js/ui/view/morph.js?v=66510024"></script>
 <script src="js/ui/view/render-main.js?v=28ea26ed"></script>
-<script src="js/ui/view/panel.js?v=c1ccb607"></script>
+<script src="js/ui/view/panel.js?v=41ca5f0e"></script>
 <script src="js/ui/view/unit-pick.js?v=e8315328"></script>
 <script src="js/ui/view/hud.js?v=e50a96f3"></script>
 <script src="js/ui/view/dialogs.js?v=31cfade0"></script>
@@ -57,7 +57,7 @@ S.getItem=function(k){return g.call(this,P+k)};S.setItem=function(k,v){return st
 <script src="js/ui/save-file.js?v=958150cb"></script>
 <script src="js/ui/menu.js?v=251b43c9"></script>
 <script src="js/ui/tips.js?v=7bbd041e"></script>
-<script src="js/ui/desktop.js?v=2e4c4afb"></script>
+<script src="js/ui/desktop.js?v=bdebd1b5"></script>
 <script src="js/ui/bot-chat.js?v=273e0147"></script>
 <script src="js/ui/timer.js?v=e5073fcf"></script>
 <script src="js/ui/modes.js?v=2db5439b"></script>

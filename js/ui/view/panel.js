@@ -249,7 +249,7 @@ function renderPanel() {
     h += `<h3>${G.phase === 'plan' ? 'Замыслы' : 'Владычество'}</h3><p class="wait">Вы закончили. Ждём остальных: ${left.map(q => crest(q) + '<b>' + esc(P(q).f) + '</b>').join(', ') || '—'}</p><p><small>Все игроки делают эту фазу одновременно. Как только все нажмут «Готово», игра пойдёт дальше.</small></p>`;
   } else if (waiting) {
     const w = G.solo && botBusy() ? decider() : G.gate ? G.gate.pi : pi;
-    h += `<p class="wait">Ходит ${crest(w)}<b>${esc(P(w).f)}</b>${P(w).name ? ' (' + esc(P(w).name) + ')' : ''}. Ждём…</p>${NET.pres && !NET.pres.includes(w) ? '<p><small>Игрок не на связи. Если он не вернётся в течение минуты, его ход будет пропущен.</small></p>' : ''}${G.gate ? `<p><small>${esc(G.gate.msg)}</small></p>` : ''}`;
+    h += `<p class="wait">Ходит ${crest(w)}<b>${esc(P(w).f)}</b>${P(w).name ? ' (' + esc(P(w).name) + ')' : ''}. Ждём…</p>${NET.on && NET.pres && !NET.pres.includes(w) && !isBot(w) ? '<p><small>Игрок не на связи. Если он не вернётся в течение минуты, его ход будет пропущен.</small></p>' : ''}${G.gate ? `<p><small>${esc(G.gate.msg)}</small></p>` : ''}`;
     if (G.battle) h += battleTab();
   } else if (G.phase === 'event' && !G.battle && G.evq && G.evq.length && evCanAct(G.evq[0])) {
     h += evPanelHtml();

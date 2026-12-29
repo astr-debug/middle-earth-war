@@ -139,16 +139,32 @@ function l2ZoomHtml(me, pm, showHand) {
         : `<img src="ui/cards/${L2Z}.webp" alt="" onclick="l2Zoom(null)" style="cursor:zoom-out">`);
   }
 }
+// Игроки по командам: [[номер команды, [игроки]], ...]; без команд — одна группа с номером 0
+function l2TeamGroups() {
+  const by = new Map();
+  G.players.forEach((_, i) => {
+    const t = teamOf(i);
+    if (!by.has(t)) by.set(t, []);
+    by.get(t).push(i);
+  });
+  return [...by.entries()].sort((a, b) => a[0] - b[0]);
+}
 // Зоны 9–11: игроки, кнопки, территория, запас
 function l2RightHtml(me, pm, showHand) {
   const cur = G.cur;
   const un = canUndo(actor());
-  const crs = G.players
-    .map((p, i) => {
-      const im = `<img class="${p.alive ? '' : 'gone'}${i === cur ? ' cur' : ''}" src="${crestF(p.f)}" title="${esc(p.f)}${teamOf(i) ? ' · Команда ' + teamOf(i) : ''}${p.alive ? '' : ' — выбыла'}" alt="">`;
-      return i !== me && seeAlly(i)
-        ? `<span class="ally" title="Союзник: ${esc(p.f)}, золото ${p.coins}">${im}<i>${p.coins}</i></span>`
-        : im;
+  const crestOf = i => {
+    const p = P(i);
+    const im = `<img class="${p.alive ? '' : 'gone'}${i === cur ? ' cur' : ''}" src="${crestF(p.f)}" title="${esc(p.f)}${teamOf(i) ? ' · Команда ' + teamOf(i) : ''}${p.alive ? '' : ' — выбыла'}" alt="">`;
+    const who = isWatching() ? '' : 'Союзник: ';
+    return i !== me && seeAlly(i)
+      ? `<span class="ally" title="${who}${esc(p.f)}, золото ${p.coins}">${im}<i>${p.coins}</i></span>`
+      : im;
+  };
+  const crs = l2TeamGroups()
+    .map(([t, list]) => {
+      const crests = list.map(crestOf).join('');
+      return t ? `<span class="tm" title="Команда ${t}"><b>К${t}</b>${crests}</span>` : crests;
     })
     .join('');
   let h = `<div class="l2p pl"><h5 onclick="psTab='players';renderHud()" style="cursor:pointer">Игроки</h5><div class="crs" onclick="psTab='players';renderHud()">${crs}</div>
