@@ -89,7 +89,8 @@ try {
   EV_SEEN = sessionStorage.getItem('evseen');
 } catch (e) {}
 function evFullCheck() {
-  if (!G || !G.evN || (G.relic == null && !G.event) || G.phase === 'over') {
+  // в режиме наблюдателя (играют только боты) карта события не всплывает — партия идёт сама
+  if (!G || !G.evN || (G.relic == null && !G.event) || G.phase === 'over' || (G.solo && G.solo.watch)) {
     evFullHide();
     return;
   }

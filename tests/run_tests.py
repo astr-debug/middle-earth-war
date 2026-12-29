@@ -66,6 +66,9 @@ def game_tests(pg, errs):
        G.evN++; G.event=EVENTS[1].id; render(); const c=!!document.getElementById('evfull'); evFullHide(true);
        return [a,b,c]; })()""")
     check('событие на весь экран: при выпаде — да, при смене раунда — нет, при новой карте — да', ev_show == [True, False, True], ev_show)
+    watch = ev("""(()=>{ newGame(['Гондор','Мордор']); botSetup({0:'easy',1:'easy'}, null, null, true); EV_SEEN=null; G.evN=1; G.event=EVENTS[0].id; render();
+       const a=!!document.getElementById('evfull'); resetGame(); return a; })()""")
+    check('событие на весь экран не всплывает в режиме наблюдателя', watch is False, watch)
     # случайная фракция
     rr = ev("resolveRandom(['?','?','Гондор'],[])")
     check('случайная фракция: без повторов', len(set(rr)) == 3 and '?' not in rr and rr[2] == 'Гондор', rr)
