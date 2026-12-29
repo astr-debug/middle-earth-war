@@ -20,6 +20,7 @@ export async function runAll() {
       await t.fn();
       results.push([t.name, true, '']);
     } catch (e) {
+      if (process.env.STACK) console.log(e.stack);
       results.push([t.name, false, e.message]);
     }
   }

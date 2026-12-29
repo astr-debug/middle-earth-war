@@ -1662,6 +1662,14 @@ function supportChoose(side) {
   const n = b.supQ.shift();
   if (side && G.orders[n] && !supOK(G.orders[n].p, side)) side = null;
   if (side) b.sup[n] = side;
+  // в журнал: кто кого поддержал — чтобы после боя было видно, учлась ли поддержка
+  const who = G.orders[n] && G.orders[n].p;
+  if (who != null)
+    b.notes.push(
+      side
+        ? `${P(who).f} поддерживает ${P(side === 'a' ? b.att : b.def).f} из «${D.names[n]}».`
+        : `${P(who).f} не поддерживает никого из «${D.names[n]}».`
+    );
   nextSupport();
 }
 function takeFromHand(pi, i) {
@@ -2095,6 +2103,19 @@ function trackUp(key, pi, steps) {
     [a[i - 1], a[i]] = [a[i], a[i - 1]];
   }
 }
+// «Линдон 7 (войска 3, поддержка 2, приказ 1, карта 1)» — для журнала
+function sideSum(x, pi) {
+  const parts = [
+    ['войска', x.units],
+    ['поддержка', x.support],
+    ['приказ', x.order],
+    ['замок', x.walls],
+    ['карта', x.card],
+    ['Кольцо', x.ring],
+    ['прочее', x.extra]
+  ].filter(([, v]) => v);
+  return `${P(pi).f} ${x.total} (${parts.map(([k, v]) => k + ' ' + v).join(', ') || '0'})`;
+}
 function battleResolve() {
   const b = G.battle,
     r = battleCalc();
@@ -2103,6 +2124,9 @@ function battleResolve() {
   if (hasFx('a', 'winsTies')) tieA = true;
   if (hasFx('d', 'winsTies')) tieA = false;
   const attWins = b.radaA ? true : r.a.total > r.d.total || (r.a.total === r.d.total && tieA);
+  b.notes.push(`Сила: ${sideSum(r.a, b.att)}; ${sideSum(r.d, b.def)}.`);
+  if (!b.radaA && r.a.total === r.d.total)
+    b.notes.push(`Равенство — побеждает тот, кто выше на треке Кольца: ${P(attWins ? b.att : b.def).f}.`);
   const W = attWins ? 'a' : 'd',
     L = OTH(W);
   let loss = Math.max(0, r[W].sw - r[L].sh);
@@ -6441,6 +6465,6 @@ function runCommand(pi, name, args) {
     FACTIONS,
     MAX_PLAYERS,
     BOT_LV,
-    fns: {active, actorNow, addPrev, afterAttackStep, aggrEff, aliveCount, aliveN, alivePlayers, allied, amandilSupport, amandilTargets, answer, applyAct, applyAuto, applyHand, applyOff, applyOwn, applyPalantirConflicts, applyRelic, applySupPre, army, ask, atkOrd, attackBack, attackCancelOrder, attackGo, attackPickFrom, attackPickTo, attackSetTake, attacksLeft, balinTargets, base, battleCalc, battleOrder, battleResolve, battleStage, battleWinner, bilboPick, bldCount, botAct, botAnswer, botAttack, botBelief, botBuild, botBusy, botCmd, botDecideFairly, botFallback, botIntent, botKill, botLearn, botLv, botMem, botMemSave, botNeutralSide, botNoise, botPalantir, botPickCard, botPlan, botPlanCore, botPlanOnce, botPlanSearch, botPost, botRetreat, botRing, botRingOnce, botSetup, botStep, botStepOnce, botStyle, bp, buildDone, buyAt, byStr, calcCore, calcSide, canReach, canRecruitAt, canUndo, canUseRing, cardExp, cardOf, celebornPullback, checkElims, chooseMove, clearBattleOrders, clearSoloGate, cmdArr, cmdInt, cmdObj, cmdSide, cname, coinsPre, commandAllowed, count, curEv, curMargin, dealGuess, decUsed, decider, declareWin, decreeLimit, defWalls, discardBattleCards, discardCard, distMap, drawRelic, effName, elrondBottom, elrondPeek, endBattle, endBoost, endRound, enemiesOf, estAttack, evArrange, evAskUnit, evAuto, evCardBanned, evDeckFresh, evDone, evDraw, evFacBonus, evMineGold, evNext, evNextTxt, evOrdBanned, evOrdMod, evPick, evPickUnit, evQueueFor, evSkip, evStepValid, evTargets, far2, finishCancelled, fixF, fixOldState, fname, foePri, freeT, fxCtx, fxOf, galNote, galProt, gate, guessCoins, handFx, handHas, handHeroes, hasBuildings, hasFort, hasFx, hasWalls, heroBattleRewards, heroExtraDecrees, heroFx, heroPostActions, heroReach, heroesInHand, hideBattleCards, hideEvents, hideForeignOrders, homeOwner, inDiscard, inHand, income, isBot, isOff, killAnswer, killN, learnedAtk, leaveOrigin, load, log, lsKey, menaceTo, migrateNames, migrateTracks, movable, newBattle, newGame, nextAttacker, nextBuilder, nextPlanner, nextPost, nextSupport, normalizeOwners, oppWeights, pairU, palRank, palantirDone, pauseOff, pauseSet, pauseWho, pickCard, planAttackCands, planDefense, planDone, planEligible, planPickAttacks, planRestDefense, planSupport, playerView, posValue, postAnswer, powerOf, preAdj, recordLastBattle, refillHand, relValue, relicOk, rescueOffUnits, resolve2, resolve3, resolveRandom, retreatAnswer, retreatOptions, revealOrders, rewardUnitsLost, ringHolder, ringRank, rowFor, runCommand, runPre, save, seesAllyInfo, selStage, setOrder, setSideUnits, setTurnSecRule, shuffled, sideFx, sideUnits, sideUnitsPower, simPrep, simRound, simWith, simul, sinkTracks, sirenKill, skipAttacks, skipBattleStep, skipBotBattles, skipFor, spendCost, stakeOf, stall, startAttacks, startBuild, startEvents, startLobbyGame, startPlan, startPre, strength, supEst, supOK, supOfferAnswer, supportChoose, supportCounts, supportPower, supportPreset, supportRequest, surrender, tValue, takeFromHand, taurielPick, teamArmy, teamFocus, teamName, teamOf, terrCount, thrOn, threat, timeoutAct, timeoutAttack, tmKey, trackDown, trackUp, turnSec, turnTimerTick, undoAct, unitStr, useRing, usedOrders, wallsPower}
+    fns: {active, actorNow, addPrev, afterAttackStep, aggrEff, aliveCount, aliveN, alivePlayers, allied, amandilSupport, amandilTargets, answer, applyAct, applyAuto, applyHand, applyOff, applyOwn, applyPalantirConflicts, applyRelic, applySupPre, army, ask, atkOrd, attackBack, attackCancelOrder, attackGo, attackPickFrom, attackPickTo, attackSetTake, attacksLeft, balinTargets, base, battleCalc, battleOrder, battleResolve, battleStage, battleWinner, bilboPick, bldCount, botAct, botAnswer, botAttack, botBelief, botBuild, botBusy, botCmd, botDecideFairly, botFallback, botIntent, botKill, botLearn, botLv, botMem, botMemSave, botNeutralSide, botNoise, botPalantir, botPickCard, botPlan, botPlanCore, botPlanOnce, botPlanSearch, botPost, botRetreat, botRing, botRingOnce, botSetup, botStep, botStepOnce, botStyle, bp, buildDone, buyAt, byStr, calcCore, calcSide, canReach, canRecruitAt, canUndo, canUseRing, cardExp, cardOf, celebornPullback, checkElims, chooseMove, clearBattleOrders, clearSoloGate, cmdArr, cmdInt, cmdObj, cmdSide, cname, coinsPre, commandAllowed, count, curEv, curMargin, dealGuess, decUsed, decider, declareWin, decreeLimit, defWalls, discardBattleCards, discardCard, distMap, drawRelic, effName, elrondBottom, elrondPeek, endBattle, endBoost, endRound, enemiesOf, estAttack, evArrange, evAskUnit, evAuto, evCardBanned, evDeckFresh, evDone, evDraw, evFacBonus, evMineGold, evNext, evNextTxt, evOrdBanned, evOrdMod, evPick, evPickUnit, evQueueFor, evSkip, evStepValid, evTargets, far2, finishCancelled, fixF, fixOldState, fname, foePri, freeT, fxCtx, fxOf, galNote, galProt, gate, guessCoins, handFx, handHas, handHeroes, hasBuildings, hasFort, hasFx, hasWalls, heroBattleRewards, heroExtraDecrees, heroFx, heroPostActions, heroReach, heroesInHand, hideBattleCards, hideEvents, hideForeignOrders, homeOwner, inDiscard, inHand, income, isBot, isOff, killAnswer, killN, learnedAtk, leaveOrigin, load, log, lsKey, menaceTo, migrateNames, migrateTracks, movable, newBattle, newGame, nextAttacker, nextBuilder, nextPlanner, nextPost, nextSupport, normalizeOwners, oppWeights, pairU, palRank, palantirDone, pauseOff, pauseSet, pauseWho, pickCard, planAttackCands, planDefense, planDone, planEligible, planPickAttacks, planRestDefense, planSupport, playerView, posValue, postAnswer, powerOf, preAdj, recordLastBattle, refillHand, relValue, relicOk, rescueOffUnits, resolve2, resolve3, resolveRandom, retreatAnswer, retreatOptions, revealOrders, rewardUnitsLost, ringHolder, ringRank, rowFor, runCommand, runPre, save, seesAllyInfo, selStage, setOrder, setSideUnits, setTurnSecRule, shuffled, sideFx, sideSum, sideUnits, sideUnitsPower, simPrep, simRound, simWith, simul, sinkTracks, sirenKill, skipAttacks, skipBattleStep, skipBotBattles, skipFor, spendCost, stakeOf, stall, startAttacks, startBuild, startEvents, startLobbyGame, startPlan, startPre, strength, supEst, supOK, supOfferAnswer, supportChoose, supportCounts, supportPower, supportPreset, supportRequest, surrender, tValue, takeFromHand, taurielPick, teamArmy, teamFocus, teamName, teamOf, terrCount, thrOn, threat, timeoutAct, timeoutAttack, tmKey, trackDown, trackUp, turnSec, turnTimerTick, undoAct, unitStr, useRing, usedOrders, wallsPower}
   };
 }

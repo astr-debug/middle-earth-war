@@ -174,3 +174,24 @@ test('герои: Тар-Палантир — противник теряет с
   const k = G.players.length - G.palantir.indexOf(1);
   eq(E0.r.a.units, Math.max(0, 4 - k), 'сила войск атакующего');
 });
+
+test('бой: в журнале видно, кто кого поддержал, и из чего сложилась сила', () => {
+  const { E } = fight(PLAIN, PLAIN);
+  const F = E.fns,
+    G = E.G,
+    b = G.battle;
+  const n = [...E.ADJ[b.to]].find(t => t !== b.from && G.owner[t] < 0);
+  G.orders = G.orders || Array(E.N).fill(null);
+  G.orders[n] = { p: 0, k: 'S0' };
+  G.owner[n] = 0;
+  G.units[n] = ['п'];
+  b.supQ = [n];
+  F.supportChoose('a');
+  ok(
+    b.notes.some(x => x.includes('поддерживает')),
+    'нет записи о поддержке'
+  );
+  const r = F.battleCalc();
+  const line = F.sideSum(r.a, b.att);
+  ok(line.includes('поддержка 1') && line.includes(String(r.a.total)), 'строка силы: ' + line);
+});
