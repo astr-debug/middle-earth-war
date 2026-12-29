@@ -164,7 +164,7 @@ function l2RightHtml(me, pm, showHand) {
   const crs = l2TeamGroups()
     .map(([t, list]) => {
       const crests = list.map(crestOf).join('');
-      return t ? `<span class="tm" title="Команда ${t}"><b>К${t}</b>${crests}</span>` : crests;
+      return t ? `<span class="tm" title="Команда ${t}">${crests}</span>` : crests;
     })
     .join('');
   let h = `<div class="l2p pl"><h5 onclick="psTab='players';renderHud()" style="cursor:pointer">Игроки</h5><div class="crs" onclick="psTab='players';renderHud()">${crs}</div>

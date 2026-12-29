@@ -4884,18 +4884,11 @@ body.L2 #panel .otok {
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 1px 5px 1px 3px;
+  padding: 1px 4px;
   margin: 0 4px 3px 0;
   border: 1px solid #8a6d2d;
   border-radius: 14px;
   background: rgba(0, 0, 0, 0.25);
-}
-.crs .tm b {
-  font:
-    700 11px Georgia,
-    serif;
-  color: #d9b800;
-  margin-right: 2px;
 }
 .crs .ally {
   position: relative;
