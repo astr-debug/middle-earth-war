@@ -4,6 +4,7 @@ import { runAll } from './harness.mjs';
 import './heroes.test.mjs';
 import './fairness.test.mjs';
 import './secrets.test.mjs';
+import './ask.test.mjs';
 import './golden.test.mjs';
 import './room.test.mjs';
 import './game-room.test.mjs';

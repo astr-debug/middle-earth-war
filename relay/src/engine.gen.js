@@ -1082,7 +1082,7 @@ function startPlan() {
   nextPlanner();
 }
 function nextPlanner() {
-  const list = alivePlayers();
+  const list = planOrder();
   while (G.idx < list.length) {
     const pi = list[G.idx];
     if (G.owner.some((o, t) => o === pi && (G.units[t].length || hasBuildings(t))))
@@ -1178,11 +1178,14 @@ function applyAct(a, args, pi) {
       tx = String(args[1] || '')
         .slice(0, 200)
         .trim();
-    if (!tx || pi == null) return null;
+    const ask = args[2] && typeof args[2] === 'object' ? args[2] : null; // просьба боту-союзнику
+    const say = ask && ASK_KINDS[ask.k] ? askText(ask) : tx;
+    if (!say || pi == null) return null;
     G.chat = G.chat || [];
-    G.chat.push({ p: pi, to: to >= 0 && G.players[to] ? to : -1, tx });
+    G.chat.push({ p: pi, to: to >= 0 && G.players[to] ? to : -1, tx: say });
+    const err = ask ? askBot(pi, to, { k: String(ask.k), t: ask.t | 0, f: ask.f | 0 }) : askFreeText(pi, to);
     if (G.chat.length > 200) G.chat = G.chat.slice(-200);
-    return null;
+    return err;
   }
   return null;
 }
@@ -1447,6 +1450,7 @@ function endRound() {
   checkElims();
   if (G.phase === 'over') return;
   G.round++;
+  asksNewRound();
   log(`Раунд ${G.round}.`);
   startBuild(true);
 }
@@ -2850,13 +2854,19 @@ function botPlan(pi) {
 function botPlanOnce(pi) {
   if (!window._SIM && botLv(pi).K > 1) {
     try {
-      if (botPlanSearch(pi)) return botCmd('planDone', pi);
+      if (botPlanSearch(pi)) {
+        askApplyOrders(pi);
+        botCmd('planDone', pi);
+        return botTellPlan(pi);
+      }
     } catch (e) {
       console.error('bot search', e);
     }
   }
   botPlanCore(pi);
+  askApplyOrders(pi);
   botCmd('planDone', pi);
+  botTellPlan(pi);
 }
 // Замыслы бота: атаки на самые выгодные цели, защита угрожаемых земель, поддержка своих боёв
 function botPlanCore(pi) {
@@ -2884,7 +2894,7 @@ function planAttackCands(pi, mine, ag, dm, foc) {
       t === P(pi).home || CASTLE.has(t) ? threat(t, pi) * tValue(t, pi) * 0.5 : threat(t, pi) * 0.6;
     for (const n of ADJ[t]) {
       const o = G.owner[n];
-      if (o >= 0 && o !== pi && allied(pi, o)) continue;
+      if (o >= 0 && o !== pi && (allied(pi, o) || askSpares(pi, o))) continue; // союзник или «не нападай»
       if (o === pi) {
         if (
           dm[n] < dm[t] &&
@@ -3820,6 +3830,7 @@ function botBuild(pi) {
     st = botStyle(),
     p = P(pi);
   let guard = 0;
+  if (askSavesCoins(pi)) return; // союзник попросил копить монеты
   while (decUsed(pi) < decreeLimit(pi) && p.coins > 0 && guard++ < 20) {
     const c = [];
     const own = [];
@@ -3887,6 +3898,188 @@ function botBuild(pi) {
 }
 
 // ---------- один шаг бота ----------
+
+// ---- js/engine/bots/ask.js ----
+// Командный чат с ботом-союзником: просьбы игрока, ответы бота и его план на раунд.
+// Игрок выбирает в чате фракцию-бота своей команды и одну из готовых просьб.
+// Просьбы хранятся в G.asks (их видят только тот, кто попросил, и сам бот — см. secrets.js)
+// и действуют до конца раунда, в котором бот их выполнил.
+
+const ASK_KINDS = {
+  attack: 'Атакуй',
+  support: 'Поддержи меня в',
+  defend: 'Защищай',
+  spare: 'Не нападай на',
+  coins: 'Копи монеты'
+};
+// Просьбы, которые меняют приказы: выполняются в фазе замыслов
+const ASK_ORDERS = new Set(['attack', 'support', 'defend']);
+
+// Текст просьбы для чата: «Атакуй «Харад»»
+function askText(a) {
+  if (a.k === 'spare') return `${ASK_KINDS.spare} ${P(a.f).f}`;
+  if (a.k === 'coins') return ASK_KINDS.coins;
+  return `${ASK_KINDS[a.k]} «${D.names[a.t]}»`;
+}
+
+// Свои территории бота с войсками, соседние с t
+function askNearMine(bot, t) {
+  return [...ADJ[t]].filter(n => G.owner[n] === bot && G.units[n].length);
+}
+
+// Можно ли выполнить просьбу; вернёт текст отказа или null
+function askProblem(bot, a) {
+  if (a.k === 'coins') return null;
+  if (a.k === 'spare')
+    return a.f >= 0 && a.f !== bot && P(a.f) && P(a.f).alive ? null : 'не понял, о ком речь';
+  if (!(a.t >= 0 && a.t < N) || isOff(a.t)) return 'такой территории нет в этой партии';
+  if (a.k === 'defend') return G.owner[a.t] === bot ? null : `«${D.names[a.t]}» не моя`;
+  if (a.k === 'attack' && allied(bot, G.owner[a.t])) return `«${D.names[a.t]}» — наша территория`;
+  return askNearMine(bot, a.t).length ? null : `рядом с «${D.names[a.t]}» нет моих войск`;
+}
+
+function askReply(bot, to, tx) {
+  G.chat = G.chat || [];
+  G.chat.push({ p: bot, to, tx });
+}
+
+// Игрок pi просит бота bot. Возвращает текст ошибки для игрока или null.
+function askBot(pi, bot, a) {
+  if (!isBot(bot) || bot === pi || !allied(pi, bot) || !P(bot).alive)
+    return 'Просить можно только бота из своей команды';
+  if (!ASK_KINDS[a.k]) return 'Неизвестная просьба';
+  const ask = { bot, from: pi, k: a.k, t: a.t, f: a.f, round: G.round };
+  const bad = askProblem(bot, ask);
+  if (bad) {
+    askReply(bot, pi, `Не могу: ${bad}.`);
+    return null;
+  }
+  G.asks = (G.asks || []).filter(x => !(x.bot === bot && x.k === a.k));
+  G.asks.push(ask);
+  const now = G.phase === 'plan' && ASK_ORDERS.has(a.k);
+  if (now) askApplyOrders(bot);
+  const later = ASK_ORDERS.has(a.k) && !now ? ' Приказы уже раскрыты — сделаю в следующем раунде.' : '';
+  askReply(bot, pi, `Хорошо: ${askText(ask).toLowerCase()}.${later}`);
+  return null;
+}
+
+// Обычное сообщение боту-союзнику: бот понимает только просьбы из списка
+function askFreeText(pi, bot) {
+  if (isBot(bot) && bot !== pi && allied(pi, bot) && P(bot).alive)
+    askReply(bot, pi, 'Я понимаю только просьбы из списка под чатом.');
+  return null;
+}
+function asksFor(bot) {
+  return (G.asks || []).filter(a => a.bot === bot);
+}
+function askSpares(bot, foe) {
+  return asksFor(bot).some(a => a.k === 'spare' && a.f === foe);
+}
+function askSavesCoins(bot) {
+  return asksFor(bot).some(a => a.k === 'coins');
+}
+
+// Свободный приказ нужного вида; если все заняты — забираем у самого «лишнего» приказа этого вида
+function askFreeKey(bot, type, keep) {
+  const keys = Object.keys(ORD).filter(k => ORD[k].t === type && !evOrdBanned(k));
+  const used = usedOrders(bot);
+  const free = keys.find(k => !used.has(k));
+  if (free) return free;
+  const t = G.orders.findIndex((o, n) => o && o.p === bot && ORD[o.k].t === type && !keep.has(n));
+  if (t < 0) return null;
+  const k = G.orders[t].k;
+  botCmd('setOrder', t, null, bot, true);
+  return k;
+}
+
+// Поставить приказ нужного вида на территорию t (вместо прежнего)
+function askSetOrder(bot, t, type, keep) {
+  if (G.orders[t] && G.orders[t].p === bot && ORD[G.orders[t].k].t === type) {
+    keep.add(t);
+    return true;
+  }
+  botCmd('setOrder', t, null, bot, true);
+  const k = askFreeKey(bot, type, keep);
+  if (!k) return false;
+  botCmd('setOrder', t, k, bot, true);
+  keep.add(t);
+  return true;
+}
+
+// Лучшая своя территория рядом с t: самая сильная, не занятая другой просьбой
+function askBestFrom(bot, t, keep) {
+  return askNearMine(bot, t)
+    .filter(n => !keep.has(n))
+    .sort((x, y) => strength(G.units[y], false) - strength(G.units[x], false))[0];
+}
+
+// Подогнать приказы бота под просьбы этого раунда. Бот мог уже расставить приказы —
+// тогда он на время «не готов», меняет их и снова готов.
+function askApplyOrders(bot) {
+  if (G.phase !== 'plan') return;
+  const was = G.ready && G.ready[bot];
+  if (was) G.ready[bot] = false;
+  const keep = new Set();
+  for (const a of asksFor(bot)) {
+    if (!ASK_ORDERS.has(a.k) || askProblem(bot, a)) continue;
+    if (a.k === 'defend') askSetOrder(bot, a.t, 'D', keep);
+    else {
+      const from = askBestFrom(bot, a.t, keep);
+      if (from != null) askSetOrder(bot, from, a.k === 'attack' ? 'A' : 'S', keep);
+    }
+    a.done = G.round;
+  }
+  if (was) G.ready[bot] = true;
+}
+
+// Новый раунд: выполненные просьбы забываются, невыполненные (заданные после раскрытия) остаются
+function asksNewRound() {
+  if (!G.asks) return;
+  G.asks = G.asks.filter(a => a.done == null && a.round >= G.round - 1);
+}
+
+// План бота на раунд — личным сообщением союзникам-людям (после того как бот расставил приказы)
+function botTellPlan(bot) {
+  const mates = G.players
+    .map((_, i) => i)
+    .filter(i => i !== bot && allied(bot, i) && !isBot(i) && P(i).alive);
+  if (!mates.length || !teamOf(bot)) return;
+  const parts = [];
+  G.orders.forEach((o, t) => {
+    if (!o || o.p !== bot) return;
+    const type = ORD[o.k].t;
+    if (type === 'A') parts.push(`поход из «${D.names[t]}»`);
+    else if (type === 'S') parts.push(`поддержка в «${D.names[t]}»`);
+  });
+  if (!parts.length) return;
+  for (const m of mates) botCmd('botSay', bot, m, `Мой план: ${parts.join(', ')}.`);
+}
+
+// ---------- очерёдность замыслов в команде ----------
+// Бот, у которого в команде есть живой человек, ставит приказы после него: он видит приказы
+// союзника и подстраивается под них (поддерживает его атаки, не дублирует цели).
+function botHasHumanMate(pi) {
+  return G.players.some((p, i) => i !== pi && p.alive && !isBot(i) && allied(pi, i));
+}
+// В одновременных замыслах (сетевая игра): ждать, пока союзники-люди не будут готовы
+function botWaitsForMates(pi) {
+  return (
+    G.phase === 'plan' &&
+    G.players.some(
+      (p, i) =>
+        i !== pi && p.alive && !isBot(i) && allied(pi, i) && planEligible(i) && !(G.ready && G.ready[i])
+    )
+  );
+}
+// Порядок замыслов по очереди (игра на одном устройстве): такие боты — в конце
+function planOrder() {
+  const list = alivePlayers();
+  const late = pi => (G.solo && isBot(pi) && botHasHumanMate(pi) ? 1 : 0);
+  return list
+    .map((pi, k) => [pi, k])
+    .sort((a, b) => late(a[0]) - late(b[0]) || a[1] - b[1])
+    .map(([pi]) => pi);
+}
 
 // ---- js/engine/bots/step.js ----
 // Боты: один шаг бота и честная игра (решение по догадке)
@@ -3965,6 +4158,7 @@ const BOT_CMD_FNS = {
   answer: (...a) => answer(...a),
   pickCard: (...a) => pickCard(...a),
   supportChoose: (...a) => supportChoose(...a),
+  botSay: (...a) => askReply(...a),
   battleResolve: () => battleResolve(),
   killAnswer: (...a) => killAnswer(...a),
   retreatAnswer: (...a) => retreatAnswer(...a),
@@ -5900,12 +6094,17 @@ function playerView(pi) {
   hideForeignOrders(V, pi, o => ({ p: o.p, k: Object.keys(ORD)[0], hid: true }));
   hideBattleCards(V, pi, c => ({ f: c.f, i: -1, own: c.own, hid: true }));
   hideEvents(V, pi);
-  if (Array.isArray(V.chat))
-    V.chat = V.chat.filter(m => m.to == null || m.to < 0 || m.p === pi || m.to === pi);
+  hideChat(V, pi);
   V.hist = pi != null && V.hist && V.hist[pi] ? { [pi]: V.hist[pi] } : {};
   return V;
 }
 
+// Личные сообщения и просьбы ботам видят только участники разговора
+function hideChat(V, pi) {
+  if (Array.isArray(V.chat))
+    V.chat = V.chat.filter(m => m.to == null || m.to < 0 || m.p === pi || m.to === pi);
+  if (Array.isArray(V.asks)) V.asks = V.asks.filter(a => a.from === pi || a.bot === pi);
+}
 function botBelief(pi) {
   const V = JSON.parse(JSON.stringify(G));
   const hiddenCards = {}; // игрок -> карты, которые бот не видит (рука, сброс, карта в бою до вскрытия)
@@ -5923,6 +6122,7 @@ function botBelief(pi) {
     dealGuess(V, +q, shuffled(cards.sort((x, y) => x - y)));
   hideForeignOrders(V, pi, () => null);
   hideEvents(V, pi);
+  hideChat(V, pi);
   V.hist = {};
   return V;
 }
@@ -6441,6 +6641,7 @@ function runCommand(pi, name, args) {
     botStep,
     botPlan,
     botRing,
+    botWaitsForMates,
     planDone,
     simul,
     turnTimerTick,
@@ -6465,6 +6666,6 @@ function runCommand(pi, name, args) {
     FACTIONS,
     MAX_PLAYERS,
     BOT_LV,
-    fns: {active, actorNow, addPrev, afterAttackStep, aggrEff, aliveCount, aliveN, alivePlayers, allied, amandilSupport, amandilTargets, answer, applyAct, applyAuto, applyHand, applyOff, applyOwn, applyPalantirConflicts, applyRelic, applySupPre, army, ask, atkOrd, attackBack, attackCancelOrder, attackGo, attackPickFrom, attackPickTo, attackSetTake, attacksLeft, balinTargets, base, battleCalc, battleOrder, battleResolve, battleStage, battleWinner, bilboPick, bldCount, botAct, botAnswer, botAttack, botBelief, botBuild, botBusy, botCmd, botDecideFairly, botFallback, botIntent, botKill, botLearn, botLv, botMem, botMemSave, botNeutralSide, botNoise, botPalantir, botPickCard, botPlan, botPlanCore, botPlanOnce, botPlanSearch, botPost, botRetreat, botRing, botRingOnce, botSetup, botStep, botStepOnce, botStyle, bp, buildDone, buyAt, byStr, calcCore, calcSide, canReach, canRecruitAt, canUndo, canUseRing, cardExp, cardOf, celebornPullback, checkElims, chooseMove, clearBattleOrders, clearSoloGate, cmdArr, cmdInt, cmdObj, cmdSide, cname, coinsPre, commandAllowed, count, curEv, curMargin, dealGuess, decUsed, decider, declareWin, decreeLimit, defWalls, discardBattleCards, discardCard, distMap, drawRelic, effName, elrondBottom, elrondPeek, endBattle, endBoost, endRound, enemiesOf, estAttack, evArrange, evAskUnit, evAuto, evCardBanned, evDeckFresh, evDone, evDraw, evFacBonus, evMineGold, evNext, evNextTxt, evOrdBanned, evOrdMod, evPick, evPickUnit, evQueueFor, evSkip, evStepValid, evTargets, far2, finishCancelled, fixF, fixOldState, fname, foePri, freeT, fxCtx, fxOf, galNote, galProt, gate, guessCoins, handFx, handHas, handHeroes, hasBuildings, hasFort, hasFx, hasWalls, heroBattleRewards, heroExtraDecrees, heroFx, heroPostActions, heroReach, heroesInHand, hideBattleCards, hideEvents, hideForeignOrders, homeOwner, inDiscard, inHand, income, isBot, isOff, killAnswer, killN, learnedAtk, leaveOrigin, load, log, lsKey, menaceTo, migrateNames, migrateTracks, movable, newBattle, newGame, nextAttacker, nextBuilder, nextPlanner, nextPost, nextSupport, normalizeOwners, oppWeights, pairU, palRank, palantirDone, pauseOff, pauseSet, pauseWho, pickCard, planAttackCands, planDefense, planDone, planEligible, planPickAttacks, planRestDefense, planSupport, playerView, posValue, postAnswer, powerOf, preAdj, recordLastBattle, refillHand, relValue, relicOk, rescueOffUnits, resolve2, resolve3, resolveRandom, retreatAnswer, retreatOptions, revealOrders, rewardUnitsLost, ringHolder, ringRank, rowFor, runCommand, runPre, save, seesAllyInfo, selStage, setOrder, setSideUnits, setTurnSecRule, shuffled, sideFx, sideSum, sideUnits, sideUnitsPower, simPrep, simRound, simWith, simul, sinkTracks, sirenKill, skipAttacks, skipBattleStep, skipBotBattles, skipFor, spendCost, stakeOf, stall, startAttacks, startBuild, startEvents, startLobbyGame, startPlan, startPre, strength, supEst, supOK, supOfferAnswer, supportChoose, supportCounts, supportPower, supportPreset, supportRequest, surrender, tValue, takeFromHand, taurielPick, teamArmy, teamFocus, teamName, teamOf, terrCount, thrOn, threat, timeoutAct, timeoutAttack, tmKey, trackDown, trackUp, turnSec, turnTimerTick, undoAct, unitStr, useRing, usedOrders, wallsPower}
+    fns: {active, actorNow, addPrev, afterAttackStep, aggrEff, aliveCount, aliveN, alivePlayers, allied, amandilSupport, amandilTargets, answer, applyAct, applyAuto, applyHand, applyOff, applyOwn, applyPalantirConflicts, applyRelic, applySupPre, army, ask, askApplyOrders, askBestFrom, askBot, askFreeKey, askFreeText, askNearMine, askProblem, askReply, askSavesCoins, askSetOrder, askSpares, askText, asksFor, asksNewRound, atkOrd, attackBack, attackCancelOrder, attackGo, attackPickFrom, attackPickTo, attackSetTake, attacksLeft, balinTargets, base, battleCalc, battleOrder, battleResolve, battleStage, battleWinner, bilboPick, bldCount, botAct, botAnswer, botAttack, botBelief, botBuild, botBusy, botCmd, botDecideFairly, botFallback, botHasHumanMate, botIntent, botKill, botLearn, botLv, botMem, botMemSave, botNeutralSide, botNoise, botPalantir, botPickCard, botPlan, botPlanCore, botPlanOnce, botPlanSearch, botPost, botRetreat, botRing, botRingOnce, botSetup, botStep, botStepOnce, botStyle, botTellPlan, botWaitsForMates, bp, buildDone, buyAt, byStr, calcCore, calcSide, canReach, canRecruitAt, canUndo, canUseRing, cardExp, cardOf, celebornPullback, checkElims, chooseMove, clearBattleOrders, clearSoloGate, cmdArr, cmdInt, cmdObj, cmdSide, cname, coinsPre, commandAllowed, count, curEv, curMargin, dealGuess, decUsed, decider, declareWin, decreeLimit, defWalls, discardBattleCards, discardCard, distMap, drawRelic, effName, elrondBottom, elrondPeek, endBattle, endBoost, endRound, enemiesOf, estAttack, evArrange, evAskUnit, evAuto, evCardBanned, evDeckFresh, evDone, evDraw, evFacBonus, evMineGold, evNext, evNextTxt, evOrdBanned, evOrdMod, evPick, evPickUnit, evQueueFor, evSkip, evStepValid, evTargets, far2, finishCancelled, fixF, fixOldState, fname, foePri, freeT, fxCtx, fxOf, galNote, galProt, gate, guessCoins, handFx, handHas, handHeroes, hasBuildings, hasFort, hasFx, hasWalls, heroBattleRewards, heroExtraDecrees, heroFx, heroPostActions, heroReach, heroesInHand, hideBattleCards, hideChat, hideEvents, hideForeignOrders, homeOwner, inDiscard, inHand, income, isBot, isOff, killAnswer, killN, learnedAtk, leaveOrigin, load, log, lsKey, menaceTo, migrateNames, migrateTracks, movable, newBattle, newGame, nextAttacker, nextBuilder, nextPlanner, nextPost, nextSupport, normalizeOwners, oppWeights, pairU, palRank, palantirDone, pauseOff, pauseSet, pauseWho, pickCard, planAttackCands, planDefense, planDone, planEligible, planOrder, planPickAttacks, planRestDefense, planSupport, playerView, posValue, postAnswer, powerOf, preAdj, recordLastBattle, refillHand, relValue, relicOk, rescueOffUnits, resolve2, resolve3, resolveRandom, retreatAnswer, retreatOptions, revealOrders, rewardUnitsLost, ringHolder, ringRank, rowFor, runCommand, runPre, save, seesAllyInfo, selStage, setOrder, setSideUnits, setTurnSecRule, shuffled, sideFx, sideSum, sideUnits, sideUnitsPower, simPrep, simRound, simWith, simul, sinkTracks, sirenKill, skipAttacks, skipBattleStep, skipBotBattles, skipFor, spendCost, stakeOf, stall, startAttacks, startBuild, startEvents, startLobbyGame, startPlan, startPre, strength, supEst, supOK, supOfferAnswer, supportChoose, supportCounts, supportPower, supportPreset, supportRequest, surrender, tValue, takeFromHand, taurielPick, teamArmy, teamFocus, teamName, teamOf, terrCount, thrOn, threat, timeoutAct, timeoutAttack, tmKey, trackDown, trackUp, turnSec, turnTimerTick, undoAct, unitStr, useRing, usedOrders, wallsPower}
   };
 }

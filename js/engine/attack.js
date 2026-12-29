@@ -257,6 +257,7 @@ function endRound() {
   checkElims();
   if (G.phase === 'over') return;
   G.round++;
+  asksNewRound();
   log(`Раунд ${G.round}.`);
   startBuild(true);
 }

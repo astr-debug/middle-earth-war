@@ -209,7 +209,8 @@ function online(tok) {
 // Действия фаз замыслов и владычества, чат, пауза
 function doAct(a, args) {
   if (NET.on) return netCommand('act', [a, args || []]);
-  const pi = G.cur;
+  // сообщение в чате в игре с ботами пишет человек, даже если сейчас ходит бот
+  const pi = a === 'chat' && G.solo && G.solo.human != null ? G.solo.human : G.cur;
   return applyAct(a, args, pi);
 }
 function netCommand(name, args) {

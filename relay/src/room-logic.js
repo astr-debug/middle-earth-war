@@ -196,6 +196,7 @@ export class RoomLogic {
     for (const k of Object.keys(G.solo.bots)) {
       const pi = +k;
       if (!G.players[pi].alive || (G.ready && G.ready[pi]) || G.phase !== 'plan') continue;
+      if (this.E.botWaitsForMates(pi)) continue; // сначала приказы ставит союзник-человек
       this.E.botPlan(pi);
       if (G.phase === 'plan' && !(G.ready && G.ready[pi])) this.E.planDone(pi);
       any = true;

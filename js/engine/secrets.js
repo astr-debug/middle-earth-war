@@ -30,12 +30,17 @@ function playerView(pi) {
   hideForeignOrders(V, pi, o => ({ p: o.p, k: Object.keys(ORD)[0], hid: true }));
   hideBattleCards(V, pi, c => ({ f: c.f, i: -1, own: c.own, hid: true }));
   hideEvents(V, pi);
-  if (Array.isArray(V.chat))
-    V.chat = V.chat.filter(m => m.to == null || m.to < 0 || m.p === pi || m.to === pi);
+  hideChat(V, pi);
   V.hist = pi != null && V.hist && V.hist[pi] ? { [pi]: V.hist[pi] } : {};
   return V;
 }
 
+// Личные сообщения и просьбы ботам видят только участники разговора
+function hideChat(V, pi) {
+  if (Array.isArray(V.chat))
+    V.chat = V.chat.filter(m => m.to == null || m.to < 0 || m.p === pi || m.to === pi);
+  if (Array.isArray(V.asks)) V.asks = V.asks.filter(a => a.from === pi || a.bot === pi);
+}
 function botBelief(pi) {
   const V = JSON.parse(JSON.stringify(G));
   const hiddenCards = {}; // игрок -> карты, которые бот не видит (рука, сброс, карта в бою до вскрытия)
@@ -53,6 +58,7 @@ function botBelief(pi) {
     dealGuess(V, +q, shuffled(cards.sort((x, y) => x - y)));
   hideForeignOrders(V, pi, () => null);
   hideEvents(V, pi);
+  hideChat(V, pi);
   V.hist = {};
   return V;
 }

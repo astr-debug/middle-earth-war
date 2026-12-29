@@ -74,6 +74,7 @@ const BOT_CMD_FNS = {
   answer: (...a) => answer(...a),
   pickCard: (...a) => pickCard(...a),
   supportChoose: (...a) => supportChoose(...a),
+  botSay: (...a) => askReply(...a),
   battleResolve: () => battleResolve(),
   killAnswer: (...a) => killAnswer(...a),
   retreatAnswer: (...a) => retreatAnswer(...a),

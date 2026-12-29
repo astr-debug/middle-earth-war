@@ -6,13 +6,19 @@ function botPlan(pi) {
 function botPlanOnce(pi) {
   if (!window._SIM && botLv(pi).K > 1) {
     try {
-      if (botPlanSearch(pi)) return botCmd('planDone', pi);
+      if (botPlanSearch(pi)) {
+        askApplyOrders(pi);
+        botCmd('planDone', pi);
+        return botTellPlan(pi);
+      }
     } catch (e) {
       console.error('bot search', e);
     }
   }
   botPlanCore(pi);
+  askApplyOrders(pi);
   botCmd('planDone', pi);
+  botTellPlan(pi);
 }
 // Замыслы бота: атаки на самые выгодные цели, защита угрожаемых земель, поддержка своих боёв
 function botPlanCore(pi) {
@@ -40,7 +46,7 @@ function planAttackCands(pi, mine, ag, dm, foc) {
       t === P(pi).home || CASTLE.has(t) ? threat(t, pi) * tValue(t, pi) * 0.5 : threat(t, pi) * 0.6;
     for (const n of ADJ[t]) {
       const o = G.owner[n];
-      if (o >= 0 && o !== pi && allied(pi, o)) continue;
+      if (o >= 0 && o !== pi && (allied(pi, o) || askSpares(pi, o))) continue; // союзник или «не нападай»
       if (o === pi) {
         if (
           dm[n] < dm[t] &&

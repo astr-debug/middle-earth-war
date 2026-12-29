@@ -69,6 +69,16 @@ def game_tests(pg, errs):
     watch = ev("""(()=>{ newGame(['Гондор','Мордор']); botSetup({0:'easy',1:'easy'}, null, null, true); EV_SEEN=null; G.evN=1; G.event=EVENTS[0].id; render();
        const a=!!document.getElementById('evfull'); resetGame(); return a; })()""")
     check('событие на весь экран не всплывает в режиме наблюдателя', watch is False, watch)
+    # окно настроек не пересоздаётся на каждом ходу
+    same = ev("""(()=>{ newGame(['Гондор','Мордор']); psTab='set'; renderHud(); const a=document.querySelector('#pw .pwb');
+       render(); render(); const b=document.querySelector('#pw .pwb'); psTab=null; renderHud(); resetGame(); return a===b && !!a; })()""")
+    check('окно настроек не дёргается при ходах в фоне', same is True, same)
+    # просьбы боту-союзнику из чата
+    ask = ev("""(()=>{ newGame(['Гондор','Рохан','Мордор','Харадрим']); botSetup({1:'normal',2:'normal',3:'normal'},0,[1,1,2,2]);
+       const ally=botAskHtml(0,1), foe=botAskHtml(0,2); L2CHAT_TO=1; BOTASK={k:'coins',t:null}; botAskSend();
+       const r=[ally.includes('Попросить'), foe==='', G.chat.some(m=>m.p===0&&m.to===1&&m.tx==='Копи монеты'), G.chat.some(m=>m.p===1&&m.to===0&&m.tx.startsWith('Хорошо'))];
+       L2CHAT_TO=-1; resetGame(); return r; })()""")
+    check('чат: просьбы можно отправить только боту-союзнику, бот отвечает', ask == [True, True, True, True], ask)
     # случайная фракция
     rr = ev("resolveRandom(['?','?','Гондор'],[])")
     check('случайная фракция: без повторов', len(set(rr)) == 3 and '?' not in rr and rr[2] == 'Гондор', rr)

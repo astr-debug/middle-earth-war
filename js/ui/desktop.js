@@ -221,7 +221,7 @@ function l2ChatHtml(me, pm, showHand) {
   const ch = l2Box('l2chat');
   if (!ch.dataset.ok) {
     ch.dataset.ok = 1;
-    ch.innerHTML = `<div class="cm"><h5>Чат</h5><div class="msgs"></div><input id="l2in" maxlength="200" placeholder="Сообщение… (Enter — отправить)" onkeydown="if(event.key==='Enter')l2Send()"></div><div class="to"></div>`;
+    ch.innerHTML = `<div class="cm"><h5>Чат</h5><div class="msgs"></div><div class="ask"></div><input id="l2in" maxlength="200" placeholder="Сообщение… (Enter — отправить)" onkeydown="if(event.key==='Enter')l2Send()"></div><div class="to"></div>`;
   }
   const vis = (G.chat || []).filter(m => m.to < 0 || m.to === me || m.p === me).slice(-60);
   ch.querySelector('.msgs').innerHTML =
@@ -231,6 +231,13 @@ function l2ChatHtml(me, pm, showHand) {
           `<div><b style="color:${fc(m.p) === '#ffffff' ? '#ffe7a3' : fc(m.p)}">${esc(P(m.p).f)}</b>${m.to >= 0 ? ` <small>→ ${esc(P(m.to).f)}</small>` : ''}: ${esc(m.tx)}</div>`
       )
       .join('') || '<i class="l2n">Сообщений нет</i>';
+  const ask = ch.querySelector('.ask'),
+    askHtml = botAskHtml(me, L2CHAT_TO);
+  if (ask.dataset.h !== askHtml) {
+    ask.dataset.h = askHtml; // перерисовываем, только когда что-то поменялось: не сбивать открытый список
+    ask.innerHTML = askHtml;
+  }
+  ask.style.display = askHtml ? '' : 'none';
   const mm = ch.querySelector('.msgs');
   mm.scrollTop = mm.scrollHeight;
   if (L2CHAT_TO >= 0 && !(P(L2CHAT_TO) && P(L2CHAT_TO).alive)) L2CHAT_TO = -1;

@@ -48,7 +48,7 @@ wr('rules/index.html', r)
 # порядок — как в igra.html: берём все файлы движка прямо оттуда, чтобы списки не разошлись
 ENGINE_FILES = ['data/map.js', 'data/factions.js', 'data/heroes.js', 'data/cards.js'] + re.findall(
     r'<script src="(js/engine/[^"?]+)', rd('igra.html'))
-SERVER_API = ['startLobbyGame', 'runCommand', 'decider', 'isBot', 'botBusy', 'botStep', 'botPlan', 'botRing',
+SERVER_API = ['startLobbyGame', 'runCommand', 'decider', 'isBot', 'botBusy', 'botStep', 'botPlan', 'botRing', 'botWaitsForMates',
               'planDone', 'simul', 'turnTimerTick', 'actorNow', 'skipFor', 'alivePlayers', 'P', 'battleCalc',
               'handHas', 'allied', 'teamOf', 'log', 'playerView', 'botBelief', 'ADJ', 'N', 'T', 'UNIT', 'COMMANDS', 'ORD', 'HEROES', 'FACTIONS', 'MAX_PLAYERS', 'BOT_LV']
 body = '\n'.join(f'// ---- {f} ----\n' + rd(f) for f in ENGINE_FILES)

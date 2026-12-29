@@ -17,7 +17,7 @@ function startPlan() {
   nextPlanner();
 }
 function nextPlanner() {
-  const list = alivePlayers();
+  const list = planOrder();
   while (G.idx < list.length) {
     const pi = list[G.idx];
     if (G.owner.some((o, t) => o === pi && (G.units[t].length || hasBuildings(t))))
@@ -113,11 +113,14 @@ function applyAct(a, args, pi) {
       tx = String(args[1] || '')
         .slice(0, 200)
         .trim();
-    if (!tx || pi == null) return null;
+    const ask = args[2] && typeof args[2] === 'object' ? args[2] : null; // просьба боту-союзнику
+    const say = ask && ASK_KINDS[ask.k] ? askText(ask) : tx;
+    if (!say || pi == null) return null;
     G.chat = G.chat || [];
-    G.chat.push({ p: pi, to: to >= 0 && G.players[to] ? to : -1, tx });
+    G.chat.push({ p: pi, to: to >= 0 && G.players[to] ? to : -1, tx: say });
+    const err = ask ? askBot(pi, to, { k: String(ask.k), t: ask.t | 0, f: ask.f | 0 }) : askFreeText(pi, to);
     if (G.chat.length > 200) G.chat = G.chat.slice(-200);
-    return null;
+    return err;
   }
   return null;
 }

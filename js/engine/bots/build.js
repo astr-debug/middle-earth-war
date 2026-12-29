@@ -4,6 +4,7 @@ function botBuild(pi) {
     st = botStyle(),
     p = P(pi);
   let guard = 0;
+  if (askSavesCoins(pi)) return; // союзник попросил копить монеты
   while (decUsed(pi) < decreeLimit(pi) && p.coins > 0 && guard++ < 20) {
     const c = [];
     const own = [];

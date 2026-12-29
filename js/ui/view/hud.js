@@ -120,8 +120,14 @@ function renderHud() {
   const ttl = { players: 'Игроки', log: 'Журнал', rules: 'Правила', set: 'Настройки' }[psTab];
   if (psTab && ttl) {
     pw.style.display = 'flex';
-    pw.innerHTML = `<div class="pwb"><h3>${ttl}</h3><div class="pwc">${psBody()}</div><div class="pwf">${psTab === 'log' ? btn('Скопировать', 'copyLog(this)') + ' ' : ''}${btn('Закрыть', 'psTab=null;renderHud()')}</div></div>`;
-  } else pw.style.display = 'none';
+    setPanelWindow(
+      pw,
+      `<div class="pwb"><h3>${ttl}</h3><div class="pwc">${psBody()}</div><div class="pwf">${psTab === 'log' ? btn('Скопировать', 'copyLog(this)') + ' ' : ''}${btn('Закрыть', 'psTab=null;renderHud()')}</div></div>`
+    );
+  } else {
+    pw.style.display = 'none';
+    pw.dataset.h = '';
+  }
   renderTrackStrip();
   renderTerrCard();
   const me = NET.on ? myIndex() : G.solo ? G.solo.human : G.cur,
@@ -144,6 +150,18 @@ function renderHud() {
     et.style.display = '';
     et.innerHTML = `${un ? '<button class="undo" onclick="doUndo()" title="Отменить последнее действие · Ctrl+Z">↶ Отменить</button>' : ''}<button class="${ET_READY ? 'ready' : ''}" onclick="${ET.js}">${ET.label}</button>`;
   } else et.style.display = 'none';
+}
+// Окно «Настройки/Журнал/Игроки/Правила»: пока партия идёт, окно перерисовывается только когда
+// его содержимое изменилось, и прокрутка сохраняется — иначе на каждом ходу ботов оно дёргается
+function setPanelWindow(pw, html) {
+  if (pw.dataset.h === html) return;
+  const old = pw.querySelector('.pwc'),
+    top = old ? old.scrollTop : 0,
+    same = pw.dataset.tab === psTab;
+  pw.dataset.h = html;
+  pw.dataset.tab = psTab;
+  pw.innerHTML = html;
+  if (same) pw.querySelector('.pwc').scrollTop = top;
 }
 function renderTerrCard() {
   let el = document.getElementById('tcard');
