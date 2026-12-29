@@ -8,6 +8,16 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
       - uses: actions/setup-python@v5
-        with: { python-version: '3.12' }
-      - run: pip install playwright && python -m playwright install --with-deps chromium
+        with: { python-version: '3.12', cache: 'pip', cache-dependency-path: '.github/workflows/tests.yml' }
+      # браузер для проверок хранится между запусками — не скачиваем его каждый раз
+      - uses: actions/cache@v4
+        id: pw
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-1.63.0
+      - run: pip install playwright==1.63.0
+      - run: python -m playwright install --with-deps chromium
+        if: steps.pw.outputs.cache-hit != 'true'
+      - run: python -m playwright install-deps chromium
+        if: steps.pw.outputs.cache-hit == 'true'
       - run: python tests/run_tests.py

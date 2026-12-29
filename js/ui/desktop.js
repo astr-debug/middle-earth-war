@@ -103,8 +103,18 @@ function l2TracksHtml(me, pm, showHand) {
         })
         .join('') +
       '</tr>';
-  l2Box('l2left').innerHTML =
-    `<div class="l2p trk"><h5>Треки</h5><table>${tr}</table></div><button class="l2set" onclick="psTab=psTab==='set'?null:'set';renderHud()">⚙ Настройки</button><button class="l2set l2chb" onclick="document.body.classList.toggle('chaton')">💬 Чат</button>`;
+  // кнопки создаются один раз и не перерисовываются на каждом ходу (иначе мигают и теряют нажатия);
+  // меняется только таблица треков, и только когда в ней что-то поменялось
+  const box = l2Box('l2left');
+  if (!box.dataset.ok) {
+    box.dataset.ok = 1;
+    box.innerHTML = `<div class="l2p trk"><h5>Треки</h5><table></table></div><button class="l2set" onclick="toggleSettings()">⚙ Настройки</button><button class="l2set l2chb" onclick="document.body.classList.toggle('chaton')">💬 Чат</button>`;
+  }
+  const table = box.querySelector('.trk table');
+  if (table.dataset.h !== tr) {
+    table.dataset.h = tr;
+    table.innerHTML = tr;
+  }
 }
 // Зона 7: кто ходит
 function l2TurnHtml(me, pm, showHand) {

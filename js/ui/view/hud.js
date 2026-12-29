@@ -151,6 +151,19 @@ function renderHud() {
     et.innerHTML = `${un ? '<button class="undo" onclick="doUndo()" title="Отменить последнее действие · Ctrl+Z">↶ Отменить</button>' : ''}<button class="${ET_READY ? 'ready' : ''}" onclick="${ET.js}">${ET.label}</button>`;
   } else et.style.display = 'none';
 }
+// Открыть или закрыть настройки (кнопка ⚙ и клавиша Escape; Escape закрывает любое открытое окно)
+function toggleSettings() {
+  psTab = psTab ? null : 'set';
+  renderHud();
+}
+addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || !G || G.phase === 'over') return;
+  const t = e.target;
+  if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT')) return;
+  if (askQ) return askAns(false); // открыт вопрос «да/нет» — Escape отвечает «нет»
+  e.preventDefault();
+  toggleSettings();
+});
 // Окно «Настройки/Журнал/Игроки/Правила»: пока партия идёт, окно перерисовывается только когда
 // его содержимое изменилось, и прокрутка сохраняется — иначе на каждом ходу ботов оно дёргается
 function setPanelWindow(pw, html) {

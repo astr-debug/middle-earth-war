@@ -79,6 +79,13 @@ def game_tests(pg, errs):
        const r=[plain==='', html.includes('×5') && html.includes('selected>×4'), watchSpeed()===4];
        localStorage.removeItem('ring_wspd'); resetGame(); return r; })()""")
     check('наблюдатель: скорость партии от ×1 до ×5', spd == [True, True, True], spd)
+    # кнопка «Настройки» не пересоздаётся на ходу, Escape открывает и закрывает настройки
+    esc_ = ev("""(()=>{ newGame(['Гондор','Мордор']); render(); const b1=document.querySelector('#l2left .l2set');
+       render(); render(); const b2=document.querySelector('#l2left .l2set');
+       document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); const open=psTab==='set';
+       document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true})); const closed=psTab===null;
+       resetGame(); return [!!b1 && b1===b2, open, closed]; })()""")
+    check('кнопка настроек не пересоздаётся, Escape открывает и закрывает настройки', esc_ == [True, True, True], esc_)
     # просьбы боту-союзнику из чата
     ask = ev("""(()=>{ newGame(['Гондор','Рохан','Мордор','Харадрим']); botSetup({1:'normal',2:'normal',3:'normal'},0,[1,1,2,2]);
        const ally=botAskHtml(0,1), foe=botAskHtml(0,2); L2CHAT_TO=1; BOTASK={k:'coins',t:null}; botAskSend();
@@ -89,7 +96,7 @@ def game_tests(pg, errs):
     rr = ev("resolveRandom(['?','?','Гондор'],[])")
     check('случайная фракция: без повторов', len(set(rr)) == 3 and '?' not in rr and rr[2] == 'Гондор', rr)
     # партии ботов всех уровней
-    games = 2 if QUICK else 5
+    games = 1 if QUICK else 2  # полные партии ботов в движке проверяют эталонные партии (tests/engine), здесь — что страница не падает
     for g in range(games):
         e0 = len(errs)
         r = ev("""(g)=>{ const F=Object.keys(FACTIONS); const pick=[]; const pool=[...F]; for(let i=0;i<5;i++) pick.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
@@ -251,9 +258,13 @@ def lint_tests():
     out = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=300)
     check('ESLint: в коде нет ошибок', out.returncode == 0, (out.stdout + out.stderr)[-600:])
 
-def engine_tests():
-    """Мелкие проверки правил и сервера без браузера (tests/engine, на собранном движке)."""
-    out = subprocess.run(['node', os.path.join(ROOT, 'tests/engine/run.mjs')], capture_output=True, text=True, timeout=900)
+def engine_start():
+    """Мелкие проверки правил и сервера без браузера (tests/engine) — запускаются сразу, идут параллельно с браузером."""
+    return subprocess.Popen(['node', os.path.join(ROOT, 'tests/engine/run.mjs')], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+def engine_finish(proc):
+    stdout, stderr = proc.communicate(timeout=900)
+    out = subprocess.CompletedProcess(proc.args, proc.returncode, stdout, stderr)
     line = [l for l in out.stdout.splitlines() if l.startswith('RESULT ')]
     if not line:
         check('мелкие проверки запустились', False, (out.stderr or out.stdout)[-500:]); return
@@ -299,7 +310,7 @@ def online_tests(br, base):
     check('сеть: ход вне очереди отклонён', 'не ваш ход' in (B.evaluate("msg") or ''), B.evaluate("msg"))
     # дальше игра идёт сама: время на ход 1 секунда, боты ходят, страницы всё показывают
     A.evaluate("runUiCommand('setTurnSec',[1])")
-    srv.evaluate("ROOMS['main:E2ETEST'].logic.offlineSkipMs = 3000; ROOMS['main:E2ETEST'].logic.botPace = 0.15")
+    srv.evaluate("ROOMS['main:E2ETEST'].logic.offlineSkipMs = 1500; ROOMS['main:E2ETEST'].logic.botPace = 0.05")
     t_end = time.time() + 120
     seen = {'leak': set(), 'hidOrders': 0, 'hidCards': 0}
     while time.time() < t_end:
@@ -323,13 +334,13 @@ def online_tests(br, base):
     A.evaluate("doAct('unpause')"); A.wait_for_timeout(300)
     check('сеть: оба игрока видят одну и ту же партию', vs[0] == vs[1] == vs[2] and vs[0] > v0, vs)
     check('сеть: пауза видна всем, снять её может только поставивший', paused and only_owner and not A.evaluate("!!G.paused"))
-    # второй игрок пропал: через 3 секунды (в тесте) его ход пропускается, партия не стоит
+    # второй игрок пропал: через 1,5 секунды (в тесте) его ход пропускается, партия не стоит
     B.close(run_before_unload=True)
     def play(ms):  # первый игрок продолжает ходить сам
         t = time.time() + ms / 1000
         while time.time() < t: A.evaluate(DRIVE_JS); A.wait_for_timeout(300)
-    play(5000)
-    v1 = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.v"); play(6000)
+    play(2500)
+    v1 = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.v"); play(3500)
     v2 = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.v")
     over = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.phase === 'over'")  # партия могла честно закончиться
     check('сеть: без пропавшего игрока партия продолжается', v2 > v1 or over, (v1, v2, srv.evaluate(SRV_STATE)))
@@ -342,10 +353,32 @@ def book_tests(br, base):
     n = pg.evaluate("document.querySelectorAll('.pw iframe').length")
     check('книга правил: 44 страницы', n == 44, n); check('книга правил без ошибок', not errs, errs[:2]); pg.close()
 
+def online_part():
+    """Отдельный процесс: сетевая игра в своём браузере (идёт параллельно с остальными проверками)."""
+    srv, base = serve()
+    with sync_playwright() as p:
+        br = p.chromium.launch(); online_tests(br, base); br.close()
+    srv.shutdown()
+    print('RESULTS ' + json.dumps(results, ensure_ascii=False, default=str))
+
+def online_start():
+    return subprocess.Popen([sys.executable, os.path.abspath(__file__), '--part', 'online'], stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+def online_finish(proc):
+    stdout, stderr = proc.communicate(timeout=600)
+    print('Сетевая игра')
+    line = [l for l in stdout.splitlines() if l.startswith('RESULTS ')]
+    if not line:
+        check('сетевая игра: проверки запустились', False, (stderr or stdout)[-800:]); return
+    for name, good, info in json.loads(line[-1][8:]): check(name, good, info)
+
 def main():
+    if '--part' in sys.argv:  # служебный запуск части проверок в отдельном процессе
+        return online_part()
     srv, base = serve(); t0 = time.time()
+    # то, что не мешает друг другу, идёт одновременно: правила (node), сетевая игра (свой браузер) и страницы
+    eng, onl = engine_start(), online_start()
     print('Проверка кода'); lint_tests()
-    print('Правила и сервер (без браузера)'); engine_tests()
     with sync_playwright() as p:
         br = p.chromium.launch(); errs = []
         print('Игра'); pg = open_page(br, base + 'igra.html', errs); game_tests(pg, errs); pg.close()
@@ -353,9 +386,10 @@ def main():
         check('тестовая копия открывается', not e2 and pg.evaluate("typeof newGame==='function'"), e2[:2])
         check('тестовая копия: пароль и отдельные комнаты', pg.evaluate("!!document.getElementById('devgate')&&ROOM_SCOPE==='test'")); pg.close()
         print('Редактор'); editor_tests(br, base)
-        print('Сетевая игра'); online_tests(br, base)
         print('Книга правил'); book_tests(br, base)
         br.close()
+    print('Правила и сервер (без браузера)'); engine_finish(eng)
+    online_finish(onl)
     srv.shutdown(); bad = [r for r in results if not r[1]]
     print(f'\nИтого: {len(results) - len(bad)} из {len(results)} проверок прошли за {time.time() - t0:.0f} с.')
     sys.exit(1 if bad else 0)

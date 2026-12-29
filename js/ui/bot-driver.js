@@ -4,8 +4,8 @@ function resultOpen() {
   return false;
 }
 let botT = null;
-// Скорость партии в режиме наблюдателя: 1–5 (во сколько раз быстрее обычного)
-const WATCH_SPEEDS = [1, 2, 3, 4, 5];
+// Скорость партии в режиме наблюдателя (во сколько раз быстрее обычного)
+const WATCH_SPEEDS = [1, 2, 3, 4, 5, 7, 10, 15, 20];
 function watchSpeed() {
   try {
     const v = +localStorage.getItem('ring_wspd');
