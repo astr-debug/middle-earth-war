@@ -167,9 +167,10 @@ def editor_tests(br, base):
     check('редактор треков без ошибок', not errs, errs[:2])
     pg.evaluate("trkSet(null)")
     # новый портрет хранится как есть (без JPEG и уменьшения), переживает перезагрузку и попадает в файл
-    import base64, io as _io
-    from PIL import Image as _Im
-    buf = _io.BytesIO(); _Im.new('RGB', (2400, 3200), (120, 60, 30)).save(buf, 'PNG'); png = buf.getvalue()
+    import base64
+    # большая картинка, нарисованная самим браузером (без сторонних библиотек — на GitHub их нет)
+    png = base64.b64decode(pg.evaluate("""(()=>{ const c=document.createElement('canvas'); c.width=2400; c.height=3200;
+       const x=c.getContext('2d'); x.fillStyle='#783c1e'; x.fillRect(0,0,2400,3200); return c.toDataURL('image/png').split(',')[1]; })()"""))
     pg.evaluate("HED.f='Гондор';hedRender()")
     pg.set_input_files('#hc0 input[type=file]', files=[{'name': 'big.png', 'mimeType': 'image/png', 'buffer': png}])
     pg.wait_for_timeout(1500)
