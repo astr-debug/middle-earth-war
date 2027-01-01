@@ -183,6 +183,19 @@ test('герои: Саруман — сила выбранного отряда 
   E.fns.battleResolve();
   eq([G.owner[to], [...G.units[to]].sort().join('')], [0, 'ккк'], 'кто владеет и чьи отряды');
 });
+test('герои: Саруман победил, но лимит отрядов этого вида исчерпан — отряд остаётся у противника', () => {
+  const { E } = fight('Саруман', PLAIN, { aUnits: ['к', 'к'], dUnits: ['э'] });
+  const G = E.G,
+    b = G.battle,
+    to = b.to;
+  const mine = G.owner.findIndex((o, t) => o < 0 && t !== to && t !== b.from);
+  G.owner[mine] = 0;
+  G.units[mine] = ['э']; // у Сарумана уже есть страж (лимит 1)
+  b.sarUnit = { side: 'a', idx: 0, u: 'э' };
+  G.arrived = Array(E.N).fill(0);
+  E.fns.battleResolve();
+  eq(G.units[to].includes('э'), false, 'страж не перешёл');
+});
 test('герои: Саруман проиграл — отряд остаётся у противника', () => {
   const { E } = fight('Саруман', PLAIN, { aUnits: ['п'], dUnits: ['к', 'э'] });
   const G = E.G,

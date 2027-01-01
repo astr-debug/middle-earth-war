@@ -697,8 +697,8 @@ function restoreAnswer(u) {
   b.ask = null;
   resolve2();
 }
-// Саруман: если его сторона победила и на оспариваемой территории есть место (лимит войск),
-// выбранный отряд противника переходит к ней; иначе остаётся у противника
+// Саруман: если его сторона победила, на оспариваемой территории есть место и не превышен
+// лимит отрядов этого вида, выбранный отряд противника переходит к ней; иначе остаётся у противника
 function sarumanTakes(W) {
   const b = G.battle,
     sr = b.sarUnit;
@@ -708,8 +708,10 @@ function sarumanTakes(W) {
     u = list[sr.idx];
   if (u !== sr.u) return;
   const mine = W === 'a' ? b.moving : G.units[b.to];
-  if (mine.length >= CAP) {
-    b.notes.push(`Саруман: на территории нет места — ${UNIT[u].name.toLowerCase()} остаётся у противника.`);
+  const have = count(bp(W), u) + (W === 'a' ? countOf(b.moving, u) : 0); // идущие в атаку ещё не на карте
+  if (mine.length >= CAP || have >= UNIT[u].lim) {
+    const why = mine.length >= CAP ? 'на территории нет места' : `у вас уже все ${UNIT[u].lim} (лимит)`;
+    b.notes.push(`Саруман: ${why} — ${UNIT[u].name.toLowerCase()} остаётся у противника.`);
     return;
   }
   setSideUnits(
