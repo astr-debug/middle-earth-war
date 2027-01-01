@@ -337,9 +337,15 @@ function botSetupHtml() {
   const factionOpts = own =>
     FL.filter(f => f === own || (!used.includes(f) && !MSEL.off.has(homeT(f)))).map(f => [f, f]);
   const total = BS.bots.length + (watch ? 1 : 0);
+  const maxBots = Math.min(botSlots(), FL.length - 1);
   let h = `<h3>${BSMODE === 'test' ? 'Тест: от 2 до ' + botMax() + ' фракций' : 'Одиночная игра'}</h3>
   <p>${watch ? `Играют только боты (от 2 до ${botMax()}), а вы смотрите. Пауза — в настройках.` : `Вы против компьютера: от 1 до ${botSlots()} ботов.`} Можно собрать команды: союзники не нападают друг на друга, а побеждают вместе, когда противников не останется. Боты учатся на ваших партиях в этом браузере.</p>
   <p><label class="ck"><input type="checkbox" ${watch ? 'checked' : ''} onchange="BS.watch=this.checked;bsSave();renderSetup()">Я только смотрю — вместо меня тоже играет бот</label></p>
+  <p class="bcount">Сколько ботов: ${selHtml(
+    BS.bots.length,
+    [...Array(maxBots).keys()].map(i => [i + 1, String(i + 1)]),
+    'setBotCount(+this.value)'
+  )}</p>
   <table class="bst" style="width:100%;border-collapse:collapse"><tr><th>Игрок</th><th>Фракция</th><th>Команда</th><th></th></tr>`;
   // первая строка: вы или бот вместо вас
   const meWho = watch
@@ -361,15 +367,21 @@ function botSetupHtml() {
       `<td>${selHtml(b.f, [['?', 'Случайная'], ...factionOpts(b.f)], `BS.bots[${i}].f=this.value;bsSave();renderSetup()`)}</td>` +
       `<td>${selHtml(b.t, TEAM_OPTS, `BS.bots[${i}].t=+this.value;bsSave()`)}</td><td>${del}</td></tr>`;
   });
-  const canAdd = BS.bots.length < botSlots() && BS.bots.length < FL.length - 1;
-  const add = canAdd
-    ? `<button onclick="BS.bots.push({lv:'normal',f:'?',t:0});bsSave();renderSetup()">+ Добавить бота</button>`
-    : '';
-  const count = watch ? `Ботов: ${total} из ${botMax()}` : `Ботов: ${BS.bots.length} из ${botSlots()}`;
+  const count = watch
+    ? `Всего игроков: ${total} из ${botMax()}`
+    : `Всего игроков: ${BS.bots.length + 1} из ${botMax()}`;
   const showBattles = `<p><label class="ck"><input type="checkbox" ${skipBotBattles() ? '' : 'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){}">Показывать бои между ботами (кто какую карту сыграл, итог) — дальше по кнопке</label></p>`;
-  h += `</table><p>${add} <small>${count}</small></p>${mapRowHtml('bots')}${roundWinRowHtml('bots')}${showBattles}`;
+  h += `</table><p><small>${count}</small></p>${mapRowHtml('bots')}${roundWinRowHtml('bots')}${showBattles}`;
   h += `<button class="main" onclick="startBot()">${watch ? 'Смотреть игру ботов' : 'Играть с ботами'}</button>`;
   return h;
+}
+// Число ботов выбирается цифрой: новые — нормальные, со случайной фракцией, без команды
+function setBotCount(n) {
+  n = Math.max(1, Math.min(botSlots(), n | 0));
+  while (BS.bots.length < n) BS.bots.push({ lv: 'normal', f: '?', t: 0 });
+  BS.bots.length = n;
+  bsSave();
+  renderSetup();
 }
 // Раздаёт фракции (случайные — из свободных) и запускает игру с ботами
 function startBot() {
