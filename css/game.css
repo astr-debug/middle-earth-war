@@ -5869,3 +5869,54 @@ body.nogame #panel summary {
 .mback {
   margin-bottom: 8px;
 }
+
+/* окно «Карта партии» подстраивается под экран: без прокрутки, шрифт подбирает fitMsel() */
+#mselp {
+  top: 10px;
+  bottom: auto;
+  max-height: calc(100vh - 20px);
+  overflow: hidden;
+  width: clamp(250px, 21vw, 330px);
+  padding: 0.8em 1em;
+  line-height: 1.3;
+}
+#mselp h3 {
+  margin: 0 0 0.2em;
+  font-size: 1.15em;
+}
+#mselp .cnt {
+  font-size: 1.35em;
+  margin-bottom: 0.2em;
+}
+#mselp button {
+  font-size: 0.95em;
+  padding: 0.35em 0.8em;
+  min-height: 0;
+  margin: 0;
+}
+#mselp .ob {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4em;
+  margin: 0.3em 0;
+}
+#mselp .mfr {
+  margin: 0.5em 0;
+  padding: 0.2em 0.6em 0.5em;
+}
+#mselp .mstep {
+  margin: 0.4em 0 0.3em;
+}
+#mselp small,
+#mselp .mhint {
+  font-size: 0.88em;
+  opacity: 0.85;
+}
+#mselp .warn,
+#mselp .ok {
+  font-size: 0.9em;
+  margin: 0.4em 0;
+}
+#mselp .mfoot {
+  margin-top: 0.6em;
+}

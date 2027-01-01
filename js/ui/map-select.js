@@ -179,7 +179,7 @@ function renderMsel() {
   const S = mselState(),
     on = N - MSEL.off.size;
   el.innerHTML = `<h3>Карта партии</h3><div class="cnt">${on} из ${N} территорий</div>
-   <div>Светлые — участвуют, тёмные — их нет в этой партии: туда нельзя ходить, и они не дают дохода.${S.homes.length ? ' Столицы выбранных фракций выключить нельзя.' : ''}</div>
+   <div class="mhint">Светлые — участвуют, тёмные — нет в партии.${S.homes.length ? ' Столицы выбранных фракций выключить нельзя.' : ''}</div>
    <fieldset class="mfr"><legend>Режим карты</legend><div class="ob">${mapModesOrdered()
      .map(
        ({ m, i }) =>
@@ -190,9 +190,23 @@ function renderMsel() {
    <fieldset class="mfr"><legend>Вокруг фракций</legend>
      <div class="ob"><button onclick="mselAround(0)">Вокруг фракций</button><button class="main" onclick="mselAuto()">🎲 Случайные фракции</button></div>
      <div class="mstep"><button onclick="mselSteps(-1)">−</button> <b>${MSEL.steps}</b> ${stepsWord(MSEL.steps)} от столиц <button onclick="mselSteps(1)">+</button></div>
-     <small>«Вокруг фракций» — сразу отмечает земли вокруг столиц выбранных фракций. «Случайные фракции» — земли выберутся сами при начале партии, когда фракции выпадут: всё, что не дальше ${MSEL.steps} ${stepsWord(MSEL.steps)} от столиц, и кратчайшие пути между ними.</small>
+     <small>«Вокруг фракций» — земли вокруг столиц выбранных фракций сразу. «Случайные фракции» — земли выберутся сами при старте, когда фракции выпадут (и кратчайшие пути между столицами).</small>
    </fieldset>
-   ${S.homes.length < 2 ? '<div class="warn">Фракции ещё не выбраны: столицы не защищены. Можно выбрать территории сейчас — фракции с выключенной столицей потом не появятся в списке.</div>' : ''}
+   ${S.homes.length < 2 ? '<div class="warn">Фракции ещё не выбраны: фракции с выключенной столицей потом не появятся в списке.</div>' : ''}
    ${S.cut.length ? `<div class="warn">⚠ ${esc(S.cut.join(', '))}: ${S.cut.length > 1 ? 'отрезаны' : 'отрезан'} от остальных — включите земли между ними, иначе ${S.cut.length > 1 ? 'они не смогут' : 'он не сможет'} ни с кем воевать.</div>` : S.homes.length > 1 ? '<div class="ok">✓ Все столицы фракций включены, земли связаны между собой</div>' : ''}
-   <div class="ob" style="margin-top:12px"><button class="main" ${S.cut.length ? 'disabled' : ''} onclick="mselDone(true)">Готово</button><button onclick="mselDone(false)">Отмена</button></div>`;
+   <div class="ob mfoot"><button class="main" ${S.cut.length ? 'disabled' : ''} onclick="mselDone(true)">Готово</button><button onclick="mselDone(false)">Отмена</button></div>`;
+  fitMsel(el);
 }
+// Окно должно помещаться в экран без прокрутки: уменьшаем шрифт, пока всё не влезет
+function fitMsel(el) {
+  let fs = Math.max(11, Math.min(15, innerHeight / 60));
+  el.style.fontSize = fs + 'px';
+  while (el.scrollHeight > el.clientHeight + 1 && fs > 9) {
+    fs -= 0.5;
+    el.style.fontSize = fs + 'px';
+  }
+}
+addEventListener('resize', () => {
+  const el = document.getElementById('mselp');
+  if (el && el.style.display !== 'none' && MSEL.on) fitMsel(el);
+});
