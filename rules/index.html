@@ -21,8 +21,11 @@ function closeBook(){ try{ if(window.parent&&window.parent!==window&&window.pare
 try{ const y=+sessionStorage.getItem('book_scroll'); if(y>0){ setTimeout(()=>{ L.scrollTop=y; },80); window.addEventListener('load',()=>setTimeout(()=>{ L.scrollTop=y; },120)); } }catch(e){}
 L.addEventListener('scroll',()=>{ try{ sessionStorage.setItem('book_scroll',L.scrollTop); }catch(e){} const y=L.scrollTop+80; let cur=1; document.querySelectorAll('.pw').forEach((d,i)=>{ if(d.offsetTop<=y) cur=i+1; }); document.getElementById('toc').value=cur; });
 addEventListener('resize',fit); fit();
+// книга, открытая из игры на нужной странице: rules/index.html#p12
+function goHashPage(){ const m=/^#p(\d+)$/.exec(location.hash); if(!m) return; const d=document.querySelectorAll('.pw')[+m[1]-1]; if(d) L.scrollTop=d.offsetTop-10; }
+addEventListener('hashchange',goHashPage); addEventListener('load',()=>setTimeout(goHashPage,150)); setTimeout(goHashPage,200);
 </script><script>// ===== Автообновление: сравниваем версию страницы с version.json на сайте =====
-const BUILD = '20270102014106';
+const BUILD = '20270102025254';
 (function(){
   let shown=false;
   function inGame(){ try{ return typeof G!=='undefined'&&G&&G.phase&&G.phase!=='over'&&!(document.getElementById('menu')&&getComputedStyle(document.getElementById('menu')).display!=='none'); }catch(e){ return false; } }

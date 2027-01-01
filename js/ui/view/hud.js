@@ -24,7 +24,8 @@ function psBody() {
     return h + '</table>';
   }
   if (psTab === 'set')
-    return `<div class="setv">${G && G.phase !== 'over' && !G.paused && pauseMe() != null ? btn('⏸ Пауза', 'uiPause()', false, 'main') : ''}${musHtml()}${watchSpeedHtml()}${btn('Правила', "psTab='rules';renderHud()")}${btn('Игроки', "psTab='players';renderHud()")}${btn('Журнал', "psTab='log';renderHud()")}${G && (!NET.on || NET.host) ? `<label class="tmset">Время на ход: <select onchange="setTurnSec(this.value)">${TURN_OPTS.map(([v, l]) => `<option value="${v}"${v === turnSec() ? ' selected' : ''}>${l}</option>`).join('')}</select></label>` : G ? `<p class="tmset">Время на ход: ${(TURN_OPTS.find(o => o[0] === turnSec()) || [0, turnSec() + ' сек'])[1]} (меняет хозяин комнаты)</p>` : ''}${btn('Сохранить партию в файл', 'saveFile()')}${isWatching() ? btn('Закончить игру', 'askEndWatch()') : btn('Сдаться', 'askSurrender()')}${btn('Новая игра', "uiAsk(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.',resetGame)")}</div>`;
+    return `<div class="setv">${G && G.phase !== 'over' && !G.paused && pauseMe() != null ? btn('⏸ Пауза', 'uiPause()', false, 'main') : ''}${musHtml()}${watchSpeedHtml()}${btn('Правила', "psTab='rules';renderHud()")}${btn('Игроки', "psTab='players';renderHud()")}${btn('Журнал', "psTab='log';renderHud()")}${btn('Игра', "psTab='game';renderHud()")}${btn('Сохранить партию в файл', 'saveFile()')}${isWatching() ? btn('Закончить игру', 'askEndWatch()') : btn('Сдаться', 'askSurrender()')}${btn('Новая игра', "uiAsk(NET.on?'Выйти из комнаты? Игра у остальных продолжится.':'Начать новую игру? Текущая будет удалена.',resetGame)")}</div>`;
+  if (psTab === 'game') return gameSettingsHtml();
   if (psTab === 'log')
     return `<p style="text-align:center">${btn(LOGFULL ? 'Обычный журнал' : 'Подробный журнал (все действия)', 'LOGFULL=!LOGFULL;renderHud()')} ${btn('Скачать подробный журнал', 'dlogDownload()')}</p><div class="log">${(LOGFULL ? DLOG : G.log).slice().reverse().map(esc).join('<br>')}</div>`;
   if (psTab === 'rules')
@@ -116,7 +117,7 @@ function renderHud() {
     };
     document.body.appendChild(pw);
   }
-  const ttl = { players: 'Игроки', log: 'Журнал', rules: 'Правила', set: 'Настройки' }[psTab];
+  const ttl = { players: 'Игроки', log: 'Журнал', rules: 'Правила', set: 'Настройки', game: 'Игра' }[psTab];
   if (psTab && ttl) {
     pw.style.display = 'flex';
     setPanelWindow(
@@ -283,3 +284,25 @@ window.alert = t => {
   msg = String(t);
   renderAlert();
 };
+
+// Настройки → «Игра»: время на ход, бои между ботами, подсказки
+function gameSettingsHtml() {
+  const time =
+    G && (!NET.on || NET.host)
+      ? `<label class="tmset">Время на ход: <select onchange="setTurnSec(this.value)">${TURN_OPTS.map(([v, l]) => `<option value="${v}"${v === turnSec() ? ' selected' : ''}>${l}</option>`).join('')}</select></label>`
+      : G
+        ? `<p class="tmset">Время на ход: ${(TURN_OPTS.find(o => o[0] === turnSec()) || [0, turnSec() + ' сек'])[1]} (меняет хозяин комнаты)</p>`
+        : '';
+  const battles =
+    G && G.solo
+      ? `<label class="ck"><input type="checkbox" ${skipBotBattles() ? '' : 'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){};render()">Показывать бои между ботами</label>`
+      : '<p class="l2n">Бои между ботами — только в игре с ботами.</p>';
+  const tuton = lsGet('ring_tuton') === '1';
+  const hints =
+    `<label class="ck"><input type="checkbox" ${tuton ? 'checked' : ''} onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){};if(this.checked){psTab=null;window._tut=true;renderHud();renderTut()}">Обучение для новичков (подсказки в начале игры)</label><br>` +
+    `<label class="ck"><input type="checkbox" ${trackTipsOn() ? 'checked' : ''} onchange="setTrackTips(this.checked)">Подсказки к трекам при наведении</label>`;
+  return (
+    `<div class="gset"><h4>Регулировка времени хода</h4>${time}<h4>Показывать бои между ботами</h4>${battles}<h4>Подсказки</h4>${hints}` +
+    `<p>${btn('← Назад', "psTab='set';renderHud()")}</p></div>`
+  );
+}

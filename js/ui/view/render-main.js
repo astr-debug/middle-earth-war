@@ -157,6 +157,7 @@ function render() {
     renderPause();
   } catch (e) {}
   try {
+    renderRoundSplash(); // раньше карты события: сначала номер раунда
     evFullCheck();
   } catch (e) {}
   document.body.classList.toggle('nogame', !G);
@@ -171,7 +172,7 @@ function render() {
   const MS = !G && MSEL.on ? mselState() : null;
   paintTerritories(MPC, MS);
   renderSeaRoutes();
-  renderRoundSplash();
+  renderTutor();
   gU.innerHTML = '';
   if (MS) drawLobbyHomes(MS);
   if (G) drawUnitsAndOrders();

@@ -98,6 +98,7 @@ function evFullCheck() {
   // смена раунда, пока карта ещё лежит, — не повод показывать её снова
   const key = (G.gid || 'local') + ':' + G.evN;
   if (key === EV_SEEN) return;
+  if (roundSplashBusy()) return; // сначала номер раунда, карта события — после него
   let el = document.getElementById('evfull');
   if (el && el.dataset.k === key) return;
   if (!el) {

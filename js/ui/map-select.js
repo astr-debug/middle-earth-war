@@ -91,7 +91,8 @@ function mselState() {
   return { homes, lock, cut };
 }
 function mselToggle(t) {
-  MSEL.auto = null; // выбрали земли вручную — карта больше не «вокруг фракций»
+  MSEL.auto = null;
+  MSEL.around = false; // выбрали земли вручную — карта больше не «вокруг фракций»
   const S = mselState();
   if (S.lock.has(t)) {
     msg = `«${D.names[t]}» — столица выбранной фракции, её нельзя выключить.`;
@@ -104,13 +105,22 @@ function mselToggle(t) {
 }
 function mselAll() {
   MSEL.auto = null;
+  MSEL.around = false;
   MSEL.off.clear();
   render();
 }
 function mselNone() {
   const S = mselState();
   MSEL.auto = null;
+  MSEL.around = false;
   MSEL.off = new Set([...Array(N).keys()].filter(t => !S.lock.has(t)));
+  render();
+}
+// − и +: сколько шагов вокруг столиц; если уже выбран один из режимов «вокруг фракций» — сразу пересчитать
+function mselSteps(d) {
+  MSEL.steps = Math.max(0, Math.min(8, MSEL.steps + d));
+  if (MSEL.auto != null) MSEL.auto = MSEL.steps;
+  else if (MSEL.around) return mselAround(0);
   render();
 }
 function mselAround(d) {
@@ -127,6 +137,7 @@ function mselAround(d) {
     MSEL.steps
   );
   MSEL.auto = null;
+  MSEL.around = true;
   MSEL.off = new Set([...Array(N).keys()].filter(t => !on.has(t)));
   render();
 }
@@ -169,11 +180,18 @@ function renderMsel() {
     on = N - MSEL.off.size;
   el.innerHTML = `<h3>Карта партии</h3><div class="cnt">${on} из ${N} территорий</div>
    <div>Светлые — участвуют, тёмные — их нет в этой партии: туда нельзя ходить, и они не дают дохода.${S.homes.length ? ' Столицы выбранных фракций выключить нельзя.' : ''}</div>
-   <div class="mmodes"><b>Режимы:</b> ${MAP_MODES.map((m, i) => `<button onclick="mselMode(${i})">${esc(m.name)} (${m.t.length})</button>`).join('')}</div>
-   <div class="ob"><button onclick="mselAll()">Вся карта</button><button onclick="mselAround(0)">Вокруг фракций</button><button onclick="mselNone()">Очистить</button></div>
-   <div>Вокруг фракций: <button onclick="mselAround(-1)">−</button> <b>${MSEL.steps}</b> ${stepsWord(MSEL.steps)} <button onclick="mselAround(1)">+</button></div>
-   <div class="ob"><button class="main" onclick="mselAuto()">🎲 Вокруг фракций, когда они выпадут (${MSEL.steps} ${stepsWord(MSEL.steps)})</button></div>
-   <div><small>Для случайных фракций: территории выберутся сами при начале партии — всё, что не дальше ${MSEL.steps} ${stepsWord(MSEL.steps)} от их столиц, и кратчайшие пути между столицами.</small></div>
+   <fieldset class="mfr"><legend>Режим карты</legend><div class="ob">${mapModesOrdered()
+     .map(
+       ({ m, i }) =>
+         `<button class="${MSEL.mode === i && MSEL.auto == null ? 'on' : ''}" onclick="mselMode(${i})">${esc(m.name)} <small>(${m.t.length})</small></button>`
+     )
+     .join('')}</div></fieldset>
+   <fieldset class="mfr"><legend>Вся карта</legend><div class="ob"><button onclick="mselAll()">Открыть всю карту</button><button onclick="mselNone()">Скрыть всю карту</button></div></fieldset>
+   <fieldset class="mfr"><legend>Вокруг фракций</legend>
+     <div class="ob"><button onclick="mselAround(0)">Вокруг фракций</button><button class="main" onclick="mselAuto()">🎲 Случайные фракции</button></div>
+     <div class="mstep"><button onclick="mselSteps(-1)">−</button> <b>${MSEL.steps}</b> ${stepsWord(MSEL.steps)} от столиц <button onclick="mselSteps(1)">+</button></div>
+     <small>«Вокруг фракций» — сразу отмечает земли вокруг столиц выбранных фракций. «Случайные фракции» — земли выберутся сами при начале партии, когда фракции выпадут: всё, что не дальше ${MSEL.steps} ${stepsWord(MSEL.steps)} от столиц, и кратчайшие пути между ними.</small>
+   </fieldset>
    ${S.homes.length < 2 ? '<div class="warn">Фракции ещё не выбраны: столицы не защищены. Можно выбрать территории сейчас — фракции с выключенной столицей потом не появятся в списке.</div>' : ''}
    ${S.cut.length ? `<div class="warn">⚠ ${esc(S.cut.join(', '))}: ${S.cut.length > 1 ? 'отрезаны' : 'отрезан'} от остальных — включите земли между ними, иначе ${S.cut.length > 1 ? 'они не смогут' : 'он не сможет'} ни с кем воевать.</div>` : S.homes.length > 1 ? '<div class="ok">✓ Все столицы фракций включены, земли связаны между собой</div>' : ''}
    <div class="ob" style="margin-top:12px"><button class="main" ${S.cut.length ? 'disabled' : ''} onclick="mselDone(true)">Готово</button><button onclick="mselDone(false)">Отмена</button></div>`;

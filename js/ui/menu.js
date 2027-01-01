@@ -53,7 +53,8 @@ function trackPickHtml(pi, fn, down) {
 }
 const FABC = () => Object.keys(FACTIONS).sort((a, b) => a.localeCompare(b, 'ru')); // фракции по алфавиту для списков
 let MENU = null; // открытое окно стартового меню
-function openBook() {
+// page — открыть книгу на этой странице (номер страницы книги)
+function openBook(page) {
   let o = document.getElementById('bookov');
   if (!o) {
     o = document.createElement('div');
@@ -61,6 +62,7 @@ function openBook() {
     o.innerHTML = '<iframe src="rules/index.html" title="Книга правил"></iframe>';
     document.body.appendChild(o);
   }
+  if (page) o.querySelector('iframe').src = 'rules/index.html#p' + page;
   o.style.display = 'block';
 }
 function closeBook() {
@@ -81,10 +83,7 @@ function menuShow(on, noBar) {
   document.body.classList.toggle('menuclosed', closed);
   el.classList.toggle('win', !closed);
   const B = [
-    ['solo', 'Одиночная игра'],
-    ['net', 'Мультиплеер'],
-    ['hot', 'На одном устройстве'],
-    ['tut', 'Обучение'],
+    ['battle', 'Сражение'],
     ['rules', 'Правила'],
     ['opts', 'Настройки']
   ];
@@ -92,7 +91,62 @@ function menuShow(on, noBar) {
     `<div class="mlogo"><div class="t">Битва за Средиземье</div><div class="r"><img src="ui/t_ring.png" alt=""><span>настольная стратегия</span><img src="ui/t_ring.png" alt=""></div></div>` +
     (noBar
       ? ''
-      : `<div class="mbar"><div class="mbin">${B.map(([k, n], i) => `<button class="${i === 0 ? 'main ' : ''}${MENU === k ? 'mon' : ''}" onclick="${k === 'rules' ? 'openBook()' : `MENU=MENU==='${k}'?null:'${k}';render()`}">${n}</button>`).join('')}</div></div>`);
+      : `<div class="mbar"><div class="mbin">${B.map(([k, n], i) => `<button class="${i === 0 ? 'main ' : ''}${menuTop() === k ? 'mon' : ''}" onclick="${k === 'rules' ? 'openBook()' : `MENU=menuTop()==='${k}'?null:'${k}';render()`}">${n}</button>`).join('')}</div></div>`);
+}
+// Режимы «Сражения»: [ключ окна, название, пояснение]
+const BATTLE_MODES = [
+  [
+    'solo',
+    '⚔ Одиночная игра',
+    'Вы против ботов: от 2 до 6 игроков. Можно и просто смотреть, как играют боты.'
+  ],
+  ['net', '🌐 Сеть', 'Каждый со своего устройства: создайте комнату и отправьте друзьям ссылку.'],
+  ['hot', '👥 Игра на одном устройстве', 'Игроки по очереди ходят на одном компьютере или телефоне.'],
+  ['tut', '📖 Обучение', 'Учебная партия с ботом: по ходу игры всплывают подсказки из книги правил.'],
+  ['test', '🛠 Тест', 'Для создателя игры: в сражении от 2 до 17 фракций. Нужен пароль.']
+];
+// Какая кнопка верхнего меню подсвечена: все режимы сражения — под «Сражением»
+function menuTop() {
+  return MENU && BATTLE_MODES.some(m => m[0] === MENU) ? 'battle' : MENU;
+}
+function battleModesHtml() {
+  return (
+    `<h3>Сражение</h3><div class="bmodes">` +
+    BATTLE_MODES.map(
+      ([k, n, d]) =>
+        `<button class="bmode" onclick="menuMode('${k}')"><b>${n}</b><small>${d}</small></button>`
+    ).join('') +
+    `</div>`
+  );
+}
+function menuMode(k) {
+  if (k === 'solo' || k === 'test') bsUse(k);
+  MENU = k;
+  render();
+}
+const BACK_TO_MODES = `<button class="mback" onclick="MENU='battle';render()">← Все режимы</button>`;
+// Тест — только для создателя игры: пароль проверяется по отпечатку (сам пароль в коде не хранится)
+const TEST_PW_HASH = 'a660d3db1571165079669d215a7864ba0c4980def2bbfaa3ec3f4bad5e63887a';
+function testUnlocked() {
+  return lsGet('ring_test') === TEST_PW_HASH;
+}
+async function testLogin() {
+  const v = ((document.getElementById('tpw') || {}).value || '').trim();
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(v));
+  const hex = [...new Uint8Array(buf)].map(b => b.toString(16).padStart(2, '0')).join('');
+  if (hex !== TEST_PW_HASH) {
+    msg = 'Неверный пароль';
+    return renderAlert();
+  }
+  try {
+    localStorage.setItem('ring_test', hex);
+  } catch (e) {}
+  render();
+}
+function testHtml() {
+  if (!testUnlocked())
+    return `<h3>Тест</h3><p>Режим для создателя игры: в сражении могут участвовать от 2 до 17 фракций.</p><p><input id="tpw" type="password" placeholder="Пароль" onkeydown="if(event.key==='Enter')testLogin()"> <button class="main" onclick="testLogin()">Войти</button></p>`;
+  return botSetupHtml();
 }
 function renderSetup() {
   lanScan();
@@ -116,14 +170,16 @@ function renderSetup() {
   })();
   let h = '';
   if (MENU === 'net')
-    h = `<h3>Мультиплеер</h3><p>Каждый играет со своего телефона или компьютера. Создайте комнату — игроки в той же сети Wi‑Fi увидят её в списке сами, остальным отправьте ссылку или код. Игру ведёт сервер, поэтому никто не может подкрутить партию.</p>
+    h = `<h3>Сеть</h3><p>Каждый играет со своего телефона или компьютера. Создайте комнату — игроки в той же сети Wi‑Fi увидят её в списке сами, остальным отправьте ссылку или код. Игру ведёт сервер, поэтому никто не может подкрутить партию.</p>
   <button class="main" onclick="hostRoom()">Создать комнату</button>${lanRoomsHtml()}
   ${saved ? `<button onclick="joinRoom('${saved}')">Вернуться в комнату ${saved}</button>` : ''}
   <p><input id="jc" placeholder="Код комнаты" style="width:120px;text-transform:uppercase"> <button onclick="const v=document.getElementById('jc').value.trim().toUpperCase();if(v)joinRoom(v)">Войти по коду</button></p>`;
+  else if (MENU === 'battle') h = battleModesHtml();
+  else if (MENU === 'test') h = testHtml();
   else if (MENU === 'solo') h = botSetupHtml();
   else if (MENU === 'hot')
     h =
-      `<h3>На одном устройстве</h3><p>Выберите от 2 до ${Math.min(MAX_PLAYERS, Object.keys(FACTIONS).length)} фракций и передавайте устройство друг другу.</p><div class="fs">` +
+      `<h3>Игра на одном устройстве</h3><p>Выберите от 2 до ${Math.min(MAX_PLAYERS, Object.keys(FACTIONS).length)} фракций и передавайте устройство друг другу.</p><div class="fs">` +
       FABC()
         .filter(f => !MSEL.off.has(homeT(f)))
         .map(
@@ -138,11 +194,12 @@ function renderSetup() {
           ''
         )}</select> игроков <button onclick="hotRandom()">Выбрать случайно</button></p>${mapRowHtml('hot')}${roundWinRowHtml('hot')}<button class="main" onclick="startFromSetup()">Начать</button><div class="sep"></div><p style="text-align:center"><button onclick="loadFile()">Загрузить партию из файла</button></p>`;
   else if (MENU === 'tut')
-    h = `<h3>Обучение</h3><p>Включите подсказки для новичков: в начале партии игра покажет, что делать в каждой фазе. Удобнее всего учиться в игре с ботом.</p><p><label class="ck"><input type="checkbox" ${tuton ? 'checked' : ''} onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){}">Подсказки для новичков</label></p><p><button class="main" onclick="try{localStorage.setItem('ring_tuton','1');localStorage.removeItem('ring_tut')}catch(e){};MENU='solo';render()">Учебная партия с ботом</button></p><p><button onclick="openBook()">Открыть книгу правил</button></p>`;
+    h = `<h3>Обучение</h3><p>Учебная партия: вы играете за Гондор против лёгкого бота — Мордора, на небольшой карте «Классика». По ходу игры, когда что-то случается впервые (приказы, поход, бой, владычество, событие), всплывает подсказка из книги правил — с кнопкой, которая открывает нужную страницу книги.</p><p><button class="main" onclick="startTutor()">Начать обучение</button></p><p><button onclick="openBook()">Открыть книгу правил</button></p>`;
   else if (MENU === 'rules') h = `<h3>Правила</h3><div style="text-align:left">${RULES}</div>`;
   else if (MENU === 'opts')
     h = `<h3>Настройки</h3><p><label class="ck"><input type="checkbox" ${document.body.classList.contains('lowfx') ? 'checked' : ''} onchange="lowFx(this.checked)">Без эффектов (туман, искры, анимации) — для слабых устройств</label></p><p><label class="ck"><input type="checkbox" ${tuton ? 'checked' : ''} onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){}">Подсказки для новичков в начале партии</label></p><p><label class="ck"><input type="checkbox" ${skipBotBattles() ? '' : 'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){}">Показывать бои между ботами</label></p>`;
-  panel.innerHTML = X + h;
+  const back = BATTLE_MODES.some(m => m[0] === MENU) ? BACK_TO_MODES : '';
+  panel.innerHTML = X + back + h;
 }
 function renderLobby() {
   const L = NET.lobby || { players: [] };
@@ -223,9 +280,10 @@ function startFromSetup() {
 }
 // Настройки игры с ботами (хранятся в браузере).
 // watch=true — человек только смотрит: его место тоже занимает бот (уровень me.lv).
-let BS = (() => {
+// Настройки игры с ботами: BS — текущие (одиночная игра или тест), у каждого режима свои
+function bsLoad(key) {
   try {
-    const v = JSON.parse(localStorage.getItem('ring_bs'));
+    const v = JSON.parse(localStorage.getItem(key));
     if (v && v.me && v.bots) {
       v.me.f = fixF(v.me.f);
       v.bots.forEach(b => (b.f = fixF(b.f)));
@@ -233,11 +291,22 @@ let BS = (() => {
     }
   } catch (e) {}
   return { me: { f: 'Гондор', t: 0 }, bots: [{ lv: 'normal', f: 'Мордор', t: 0 }] };
-})();
+}
+const BS_ALL = { solo: bsLoad('ring_bs'), test: bsLoad('ring_bs_test') };
+let BSMODE = 'solo',
+  BS = BS_ALL.solo;
+function bsUse(mode) {
+  BSMODE = mode;
+  BS = BS_ALL[mode];
+}
 function bsSave() {
   try {
-    localStorage.setItem('ring_bs', JSON.stringify(BS));
+    localStorage.setItem(BSMODE === 'test' ? 'ring_bs_test' : 'ring_bs', JSON.stringify(BS));
   } catch (e) {}
+}
+// Сколько всего игроков в игре с ботами: в одиночной — до 6, в тесте Коли — все 17 фракций
+function botMax() {
+  return BSMODE === 'test' ? Object.keys(FACTIONS).length : MAX_PLAYERS;
 }
 const BOT_LEVEL_OPTS = [
   ['easy', 'Лёгкий бот'],
@@ -257,7 +326,7 @@ function selHtml(val, opts, js) {
 }
 // Сколько ботов можно добавить в список (без строки «Вы»)
 function botSlots() {
-  return MAX_PLAYERS - 1;
+  return botMax() - 1;
 }
 function botSetupHtml() {
   if (BS.bots.length > botSlots()) BS.bots = BS.bots.slice(0, botSlots());
@@ -268,8 +337,8 @@ function botSetupHtml() {
   const factionOpts = own =>
     FL.filter(f => f === own || (!used.includes(f) && !MSEL.off.has(homeT(f)))).map(f => [f, f]);
   const total = BS.bots.length + (watch ? 1 : 0);
-  let h = `<h3>Игра с ботами</h3>
-  <p>${watch ? `Играют только боты (от 2 до ${MAX_PLAYERS}), а вы смотрите. Пауза — в настройках.` : `Вы против компьютера: от 1 до ${botSlots()} ботов.`} Можно собрать команды: союзники не нападают друг на друга, а побеждают вместе, когда противников не останется. Боты учатся на ваших партиях в этом браузере.</p>
+  let h = `<h3>${BSMODE === 'test' ? 'Тест: от 2 до ' + botMax() + ' фракций' : 'Одиночная игра'}</h3>
+  <p>${watch ? `Играют только боты (от 2 до ${botMax()}), а вы смотрите. Пауза — в настройках.` : `Вы против компьютера: от 1 до ${botSlots()} ботов.`} Можно собрать команды: союзники не нападают друг на друга, а побеждают вместе, когда противников не останется. Боты учатся на ваших партиях в этом браузере.</p>
   <p><label class="ck"><input type="checkbox" ${watch ? 'checked' : ''} onchange="BS.watch=this.checked;bsSave();renderSetup()">Я только смотрю — вместо меня тоже играет бот</label></p>
   <table class="bst" style="width:100%;border-collapse:collapse"><tr><th>Игрок</th><th>Фракция</th><th>Команда</th><th></th></tr>`;
   // первая строка: вы или бот вместо вас
@@ -296,7 +365,7 @@ function botSetupHtml() {
   const add = canAdd
     ? `<button onclick="BS.bots.push({lv:'normal',f:'?',t:0});bsSave();renderSetup()">+ Добавить бота</button>`
     : '';
-  const count = watch ? `Ботов: ${total} из ${MAX_PLAYERS}` : `Ботов: ${BS.bots.length} из ${botSlots()}`;
+  const count = watch ? `Ботов: ${total} из ${botMax()}` : `Ботов: ${BS.bots.length} из ${botSlots()}`;
   const showBattles = `<p><label class="ck"><input type="checkbox" ${skipBotBattles() ? '' : 'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){}">Показывать бои между ботами (кто какую карту сыграл, итог) — дальше по кнопке</label></p>`;
   h += `</table><p>${add} <small>${count}</small></p>${mapRowHtml('bots')}${roundWinRowHtml('bots')}${showBattles}`;
   h += `<button class="main" onclick="startBot()">${watch ? 'Смотреть игру ботов' : 'Играть с ботами'}</button>`;

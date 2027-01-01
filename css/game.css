@@ -5730,7 +5730,7 @@ body.nogame #panel summary {
 #rsplash.on {
   display: flex;
   pointer-events: auto;
-  animation: rsFade 2.2s ease forwards;
+  animation: rsFade 3s ease forwards;
 }
 #rsplash .rs-in {
   text-align: center;
@@ -5763,7 +5763,7 @@ body.nogame #panel summary {
     opacity: 1;
     transform: scale(1);
   }
-  78% {
+  88% {
     opacity: 1;
   }
   100% {
@@ -5796,4 +5796,76 @@ body.nogame #panel summary {
 }
 #trktip small {
   opacity: 0.6;
+}
+
+/* окно «Карта партии»: рамки режимов */
+#mselp .mfr {
+  border: 1px solid rgba(217, 184, 0, 0.45);
+  border-radius: 10px;
+  margin: 10px 0;
+  padding: 6px 10px 10px;
+}
+#mselp .mfr legend {
+  color: #f3cf7a;
+  font-weight: 700;
+  padding: 0 6px;
+}
+#mselp .mfr button.on {
+  outline: 2px solid #ffd24a;
+}
+#mselp .mstep {
+  margin: 8px 0 6px;
+}
+
+/* обучение: подсказка из книги правил */
+#tutor {
+  position: fixed;
+  z-index: 65;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  width: min(520px, calc(100vw - 24px));
+  display: none;
+  padding: 14px 16px;
+  border: 2px solid #d9b800;
+  border-radius: 12px;
+  background: rgba(26, 15, 5, 0.97);
+  color: #f6ecd2;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
+  font-size: 15px;
+  line-height: 1.45;
+}
+#tutor .tu-h small {
+  display: block;
+  color: #c9a96a;
+}
+#tutor .tu-h b {
+  color: #f3cf7a;
+  font-size: 19px;
+}
+#tutor p {
+  margin: 8px 0 10px;
+}
+/* меню «Сражение»: плитки режимов */
+.bmodes {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.bmode {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 10px 14px;
+}
+.bmode b {
+  font-size: 17px;
+}
+.bmode small {
+  opacity: 0.8;
+  margin-top: 2px;
+}
+.mback {
+  margin-bottom: 8px;
 }

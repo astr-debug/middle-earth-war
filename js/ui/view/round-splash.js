@@ -1,6 +1,7 @@
 // Номер раунда на весь экран в начале каждой фазы замыслов —
 // чтобы игроки видели, сколько раундов прошло (и сколько осталось при победе по раундам).
 let roundSplashKey = null;
+const ROUND_SPLASH_MS = 3000; // сколько номер раунда держится на экране
 
 function roundSplashText() {
   const left = G.roundWin ? G.roundWin - G.round + 1 : null; // вместе с этим раундом
@@ -33,7 +34,7 @@ function renderRoundSplash() {
   if (!el) {
     el = document.createElement('div');
     el.id = 'rsplash';
-    el.onclick = () => el.classList.remove('on');
+    el.onclick = roundSplashEnd;
     document.body.appendChild(el);
   }
   el.innerHTML = roundSplashText();
@@ -41,5 +42,18 @@ function renderRoundSplash() {
   void el.offsetWidth; // перезапуск анимации
   el.classList.add('on');
   clearTimeout(el._t);
-  el._t = setTimeout(() => el.classList.remove('on'), 2200);
+  el._t = setTimeout(roundSplashEnd, ROUND_SPLASH_MS);
+}
+
+// Номер раунда сейчас на экране
+function roundSplashBusy() {
+  const el = document.getElementById('rsplash');
+  return !!el && el.classList.contains('on');
+}
+
+// Номер раунда убран — теперь можно показать карту события, если она ждёт
+function roundSplashEnd() {
+  const el = document.getElementById('rsplash');
+  if (el) el.classList.remove('on');
+  if (G) evFullCheck();
 }

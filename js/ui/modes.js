@@ -92,7 +92,7 @@ const MAP_MODES = [
     ]
   },
   {
-    name: 'Северо-запад',
+    name: 'Запад',
     t: [
       'Ангмар',
       'Курганы',
@@ -205,12 +205,21 @@ const MAP_MODES = [
     ]
   }
 ];
+// Порядок рамок режимов в окне «Карта партии»
+const MAP_ORDER = ['Классика', 'Север', 'Восток', 'Юг', 'Запад'];
+function mapModesOrdered() {
+  return MAP_MODES.map((m, i) => ({ m, i })).sort(
+    (x, y) => MAP_ORDER.indexOf(x.m.name) - MAP_ORDER.indexOf(y.m.name)
+  );
+}
 function mselMode(i) {
   const m = MAP_MODES[i];
   if (!m) return;
   const on = new Set(m.t.map(n => D.names.indexOf(n)).filter(t => t >= 0));
   MSEL.off = new Set([...Array(N).keys()].filter(t => !on.has(t)));
   MSEL.mode = i;
+  MSEL.auto = null;
+  MSEL.around = false;
   const out = MSEL.chosen.filter(f => !on.has(homeT(f)));
   MSEL.chosen = MSEL.chosen.filter(f => on.has(homeT(f)));
   if (out.length) {

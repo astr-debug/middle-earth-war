@@ -61,11 +61,11 @@ def game_tests(pg, errs):
     check('карты треков идут по кругу Палантир → Аркенстон → Кольцо', all(order[i] == ['palantir', 'arken', 'ring'][i % 3] for i in range(len(order))), order[:6])
     # карта события на весь экран — только когда выпала, не при смене раунда
     ev_show = ev("""(()=>{ newGame(['Гондор','Мордор']); EV_SEEN=null; G.evN=1; G.relic=null; G.event=EVENTS[0].id; render();
-       const a=!!document.getElementById('evfull'); evFullHide(true);
-       G.round++; render(); const b=!!document.getElementById('evfull');
+       const w=!!document.getElementById('evfull'); roundSplashEnd(); const a=!!document.getElementById('evfull'); evFullHide(true);
+       G.round++; render(); roundSplashEnd(); const b=!!document.getElementById('evfull');
        G.evN++; G.event=EVENTS[1].id; render(); const c=!!document.getElementById('evfull'); evFullHide(true);
-       return [a,b,c]; })()""")
-    check('событие на весь экран: при выпаде — да, при смене раунда — нет, при новой карте — да', ev_show == [True, False, True], ev_show)
+       return [w,a,b,c]; })()""")
+    check('событие на весь экран: ждёт номер раунда, потом при выпаде — да, при смене раунда — нет, при новой карте — да', ev_show == [False, True, False, True], ev_show)
     watch = ev("""(()=>{ newGame(['Гондор','Мордор']); botSetup({0:'easy',1:'easy'}, null, null, true); EV_SEEN=null; G.evN=1; G.event=EVENTS[0].id; render();
        const a=!!document.getElementById('evfull'); resetGame(); return a; })()""")
     check('событие на весь экран не всплывает в режиме наблюдателя', watch is False, watch)
