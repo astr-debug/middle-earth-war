@@ -214,15 +214,16 @@ function allied(a, b) {
 function teamName(t) {
   return 'Команда ' + t;
 }
-function declareWin(alive) {
+// alive[0] — победитель; how — как победил (для журнала)
+function declareWin(alive, how = 'захватывает Средиземье') {
   G.winner = alive[0];
   G.phase = 'over';
   G.gate = null;
   const t = teamOf(alive[0]);
   if (alive.length > 1 && t) {
     G.winTeam = t;
-    log(`${teamName(t)} (${alive.map(i => P(i).f).join(', ')}) захватывает Средиземье — победа!`);
-  } else log(`${P(alive[0]).f} захватывает Средиземье — победа!`);
+    log(`${teamName(t)} (${alive.map(i => P(i).f).join(', ')}) ${how} — победа!`);
+  } else log(`${P(alive[0]).f} ${how} — победа!`);
 }
 function alivePlayers() {
   return G.arken.filter(pi => P(pi).alive);

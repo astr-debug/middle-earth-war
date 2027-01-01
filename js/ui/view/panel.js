@@ -85,7 +85,7 @@ function panelBuildHtml(pi) {
   };
   return h;
 }
-// Панель хода: замыслы и Палантир (расстановка приказов)
+// Панель хода: замыслы (расстановка приказов); первый на Палантире ставит последним
 function panelPlanHtml(pi) {
   let h = '';
   const used = usedOrders(pi);
@@ -95,12 +95,21 @@ function panelPlanHtml(pi) {
     const free = Object.keys(ORD).filter(k => !used.has(k)).length,
       left = elig.filter(t => !G.orders[t]);
     const fOwn = focus != null && G.owner[focus] === pi && elig.includes(focus);
-    if (G.phase === 'plan') {
+    if (palWaits(pi)) {
+      h +=
+        `<h3>Замыслы · Палантир</h3><p>Вы первые на треке Палантира: приказы ставите последними, ` +
+        `когда увидите все приказы противников. Ждём, пока они закончат…</p>`;
+      ET = null;
+      return h;
+    }
+    {
       const done = !left.length || !free;
       const a = done ? 2 : fOwn && !G.orders[focus] ? 1 : 0;
       left.forEach(t => CAN.add(t));
       h +=
-        `<h3>Замыслы</h3>` +
+        (palSees(pi)
+          ? `<h3>Замыслы · Палантир</h3><p>Вы видите все приказы противников — теперь ставьте свои.</p>`
+          : `<h3>Замыслы</h3>`) +
         steps(
           [
             'Нажмите на свою мигающую территорию на карте или в списке ниже',
@@ -110,18 +119,6 @@ function panelPlanHtml(pi) {
           a
         );
       ET_READY = done;
-    } else {
-      elig.filter(t => G.orders[t]).forEach(t => CAN.add(t));
-      h +=
-        `<h3>Палантир</h3>` +
-        steps(
-          [
-            'Все приказы раскрыты. Если хотите, нажмите на свою территорию с приказом',
-            'Выберите новый приказ — замена сразу завершит ход',
-            'Или нажмите «Не менять» справа вверху'
-          ],
-          fOwn ? 1 : 0
-        );
     }
   }
   if (focus != null && G.owner[focus] === pi && (G.units[focus].length || hasBuildings(focus))) {
@@ -132,22 +129,16 @@ function panelPlanHtml(pi) {
         .map(k =>
           otok(
             k,
-            G.phase === 'palantir'
-              ? `setOrder(${focus},'${k}');palantirDone();render()`
-              : `msg=doAct('order',[${focus},'${k}'])||'';render()`,
-            (used.has(k) && !(cur && cur.k === k)) ||
-              (ORD[k].t !== 'D' && !G.units[focus].length) ||
-              (G.phase === 'palantir' && !cur),
+            `msg=doAct('order',[${focus},'${k}'])||'';render()`,
+            (used.has(k) && !(cur && cur.k === k)) || (ORD[k].t !== 'D' && !G.units[focus].length),
             cur && cur.k === k ? 'on' : ''
           )
         )
         .join('') +
-      (G.phase === 'plan'
-        ? `<button class="otok rm" onclick="msg=doAct('order',[${focus},null])||'';render()"><b>✕</b><span>Убрать</span></button>`
-        : '') +
+      `<button class="otok rm" onclick="msg=doAct('order',[${focus},null])||'';render()"><b>✕</b><span>Убрать</span></button>` +
       `</div>`;
   } else if (focus != null) h += terrInfo(focus);
-  if (G.phase === 'plan') {
+  {
     const mine = [];
     for (let t = 0; t < N; t++)
       if (G.owner[t] === pi && (G.units[t].length || hasBuildings(t)))
@@ -159,7 +150,7 @@ function panelPlanHtml(pi) {
       label: 'Готово',
       js: G.online ? "msg=doAct('plandone',[])||'';focus=null;render()" : 'planDone();focus=null;render()'
     };
-  } else ET = { label: 'Не менять', js: 'palantirDone();focus=null;render()' };
+  }
   return h;
 }
 // Панель хода: поход (откуда, куда, какие отряды)
@@ -264,14 +255,14 @@ function renderPanel() {
     h += `<p>Ожидание: ${esc(P(G.gate.pi).f)}</p>`;
   } else if (G.phase === 'build') {
     h += panelBuildHtml(pi);
-  } else if (G.phase === 'plan' || G.phase === 'palantir') {
+  } else if (G.phase === 'plan') {
     h += panelPlanHtml(pi);
   } else if (G.phase === 'attack' && G.battle) {
     h += battleTab();
   } else if (G.phase === 'attack' && G.sel) {
     h += panelAttackHtml(pi);
   }
-  if (!['build', 'plan', 'palantir'].includes(G.phase) && focus != null && !G.battle) h += terrInfo(focus);
+  if (!['build', 'plan'].includes(G.phase) && focus != null && !G.battle) h += terrInfo(focus);
   panel.innerHTML = h;
   renderHud();
   fitTray();
@@ -287,13 +278,12 @@ function markCan() {
 function phaseChips() {
   const L = [
     ['plan', 'Замыслы'],
-    ['palantir', 'Палантир'],
     ['attack', 'Приказы'],
     ['build', 'Владычество'],
     ['event', 'Событие']
   ];
   return (
-    `<div class="chips"><span class="rnd">Раунд ${G.round}</span>` +
+    `<div class="chips"><span class="rnd">Раунд ${G.round}${G.roundWin ? ' / ' + G.roundWin : ''}</span>` +
     L.map(([k, n], i) => `<span class="chip${G.phase === k ? ' on' : ''}">${n}</span>`).join(
       '<span class="arr">›</span>'
     ) +

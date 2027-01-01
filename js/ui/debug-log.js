@@ -64,7 +64,6 @@ const DL_FN = [
   'planDone',
   'setOrder',
   'revealOrders',
-  'palantirDone',
   'undoAct',
   'startAttacks',
   'nextAttacker',

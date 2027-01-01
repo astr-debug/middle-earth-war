@@ -1,4 +1,6 @@
-// Фаза замыслов: расстановка приказов
+// Фаза замыслов: расстановка приказов.
+// Палантир: первый на треке Палантира ставит приказы последним — после того, как увидит
+// все приказы противников (G.palSeer — кто это, G.palOpen — его очередь уже пришла).
 // ===== Фаза замыслов =====
 function startPlan() {
   G.thrKeep = {};
@@ -7,39 +9,71 @@ function startPlan() {
   G.orders = Array(N).fill(null);
   G.ready = {};
   G.hist = {};
+  G.palSeer = palSeerFor();
+  G.palOpen = false;
   if (simul()) {
     G.cur = null;
     G.gate = null;
     for (const pi of alivePlayers()) if (!planEligible(pi)) G.ready[pi] = true;
-    if (alivePlayers().every(q => G.ready[q])) revealOrders();
+    planCheckAll();
     return;
   }
   nextPlanner();
+}
+// Первый на треке Палантира, если ему есть что ставить и есть хоть один противник с приказами
+function palSeerFor() {
+  const top = G.palantir.find(pi => P(pi).alive);
+  if (top == null || !planEligible(top)) return null;
+  return alivePlayers().some(q => q !== top && planEligible(q)) ? top : null;
+}
+// Видит ли игрок pi сейчас все приказы противников (его очередь по Палантиру)
+function palSees(pi) {
+  return !!G && G.phase === 'plan' && pi != null && G.palSeer === pi && !!G.palOpen;
+}
+// Ждёт ли игрок pi своей очереди по Палантиру (ставить приказы ещё нельзя)
+function palWaits(pi) {
+  return !!G && G.phase === 'plan' && pi != null && G.palSeer === pi && !G.palOpen;
+}
+function palOpenNow() {
+  G.palOpen = true;
+  log(`Палантир: ${P(G.palSeer).f} видит все приказы противников и ставит свои.`);
+}
+// Одновременные замыслы: все готовы — раскрытие; готовы все, кроме первого на Палантире, — его очередь
+function planCheckAll() {
+  const left = alivePlayers().filter(q => !G.ready[q]);
+  if (!left.length) return revealOrders();
+  if (G.palSeer != null && !G.palOpen && left.length === 1 && left[0] === G.palSeer) palOpenNow();
 }
 function nextPlanner() {
   const list = planOrder();
   while (G.idx < list.length) {
     const pi = list[G.idx];
-    if (G.owner.some((o, t) => o === pi && (G.units[t].length || hasBuildings(t))))
+    if (G.owner.some((o, t) => o === pi && (G.units[t].length || hasBuildings(t)))) {
+      if (pi === G.palSeer) {
+        palOpenNow();
+        return gate(pi, 'Палантир: вы видите все приказы противников — поставьте свои.');
+      }
       return gate(pi, 'Замыслы: поставьте приказы (у вас 7 приказов, каждый — один раз).');
+    }
     G.idx++;
   }
   revealOrders();
 }
 function revealOrders() {
   G.hist = {};
+  G.palSeer = null;
+  G.palOpen = false;
   log('Приказы раскрыты.');
-  const top = G.palantir.find(pi => P(pi).alive);
-  G.phase = 'palantir';
-  gate(top, 'Палантир: вы можете заменить один свой приказ любым неиспользованным.');
+  startAttacks();
 }
 function planDone(pi) {
   if (simul()) {
     if (pi == null || !P(pi).alive || G.phase !== 'plan') return;
+    if (palWaits(pi)) return 'Палантир: вы ставите приказы, когда противники закончат';
     G.ready[pi] = true;
     G.hist[pi] = [];
     log(`${P(pi).f} расставила приказы.`);
-    if (alivePlayers().every(q => G.ready[q])) revealOrders();
+    planCheckAll();
     return;
   }
   G.idx++;
@@ -55,6 +89,7 @@ function usedOrders(pi) {
 function setOrder(t, k, pi, noHist) {
   if (pi == null) pi = G.cur;
   if (G.phase === 'plan' && G.ready && G.ready[pi]) return;
+  if (palWaits(pi)) return 'Палантир: вы ставите приказы, когда увидите приказы противников';
   const prev = G.orders[t];
   if (G.owner[t] !== pi || !(G.units[t].length || hasBuildings(t))) return;
   if (k && ORD[k].t !== 'D' && !G.units[t].length) return;
@@ -66,9 +101,6 @@ function setOrder(t, k, pi, noHist) {
     G.hist = G.hist || {};
     (G.hist[pi] = G.hist[pi] || []).push({ kind: 'order', t, prev });
   }
-}
-function palantirDone() {
-  startAttacks();
 }
 function canUndo(pi) {
   return (

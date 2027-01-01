@@ -849,15 +849,16 @@ function allied(a, b) {
 function teamName(t) {
   return 'Команда ' + t;
 }
-function declareWin(alive) {
+// alive[0] — победитель; how — как победил (для журнала)
+function declareWin(alive, how = 'захватывает Средиземье') {
   G.winner = alive[0];
   G.phase = 'over';
   G.gate = null;
   const t = teamOf(alive[0]);
   if (alive.length > 1 && t) {
     G.winTeam = t;
-    log(`${teamName(t)} (${alive.map(i => P(i).f).join(', ')}) захватывает Средиземье — победа!`);
-  } else log(`${P(alive[0]).f} захватывает Средиземье — победа!`);
+    log(`${teamName(t)} (${alive.map(i => P(i).f).join(', ')}) ${how} — победа!`);
+  } else log(`${P(alive[0]).f} ${how} — победа!`);
 }
 function alivePlayers() {
   return G.arken.filter(pi => P(pi).alive);
@@ -1063,7 +1064,9 @@ function buyAt(t, what, pi) {
 }
 
 // ---- js/engine/plan.js ----
-// Фаза замыслов: расстановка приказов
+// Фаза замыслов: расстановка приказов.
+// Палантир: первый на треке Палантира ставит приказы последним — после того, как увидит
+// все приказы противников (G.palSeer — кто это, G.palOpen — его очередь уже пришла).
 // ===== Фаза замыслов =====
 function startPlan() {
   G.thrKeep = {};
@@ -1072,39 +1075,71 @@ function startPlan() {
   G.orders = Array(N).fill(null);
   G.ready = {};
   G.hist = {};
+  G.palSeer = palSeerFor();
+  G.palOpen = false;
   if (simul()) {
     G.cur = null;
     G.gate = null;
     for (const pi of alivePlayers()) if (!planEligible(pi)) G.ready[pi] = true;
-    if (alivePlayers().every(q => G.ready[q])) revealOrders();
+    planCheckAll();
     return;
   }
   nextPlanner();
+}
+// Первый на треке Палантира, если ему есть что ставить и есть хоть один противник с приказами
+function palSeerFor() {
+  const top = G.palantir.find(pi => P(pi).alive);
+  if (top == null || !planEligible(top)) return null;
+  return alivePlayers().some(q => q !== top && planEligible(q)) ? top : null;
+}
+// Видит ли игрок pi сейчас все приказы противников (его очередь по Палантиру)
+function palSees(pi) {
+  return !!G && G.phase === 'plan' && pi != null && G.palSeer === pi && !!G.palOpen;
+}
+// Ждёт ли игрок pi своей очереди по Палантиру (ставить приказы ещё нельзя)
+function palWaits(pi) {
+  return !!G && G.phase === 'plan' && pi != null && G.palSeer === pi && !G.palOpen;
+}
+function palOpenNow() {
+  G.palOpen = true;
+  log(`Палантир: ${P(G.palSeer).f} видит все приказы противников и ставит свои.`);
+}
+// Одновременные замыслы: все готовы — раскрытие; готовы все, кроме первого на Палантире, — его очередь
+function planCheckAll() {
+  const left = alivePlayers().filter(q => !G.ready[q]);
+  if (!left.length) return revealOrders();
+  if (G.palSeer != null && !G.palOpen && left.length === 1 && left[0] === G.palSeer) palOpenNow();
 }
 function nextPlanner() {
   const list = planOrder();
   while (G.idx < list.length) {
     const pi = list[G.idx];
-    if (G.owner.some((o, t) => o === pi && (G.units[t].length || hasBuildings(t))))
+    if (G.owner.some((o, t) => o === pi && (G.units[t].length || hasBuildings(t)))) {
+      if (pi === G.palSeer) {
+        palOpenNow();
+        return gate(pi, 'Палантир: вы видите все приказы противников — поставьте свои.');
+      }
       return gate(pi, 'Замыслы: поставьте приказы (у вас 7 приказов, каждый — один раз).');
+    }
     G.idx++;
   }
   revealOrders();
 }
 function revealOrders() {
   G.hist = {};
+  G.palSeer = null;
+  G.palOpen = false;
   log('Приказы раскрыты.');
-  const top = G.palantir.find(pi => P(pi).alive);
-  G.phase = 'palantir';
-  gate(top, 'Палантир: вы можете заменить один свой приказ любым неиспользованным.');
+  startAttacks();
 }
 function planDone(pi) {
   if (simul()) {
     if (pi == null || !P(pi).alive || G.phase !== 'plan') return;
+    if (palWaits(pi)) return 'Палантир: вы ставите приказы, когда противники закончат';
     G.ready[pi] = true;
     G.hist[pi] = [];
     log(`${P(pi).f} расставила приказы.`);
-    if (alivePlayers().every(q => G.ready[q])) revealOrders();
+    planCheckAll();
     return;
   }
   G.idx++;
@@ -1120,6 +1155,7 @@ function usedOrders(pi) {
 function setOrder(t, k, pi, noHist) {
   if (pi == null) pi = G.cur;
   if (G.phase === 'plan' && G.ready && G.ready[pi]) return;
+  if (palWaits(pi)) return 'Палантир: вы ставите приказы, когда увидите приказы противников';
   const prev = G.orders[t];
   if (G.owner[t] !== pi || !(G.units[t].length || hasBuildings(t))) return;
   if (k && ORD[k].t !== 'D' && !G.units[t].length) return;
@@ -1131,9 +1167,6 @@ function setOrder(t, k, pi, noHist) {
     G.hist = G.hist || {};
     (G.hist[pi] = G.hist[pi] || []).push({ kind: 'order', t, prev });
   }
-}
-function palantirDone() {
-  startAttacks();
 }
 function canUndo(pi) {
   return (
@@ -1188,6 +1221,59 @@ function applyAct(a, args, pi) {
     return err;
   }
   return null;
+}
+
+// ---- js/engine/victory.js ----
+// Победа по раундам (хост включает её до начала игры).
+// После ROUND_WIN_AT раундов побеждает фракция, у которой больше:
+//   1) захваченных территорий, 2) войск на поле, 3) денег в казне — по порядку.
+// Если у лучших всё поровну, игра продолжается и проверка повторяется после каждого раунда.
+const ROUND_WIN_AT = 30;
+
+function setRoundWin(on) {
+  G.roundWin = on ? ROUND_WIN_AT : null;
+}
+
+// Сколько отрядов у фракции на поле
+function unitsOnField(pi) {
+  let n = 0;
+  for (let t = 0; t < N; t++) if (G.owner[t] === pi) n += G.units[t].length;
+  return n;
+}
+
+// Счёт фракции для победы по раундам: [территории, войска, монеты]
+function roundScore(pi) {
+  return [terrCount(pi), unitsOnField(pi), P(pi).coins];
+}
+
+// Сравнение счёта: >0 — у a перевес, <0 — у b, 0 — всё поровну
+function cmpScore(a, b) {
+  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] - b[i];
+  return 0;
+}
+
+// Конец раунда: если время вышло — ищем победителя. true — игра закончена
+function checkRoundWin() {
+  if (!G.roundWin || G.round < G.roundWin || G.phase === 'over') return false;
+  const list = alivePlayers()
+    .map(pi => ({ pi, s: roundScore(pi) }))
+    .sort((x, y) => cmpScore(y.s, x.s));
+  log(
+    `Раунд ${G.round} окончен — счёт (территории / войска / монеты): ` +
+      list.map(x => `${P(x.pi).f} ${x.s.join(' / ')}`).join('; ') +
+      '.'
+  );
+  const [best, next] = list;
+  if (next && cmpScore(best.s, next.s) === 0) {
+    const tied = list.filter(x => cmpScore(x.s, best.s) === 0).map(x => P(x.pi).f);
+    log(`Равенство у ${tied.join(' и ')} по всем трём приоритетам — игра продолжается.`);
+    return false;
+  }
+  // в командной игре вместе с победителем побеждает его команда (победитель — первым в списке)
+  const team = alivePlayers().filter(pi => pi !== best.pi && allied(pi, best.pi));
+  G.winBy = 'rounds';
+  declareWin([best.pi, ...team], `побеждает по итогам ${G.round} раундов`);
+  return true;
 }
 
 // ---- js/engine/attack.js ----
@@ -1409,7 +1495,7 @@ function checkElims() {
 function surrender(pi) {
   if (!G || G.phase === 'over' || !P(pi).alive) return 'Сейчас нельзя';
   if (G.battle) return 'Сдаться можно после окончания боя';
-  const list = alivePlayers(),
+  const list = G.phase === 'plan' ? planOrder() : alivePlayers(), // порядок, по которому идёт G.idx
     pos = list.indexOf(pi),
     wasCur = G.cur === pi;
   for (let t = 0; t < N; t++) {
@@ -1429,6 +1515,11 @@ function surrender(pi) {
     declareWin(alive);
     return null;
   }
+  if (G.palSeer === pi) G.palSeer = null;
+  if (G.phase === 'plan' && simul()) {
+    planCheckAll();
+    return null;
+  }
   if (['build', 'plan', 'attack'].includes(G.phase)) {
     if (pos < G.idx) G.idx--;
     else if (pos === G.idx && wasCur) {
@@ -1440,7 +1531,7 @@ function surrender(pi) {
     }
   } else if (G.phase === 'palantir' && wasCur) {
     G.gate = null;
-    palantirDone();
+    startAttacks(); // партия, начатая до нового правила Палантира
   }
   return null;
 }
@@ -1448,7 +1539,7 @@ function endRound() {
   G.orders = Array(N).fill(null);
   normalizeOwners();
   checkElims();
-  if (G.phase === 'over') return;
+  if (G.phase === 'over' || checkRoundWin()) return;
   G.round++;
   asksNewRound();
   log(`Раунд ${G.round}.`);
@@ -2891,7 +2982,7 @@ function distMap(pi) {
 }
 
 // ---- js/engine/bots/plan.js ----
-// Боты: замыслы (расстановка приказов) и Палантир
+// Боты: замыслы (расстановка приказов); первый на Палантире видит приказы противников
 // ---------- замыслы ----------
 function botPlan(pi) {
   botDecideFairly(pi, () => botPlanOnce(pi));
@@ -2901,6 +2992,7 @@ function botPlanOnce(pi) {
     try {
       if (botPlanSearch(pi)) {
         askApplyOrders(pi);
+        botPalantirDefense(pi);
         botCmd('planDone', pi);
         return botTellPlan(pi);
       }
@@ -2910,6 +3002,7 @@ function botPlanOnce(pi) {
   }
   botPlanCore(pi);
   askApplyOrders(pi);
+  botPalantirDefense(pi);
   botCmd('planDone', pi);
   botTellPlan(pi);
 }
@@ -3052,9 +3145,10 @@ function planRestDefense(pi, thr, lv, di) {
   }
 }
 
-function botPalantir(pi) {
+// Первый на Палантире видит приказы противников: защита туда, куда метят их атаки
+function botPalantirDefense(pi) {
   const lv = botLv(pi);
-  if (lv.learn) {
+  if (palSees(pi) && lv.learn) {
     // поставить защиту туда, куда смотрят раскрытые атаки противника
     const used = usedOrders(pi);
     const freeD = ['D2', 'D1'].find(k => !used.has(k));
@@ -3079,7 +3173,6 @@ function botPalantir(pi) {
       if (best != null) botCmd('setOrder', best, freeD, pi, true);
     }
   }
-  botCmd('palantirDone');
 }
 
 // ---- js/engine/bots/search.js ----
@@ -4115,18 +4208,27 @@ function botHasHumanMate(pi) {
 }
 // В одновременных замыслах (сетевая игра): ждать, пока союзники-люди не будут готовы
 function botWaitsForMates(pi) {
+  // первый на треке Палантира ждёт приказов противников; союзника, который сам так ждёт, не ждём
+  if (palWaits(pi)) return G.phase === 'plan';
   return (
     G.phase === 'plan' &&
     G.players.some(
       (p, i) =>
-        i !== pi && p.alive && !isBot(i) && allied(pi, i) && planEligible(i) && !(G.ready && G.ready[i])
+        i !== pi &&
+        p.alive &&
+        !isBot(i) &&
+        allied(pi, i) &&
+        planEligible(i) &&
+        !(G.ready && G.ready[i]) &&
+        !palWaits(i)
     )
   );
 }
-// Порядок замыслов по очереди (игра на одном устройстве): такие боты — в конце
+// Порядок замыслов по очереди: боты-союзники людей — после людей,
+// первый на треке Палантира — самым последним (он видит все приказы противников)
 function planOrder() {
   const list = alivePlayers();
-  const late = pi => (G.solo && isBot(pi) && botHasHumanMate(pi) ? 1 : 0);
+  const late = pi => (pi === G.palSeer ? 2 : G.solo && isBot(pi) && botHasHumanMate(pi) ? 1 : 0);
   return list
     .map((pi, k) => [pi, k])
     .sort((a, b) => late(a[0]) - late(b[0]) || a[1] - b[1])
@@ -4169,7 +4271,6 @@ function botAct() {
     return;
   }
   if (G.phase === 'plan') return botPlan(pi);
-  if (G.phase === 'palantir') return botPalantir(pi);
   if (G.phase === 'attack') return botAttack(pi);
   if (G.phase === 'build') return botBuild(pi);
 }
@@ -4196,7 +4297,6 @@ function botFallback() {
     return;
   }
   if (G.phase === 'plan') return botCmd('planDone', pi);
-  if (G.phase === 'palantir') return botCmd('palantirDone');
   if (G.phase === 'attack') {
     botCmd('botDropAttack', pi);
     return botCmd('afterAttackStep');
@@ -4215,6 +4315,7 @@ const BOT_CMD_FNS = {
   botSay: (...a) => askReply(...a),
   battleResolve: () => battleResolve(),
   killAnswer: (...a) => killAnswer(...a),
+  restoreAnswer: (...a) => restoreAnswer(...a),
   retreatAnswer: (...a) => retreatAnswer(...a),
   postAnswer: (...a) => postAnswer(...a),
   attackPickFrom: (...a) => attackPickFrom(...a),
@@ -4223,7 +4324,6 @@ const BOT_CMD_FNS = {
   attackCancelOrder: () => attackCancelOrder(),
   afterAttackStep: () => afterAttackStep(),
   setOrder: (...a) => setOrder(...a),
-  palantirDone: () => palantirDone(),
   evAuto: (...a) => evAuto(...a),
   planDone: (...a) => planDone(...a),
   buildDone: (...a) => buildDone(...a),
@@ -6189,9 +6289,10 @@ function guessCoins(q) {
   return Math.max(1, income(q));
 }
 
-// Во время замыслов чужие приказы не видны (союзникам — видны)
+// Во время замыслов чужие приказы не видны (союзникам — видны; первому на треке Палантира —
+// все, когда пришла его очередь ставить приказы)
 function hideForeignOrders(V, pi, mask) {
-  if (V.phase !== 'plan') return;
+  if (V.phase !== 'plan' || palSees(pi)) return;
   V.orders = V.orders.map(o => (o && !seesAllyInfo(pi, o.p) ? mask(o) : o));
 }
 // Пока соперник выбирает карту, ваша ему не видна
@@ -6266,7 +6367,7 @@ function setTurnSecRule(v) {
 function tmKey() {
   if (!G || G.phase === 'over' || (G.gate && !G.online)) return null;
   const b = G.battle;
-  if (simul() && !b && G.phase === 'plan') return 'S|' + G.phase + '|' + G.round;
+  if (simul() && !b && G.phase === 'plan') return 'S|' + G.phase + '|' + G.round + (G.palOpen ? '|pal' : '');
   const d = decider();
   if (d == null || !P(d) || !P(d).alive) return null;
   if (isBot(d)) return null;
@@ -6280,7 +6381,8 @@ function tmKey() {
 function timeoutAct() {
   const b = G.battle;
   if (simul() && !b && G.phase === 'plan') {
-    const left = alivePlayers().filter(q => !G.ready[q]);
+    // первый на Палантире, который ещё не видел приказов, получает своё время после противников
+    const left = alivePlayers().filter(q => !G.ready[q] && !palWaits(q));
     log('Время вышло: ' + left.map(q => P(q).f).join(', ') + ' — ход завершён автоматически.');
     left.forEach(q => {
       if (G.phase === 'plan') planDone(q);
@@ -6312,8 +6414,7 @@ function timeoutAct() {
     log(`${nm}: время вышло — приказы приняты как есть.`);
     planDone(d);
   } else if (G.phase === 'palantir') {
-    log(`${nm}: время вышло — палантир без изменений.`);
-    palantirDone();
+    startAttacks(); // партия, начатая до нового правила Палантира (раньше была отдельная фаза замены приказа)
   } else if (G.phase === 'build') {
     log(`${nm}: время вышло — владычество закончено.`);
     buildDone(d);
@@ -6364,7 +6465,8 @@ function skipFor(pi) {
   G.gate = null;
   log(`${p.f} не на связи больше минуты — ход пропущен.`);
   if (b) return skipBattleStep(b);
-  if (G.phase === 'palantir') palantirDone();
+  if (G.phase === 'palantir')
+    startAttacks(); // партия, начатая до нового правила Палантира
   else if (G.phase === 'event') evAuto(false);
   else if (G.phase === 'attack') skipAttacks(pi);
   else if (G.phase === 'build') buildDone(pi);
@@ -6556,7 +6658,8 @@ function homesLinked(homes, on) {
       }
   return homes.every(h => seen.has(h));
 }
-// lobby: {players: [{tok, name, f, t, bot}], off: [территории вне карты], auto: шагов вокруг столиц или null}
+// lobby: {players: [{tok, name, f, t, bot}], off: [территории вне карты], auto: шагов вокруг столиц или null,
+//        roundWin: победа по раундам}
 function startLobbyGame(lobby) {
   const L = lobby,
     auto = L.auto == null ? null : L.auto | 0;
@@ -6584,6 +6687,7 @@ function startLobbyGame(lobby) {
   if (Object.keys(bots).length) botSetup(bots, -1, null);
   G.online = true;
   G.gid = Math.random().toString(36).slice(2, 9);
+  setRoundWin(!!L.roundWin);
   startPlan();
   G.gate = null;
   G.v = 1;
@@ -6617,7 +6721,6 @@ function clearSoloGate() {
 //   'any'      — любой живой игрок (свои приказы, покупки, чат, пауза)
 //   'decider'  — только тот, чьё решение сейчас ждёт игра (decider())
 //   'attacker' — игрок, который сейчас выполняет приказы атаки
-//   'palantir' — первый на треке Палантира в фазе Палантира
 //   'event'    — игрок, чей шаг события сейчас идёт
 // run(pi, args) — выполнить; вернуть текст ошибки или null.
 // =====================================================================
@@ -6694,8 +6797,6 @@ const COMMANDS = {
   },
 
   // Палантир
-  setOrder: { who: 'palantir', run: (pi, [t, k]) => setOrder(cmdInt(t), String(k), pi) },
-  palantirDone: { who: 'palantir', run: () => palantirDone() },
 
   // события
   evPick: { who: 'event', when: () => !G.battle, run: (pi, [t]) => evPick(cmdInt(t)) },
@@ -6735,7 +6836,6 @@ function commandAllowed(who, pi) {
   if (who === 'any') return true;
   if (who === 'decider') return decider() === pi;
   if (who === 'attacker') return G.phase === 'attack' && !G.battle && G.cur === pi;
-  if (who === 'palantir') return G.phase === 'palantir' && !G.battle && G.cur === pi;
   if (who === 'event') return G.phase === 'event' && !!(G.evq && G.evq[0] && G.evq[0].pi === pi);
   return false;
 }
@@ -6793,6 +6893,6 @@ function runCommand(pi, name, args) {
     FACTIONS,
     MAX_PLAYERS,
     BOT_LV,
-    fns: {active, actorNow, addPrev, afterAttackStep, aggrEff, aliveCount, aliveN, alivePlayers, allied, amandilSupport, amandilTargets, answer, applyAct, applyAuto, applyHand, applyOff, applyOwn, applyPalantirConflicts, applyRelic, applySupPre, army, ask, askApplyOrders, askBestFrom, askBot, askFreeKey, askFreeText, askNearMine, askProblem, askReply, askSavesCoins, askSetOrder, askSpares, askText, asksFor, asksNewRound, atkOrd, attackBack, attackCancelOrder, attackGo, attackPickFrom, attackPickTo, attackSetTake, attacksLeft, balinTargets, base, battleCalc, battleOrder, battleResolve, battleStage, battleWinner, bfsDist, bilboPick, bldCount, botAct, botAnswer, botAttack, botBelief, botBuild, botBusy, botCmd, botDecideFairly, botFallback, botHasHumanMate, botIntent, botKill, botLearn, botLv, botMem, botMemSave, botNeutralSide, botNoise, botPalantir, botPickCard, botPlan, botPlanCore, botPlanOnce, botPlanSearch, botPost, botRestorePick, botRetreat, botRing, botRingOnce, botSetup, botStep, botStepOnce, botStrongestFoe, botStyle, botTellPlan, botWaitsForMates, bp, buildDone, buyAt, byStr, calcCore, calcSide, canReach, canRecruitAt, canUndo, canUseRing, cardExp, cardOf, celebornPullback, checkElims, chooseMove, clearBattleOrders, clearSoloGate, cmdArr, cmdInt, cmdObj, cmdSide, cname, coinsPre, commandAllowed, count, curEv, curMargin, dealGuess, decUsed, decider, declareWin, decreeLimit, defWalls, discardBattleCards, discardCard, distMap, drawRelic, effName, elrondBottom, elrondPeek, endBattle, endBoost, endRound, enemiesOf, estAttack, evArrange, evAskUnit, evAuto, evCardBanned, evDeckFresh, evDone, evDraw, evFacBonus, evMineGold, evNext, evNextTxt, evOrdBanned, evOrdMod, evPick, evPickUnit, evQueueFor, evSkip, evStepValid, evTargets, far2, finishCancelled, fixF, fixOldState, fname, foePri, freeT, fxCtx, fxOf, galNote, galProt, gate, guessCoins, handFx, handHas, handHeroes, hasBuildings, hasFort, hasFx, hasWalls, heroBattleRewards, heroExtraDecrees, heroFx, heroPostActions, heroReach, heroesInHand, hideBattleCards, hideChat, hideEvents, hideForeignOrders, homeOwner, homesArea, homesLinked, inDiscard, inHand, income, isBot, isOff, killAnswer, killN, learnedAtk, leaveOrigin, linkHomes, load, log, lsKey, mapAroundHomes, menaceTo, migrateNames, migrateTracks, movable, newBattle, newGame, nextAttacker, nextBuilder, nextPlanner, nextPost, nextSupport, normalizeOwners, oppWeights, pairU, palRank, palantirDone, pauseOff, pauseSet, pauseWho, pickCard, planAttackCands, planDefense, planDone, planEligible, planOrder, planPickAttacks, planRestDefense, planSupport, playerView, posValue, postAnswer, powerOf, preAdj, recordLastBattle, refillHand, relValue, relicOk, rescueOffUnits, resolve2, resolve3, resolveRandom, restoreAnswer, restoreAskOrGo, restoreOptions, retreatAnswer, retreatOptions, revealOrders, rewardUnitsLost, ringHolder, ringRank, rowFor, runCommand, runPre, sarumanTakes, save, seesAllyInfo, selStage, setOrder, setSideUnits, setTurnSecRule, shuffled, sideFx, sideSum, sideUnits, sideUnitsPower, simPrep, simRound, simWith, simul, sinkTracks, sirenKill, skipAttacks, skipBattleStep, skipBotBattles, skipFor, spendCost, stakeOf, stall, startAttacks, startBuild, startEvents, startLobbyGame, startPlan, startPre, strength, supEst, supOK, supOfferAnswer, supportChoose, supportCounts, supportPower, supportPreset, supportRequest, surrender, tValue, takeFromHand, taurielPick, teamArmy, teamFocus, teamName, teamOf, terrCount, thrOn, threat, timeoutAct, timeoutAttack, tmKey, trackDown, trackUp, turnSec, turnTimerTick, undoAct, unitStr, useRing, usedOrders, wallsPower}
+    fns: {active, actorNow, addPrev, afterAttackStep, aggrEff, aliveCount, aliveN, alivePlayers, allied, amandilSupport, amandilTargets, answer, applyAct, applyAuto, applyHand, applyOff, applyOwn, applyPalantirConflicts, applyRelic, applySupPre, army, ask, askApplyOrders, askBestFrom, askBot, askFreeKey, askFreeText, askNearMine, askProblem, askReply, askSavesCoins, askSetOrder, askSpares, askText, asksFor, asksNewRound, atkOrd, attackBack, attackCancelOrder, attackGo, attackPickFrom, attackPickTo, attackSetTake, attacksLeft, balinTargets, base, battleCalc, battleOrder, battleResolve, battleStage, battleWinner, bfsDist, bilboPick, bldCount, botAct, botAnswer, botAttack, botBelief, botBuild, botBusy, botCmd, botDecideFairly, botFallback, botHasHumanMate, botIntent, botKill, botLearn, botLv, botMem, botMemSave, botNeutralSide, botNoise, botPalantirDefense, botPickCard, botPlan, botPlanCore, botPlanOnce, botPlanSearch, botPost, botRestorePick, botRetreat, botRing, botRingOnce, botSetup, botStep, botStepOnce, botStrongestFoe, botStyle, botTellPlan, botWaitsForMates, bp, buildDone, buyAt, byStr, calcCore, calcSide, canReach, canRecruitAt, canUndo, canUseRing, cardExp, cardOf, celebornPullback, checkElims, checkRoundWin, chooseMove, clearBattleOrders, clearSoloGate, cmdArr, cmdInt, cmdObj, cmdSide, cmpScore, cname, coinsPre, commandAllowed, count, curEv, curMargin, dealGuess, decUsed, decider, declareWin, decreeLimit, defWalls, discardBattleCards, discardCard, distMap, drawRelic, effName, elrondBottom, elrondPeek, endBattle, endBoost, endRound, enemiesOf, estAttack, evArrange, evAskUnit, evAuto, evCardBanned, evDeckFresh, evDone, evDraw, evFacBonus, evMineGold, evNext, evNextTxt, evOrdBanned, evOrdMod, evPick, evPickUnit, evQueueFor, evSkip, evStepValid, evTargets, far2, finishCancelled, fixF, fixOldState, fname, foePri, freeT, fxCtx, fxOf, galNote, galProt, gate, guessCoins, handFx, handHas, handHeroes, hasBuildings, hasFort, hasFx, hasWalls, heroBattleRewards, heroExtraDecrees, heroFx, heroPostActions, heroReach, heroesInHand, hideBattleCards, hideChat, hideEvents, hideForeignOrders, homeOwner, homesArea, homesLinked, inDiscard, inHand, income, isBot, isOff, killAnswer, killN, learnedAtk, leaveOrigin, linkHomes, load, log, lsKey, mapAroundHomes, menaceTo, migrateNames, migrateTracks, movable, newBattle, newGame, nextAttacker, nextBuilder, nextPlanner, nextPost, nextSupport, normalizeOwners, oppWeights, pairU, palOpenNow, palRank, palSeerFor, palSees, palWaits, pauseOff, pauseSet, pauseWho, pickCard, planAttackCands, planCheckAll, planDefense, planDone, planEligible, planOrder, planPickAttacks, planRestDefense, planSupport, playerView, posValue, postAnswer, powerOf, preAdj, recordLastBattle, refillHand, relValue, relicOk, rescueOffUnits, resolve2, resolve3, resolveRandom, restoreAnswer, restoreAskOrGo, restoreOptions, retreatAnswer, retreatOptions, revealOrders, rewardUnitsLost, ringHolder, ringRank, roundScore, rowFor, runCommand, runPre, sarumanTakes, save, seesAllyInfo, selStage, setOrder, setRoundWin, setSideUnits, setTurnSecRule, shuffled, sideFx, sideSum, sideUnits, sideUnitsPower, simPrep, simRound, simWith, simul, sinkTracks, sirenKill, skipAttacks, skipBattleStep, skipBotBattles, skipFor, spendCost, stakeOf, stall, startAttacks, startBuild, startEvents, startLobbyGame, startPlan, startPre, strength, supEst, supOK, supOfferAnswer, supportChoose, supportCounts, supportPower, supportPreset, supportRequest, surrender, tValue, takeFromHand, taurielPick, teamArmy, teamFocus, teamName, teamOf, terrCount, thrOn, threat, timeoutAct, timeoutAttack, tmKey, trackDown, trackUp, turnSec, turnTimerTick, undoAct, unitStr, unitsOnField, useRing, usedOrders, wallsPower}
   };
 }

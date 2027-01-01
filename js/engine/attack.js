@@ -216,7 +216,7 @@ function checkElims() {
 function surrender(pi) {
   if (!G || G.phase === 'over' || !P(pi).alive) return 'Сейчас нельзя';
   if (G.battle) return 'Сдаться можно после окончания боя';
-  const list = alivePlayers(),
+  const list = G.phase === 'plan' ? planOrder() : alivePlayers(), // порядок, по которому идёт G.idx
     pos = list.indexOf(pi),
     wasCur = G.cur === pi;
   for (let t = 0; t < N; t++) {
@@ -236,6 +236,11 @@ function surrender(pi) {
     declareWin(alive);
     return null;
   }
+  if (G.palSeer === pi) G.palSeer = null;
+  if (G.phase === 'plan' && simul()) {
+    planCheckAll();
+    return null;
+  }
   if (['build', 'plan', 'attack'].includes(G.phase)) {
     if (pos < G.idx) G.idx--;
     else if (pos === G.idx && wasCur) {
@@ -247,7 +252,7 @@ function surrender(pi) {
     }
   } else if (G.phase === 'palantir' && wasCur) {
     G.gate = null;
-    palantirDone();
+    startAttacks(); // партия, начатая до нового правила Палантира
   }
   return null;
 }
@@ -255,7 +260,7 @@ function endRound() {
   G.orders = Array(N).fill(null);
   normalizeOwners();
   checkElims();
-  if (G.phase === 'over') return;
+  if (G.phase === 'over' || checkRoundWin()) return;
   G.round++;
   asksNewRound();
   log(`Раунд ${G.round}.`);

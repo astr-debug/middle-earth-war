@@ -8,7 +8,6 @@
 //   'any'      — любой живой игрок (свои приказы, покупки, чат, пауза)
 //   'decider'  — только тот, чьё решение сейчас ждёт игра (decider())
 //   'attacker' — игрок, который сейчас выполняет приказы атаки
-//   'palantir' — первый на треке Палантира в фазе Палантира
 //   'event'    — игрок, чей шаг события сейчас идёт
 // run(pi, args) — выполнить; вернуть текст ошибки или null.
 // =====================================================================
@@ -85,8 +84,6 @@ const COMMANDS = {
   },
 
   // Палантир
-  setOrder: { who: 'palantir', run: (pi, [t, k]) => setOrder(cmdInt(t), String(k), pi) },
-  palantirDone: { who: 'palantir', run: () => palantirDone() },
 
   // события
   evPick: { who: 'event', when: () => !G.battle, run: (pi, [t]) => evPick(cmdInt(t)) },
@@ -126,7 +123,6 @@ function commandAllowed(who, pi) {
   if (who === 'any') return true;
   if (who === 'decider') return decider() === pi;
   if (who === 'attacker') return G.phase === 'attack' && !G.battle && G.cur === pi;
-  if (who === 'palantir') return G.phase === 'palantir' && !G.battle && G.cur === pi;
   if (who === 'event') return G.phase === 'event' && !!(G.evq && G.evq[0] && G.evq[0].pi === pi);
   return false;
 }

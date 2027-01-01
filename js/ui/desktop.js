@@ -85,12 +85,12 @@ function l2HandHtml(me, pm, showHand) {
 // Зоны 5–6: треки и настройки
 function l2TracksHtml(me, pm, showHand) {
   const cols = [
-    ['ui/t_pal.png', 'Палантир', G.palantir],
-    ['ui/t_ark.png', 'Аркенстон', G.arken],
-    ['ui/t_ring.png', 'Кольцо', G.ring]
+    ['ui/t_pal.png', 'Палантир', G.palantir, 'palantir'],
+    ['ui/t_ark.png', 'Аркенстон', G.arken, 'arken'],
+    ['ui/t_ring.png', 'Кольцо', G.ring, 'ring']
   ];
   const rows = Math.max(...cols.map(c => c[2].length));
-  let tr = `<tr><th></th>${cols.map(c => `<th><img src="${c[0]}" alt="${c[1]}" title="${c[1]}"></th>`).join('')}</tr>`;
+  let tr = `<tr><th></th>${cols.map(c => `<th data-trk="${c[3]}"><img src="${c[0]}" alt="${c[1]}"></th>`).join('')}</tr>`;
   for (let r = 0; r < rows; r++)
     tr +=
       `<tr><td class="n">${r + 1}</td>` +
@@ -99,7 +99,7 @@ function l2TracksHtml(me, pm, showHand) {
           const pi = c[2][r];
           if (pi == null) return '<td></td>';
           const a = P(pi).alive;
-          return `<td class="${a ? '' : 'gone'}${pi === me ? ' me' : ''}"><img src="${crestF(P(pi).f)}" alt="" title="${esc(P(pi).f)}${a ? '' : ' — выбыла'}"></td>`;
+          return `<td data-trk="${c[3]}" class="${a ? '' : 'gone'}${pi === me ? ' me' : ''}"><img src="${crestF(P(pi).f)}" alt="" title="${esc(P(pi).f)}${a ? '' : ' — выбыла'}"></td>`;
         })
         .join('') +
       '</tr>';
@@ -111,6 +111,7 @@ function l2TracksHtml(me, pm, showHand) {
     box.innerHTML = `<div class="l2p trk"><h5>Треки</h5><table></table></div><button class="l2set" onclick="toggleSettings()">⚙ Настройки</button><button class="l2set l2chb" onclick="document.body.classList.toggle('chaton')">💬 Чат</button>`;
   }
   const table = box.querySelector('.trk table');
+  bindTrackTips(table);
   if (table.dataset.h !== tr) {
     table.dataset.h = tr;
     table.innerHTML = tr;
@@ -176,7 +177,7 @@ function l2RightHtml(me, pm, showHand) {
       u = G.units[t],
       b = G.bld[t] || {},
       od = G.orders[t];
-    const hid = od && G.phase === 'plan' && (!seeAlly(od.p) || (!NET.on && G.gate));
+    const hid = od && G.phase === 'plan' && ((!seeAlly(od.p) && !palSees(viewer())) || (!NET.on && G.gate));
     const bl =
       [
         CASTLE.has(t) ? '♜ замок' : '',
@@ -235,12 +236,11 @@ function l2RightHtml(me, pm, showHand) {
 function l2PhasesHtml(me, pm, showHand) {
   const L = [
     ['plan', 'Замыслы'],
-    ['palantir', 'Палантир'],
     ['attack', 'Приказы'],
     ['build', 'Владычество']
   ];
   l2Box('l2bot').innerHTML =
-    `<div class="ph"><b>Фаза</b>${L.map(([k, n]) => `<span class="${G.phase === k ? 'on' : ''}">${n}</span>`).join('')}<span class="t">Ход № ${G.round}</span></div>`;
+    `<div class="ph"><b>Фаза</b>${L.map(([k, n]) => `<span class="${G.phase === k ? 'on' : ''}">${n}</span>`).join('')}<span class="t">Ход № ${G.round}${G.roundWin ? ' из ' + G.roundWin : ''}</span></div>`;
 }
 // Зона 14: чат (поле ввода не пересоздаём, чтобы не сбивать набор)
 function l2ChatHtml(me, pm, showHand) {

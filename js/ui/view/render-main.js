@@ -113,7 +113,7 @@ function drawUnitsAndOrders() {
       G.orders[t] ||
       (bb && bb.ok && G.phase === 'attack' && t === bb.from && ORD[bb.ok] ? { p: bb.att, k: bb.ok } : null);
     if (od) {
-      const hidden = G.phase === 'plan' && (!seeAlly(od.p) || (!NET.on && G.gate));
+      const hidden = G.phase === 'plan' && ((!seeAlly(od.p) && !palSees(viewer())) || (!NET.on && G.gate));
       const sz = 62 * k,
         oy = y + (us.length ? 40 * k : 26 * k);
       img({
@@ -171,6 +171,7 @@ function render() {
   const MS = !G && MSEL.on ? mselState() : null;
   paintTerritories(MPC, MS);
   renderSeaRoutes();
+  renderRoundSplash();
   gU.innerHTML = '';
   if (MS) drawLobbyHomes(MS);
   if (G) drawUnitsAndOrders();

@@ -136,7 +136,7 @@ function renderSetup() {
         .map(n => `<option>${n}</option>`)
         .join(
           ''
-        )}</select> игроков <button onclick="hotRandom()">Выбрать случайно</button></p>${mapRowHtml('hot')}<button class="main" onclick="startFromSetup()">Начать</button><div class="sep"></div><p style="text-align:center"><button onclick="loadFile()">Загрузить партию из файла</button></p>`;
+        )}</select> игроков <button onclick="hotRandom()">Выбрать случайно</button></p>${mapRowHtml('hot')}${roundWinRowHtml('hot')}<button class="main" onclick="startFromSetup()">Начать</button><div class="sep"></div><p style="text-align:center"><button onclick="loadFile()">Загрузить партию из файла</button></p>`;
   else if (MENU === 'tut')
     h = `<h3>Обучение</h3><p>Включите подсказки для новичков: в начале партии игра покажет, что делать в каждой фазе. Удобнее всего учиться в игре с ботом.</p><p><label class="ck"><input type="checkbox" ${tuton ? 'checked' : ''} onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){}">Подсказки для новичков</label></p><p><button class="main" onclick="try{localStorage.setItem('ring_tuton','1');localStorage.removeItem('ring_tut')}catch(e){};MENU='solo';render()">Учебная партия с ботом</button></p><p><button onclick="openBook()">Открыть книгу правил</button></p>`;
   else if (MENU === 'rules') h = `<h3>Правила</h3><div style="text-align:left">${RULES}</div>`;
@@ -160,6 +160,7 @@ function renderLobby() {
   <h4>Игроки (${L.players.length}/${Math.min(MAX_PLAYERS, Object.keys(FACTIONS).length)})</h4>${L.players.map((p, i) => `<div class="pr">${crest(p.f)}<b>${esc(fName(p.f))}</b><span>${esc(p.name)}</span><span>${p.tok === NET.tok ? 'вы' : p.bot ? (NET.host ? `<button onclick="lobbyDelBot(${i})">убрать</button>` : 'бот') : ''}</span><span>${NET.host ? `<select onchange="lobbyTeam(${i},+this.value)">${[0, 1, 2, 3, 4, 5, 6].map(t => `<option value="${t}"${(p.t || 0) === t ? ' selected' : ''}>${t ? 'Команда ' + t : 'Без команды'}</option>`).join('')}</select>` : p.t ? 'Команда ' + p.t : ''}</span></div>`).join('') || '<p>Пока никого.</p>'}${NET.host && L.players.length > 2 ? '<p><small>Союзы: игроки одной команды видят золото и приказы друг друга до вскрытия и не могут поддерживать чужие команды.</small></p>' : ''}
   <h4>${mine ? 'Изменить' : 'Выбрать'} фракцию</h4><p><input id="nm" placeholder="Ваше имя" value="${esc(mine ? mine.name : j.name || '')}"></p>
   ${NET.host ? mapRowHtml('net') : L.off && L.off.length ? `<p>Карта партии: <b>${N - L.off.length} из ${N}</b> территорий (выбирает создатель комнаты)</p>` : ''}
+  ${roundWinRowHtml('net', L)}
   <select id="fsel"><option value="?" ${mine && mine.f === '?' ? 'selected' : ''}>🎲 Случайная фракция</option>${FABC()
     .filter(f => !taken.has(f) && !(NET.host ? MSEL.off.has(homeT(f)) : (L.off || []).includes(homeT(f))))
     .map(f => `<option ${mine && mine.f === f ? 'selected' : ''}>${esc(f)}</option>`)
@@ -217,6 +218,7 @@ function startFromSetup() {
   }
   focus = null;
   newGame(f, mselOffFor(f));
+  setRoundWin(roundWinLocal());
   render();
 }
 // Настройки игры с ботами (хранятся в браузере).
@@ -296,7 +298,7 @@ function botSetupHtml() {
     : '';
   const count = watch ? `Ботов: ${total} из ${MAX_PLAYERS}` : `Ботов: ${BS.bots.length} из ${botSlots()}`;
   const showBattles = `<p><label class="ck"><input type="checkbox" ${skipBotBattles() ? '' : 'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){}">Показывать бои между ботами (кто какую карту сыграл, итог) — дальше по кнопке</label></p>`;
-  h += `</table><p>${add} <small>${count}</small></p>${mapRowHtml('bots')}${showBattles}`;
+  h += `</table><p>${add} <small>${count}</small></p>${mapRowHtml('bots')}${roundWinRowHtml('bots')}${showBattles}`;
   h += `<button class="main" onclick="startBot()">${watch ? 'Смотреть игру ботов' : 'Играть с ботами'}</button>`;
   return h;
 }
@@ -327,11 +329,30 @@ function startBot() {
   }
   focus = null;
   newGame(fs, mselOffFor(fs));
+  setRoundWin(roundWinLocal());
   const bots = {};
   if (BS.watch) bots[0] = BS.me.lv || 'normal';
   BS.bots.forEach((b, i) => (bots[i + 1] = b.lv));
   botSetup(bots, BS.watch ? null : 0, teams.some(t => t) ? teams : null, !!BS.watch);
   render();
+}
+// Победа по раундам: выключатель перед игрой. В сетевой игре — у создателя комнаты (хранит сервер),
+// в игре на одном устройстве и с ботами — в браузере
+const ROUND_WIN_HINT = `После ${ROUND_WIN_AT} раундов побеждает тот, у кого больше территорий; при равенстве — больше войск, затем больше денег. Если всё поровну, игра идёт дальше до перевеса.`;
+function roundWinLocal() {
+  return lsGet('ring_rw') === '1';
+}
+function roundWinRowHtml(ctx, L) {
+  if (ctx === 'net' && !NET.host)
+    return L && L.roundWin
+      ? `<p>⏳ <b>Победа по раундам</b> включена. <small>${ROUND_WIN_HINT}</small></p>`
+      : '';
+  const on = ctx === 'net' ? !!(L && L.roundWin) : roundWinLocal();
+  const js =
+    ctx === 'net'
+      ? "msg=lobbyOp('rules',{roundWin:this.checked})||'';"
+      : "try{localStorage.setItem('ring_rw',this.checked?'1':'0')}catch(e){}";
+  return `<p><label class="ck"><input type="checkbox" ${on ? 'checked' : ''} onchange="${js}">⏳ Победа по раундам (${ROUND_WIN_AT})</label><br><small>${ROUND_WIN_HINT}</small></p>`;
 }
 function resetGame() {
   psTab = null;
@@ -370,7 +391,7 @@ const RULES = `<ol class="rules">
 <li><b>Постройки.</b> Рудник 1, казарма 1 — не там, где замок или крепость. Крепость 3, одна на фракцию, не на замке. Замок: +3 к обороне, заменяет рудник и казарму. Крепость: +3 к обороне, заменяет рудник и казарму, но золота не даёт.</li>
 <li><b>Ход.</b> Войска идут в соседнюю территорию. Отряды, которые уже ходили, могут пойти снова, если на их территории стоит ваш ещё не выполненный приказ атаки. Приказ закреплён за территорией, а не за войсками.</li>
 <li><b>Приказы.</b> 7 штук, каждый один раз: атака +1, 0, 0; защита +2, +1; поддержка +1, 0. Ставятся на свои территории.</li>
-<li><b>Палантир.</b> Первый на треке после раскрытия может заменить один свой приказ. Его свойства карт действуют первыми, а при противоречии отменяют свойство соперника.</li>
+<li><b>Палантир.</b> Первый на треке ставит приказы последним: сначала видит все приказы противников. Его свойства карт действуют первыми, а при противоречии отменяют свойство соперника.</li>
 <li><b>Бой.</b> Сила = войска + приказ + замок/крепость (+3, у обороны) + поддержка + герой. Мечи и щиты силу не добавляют. Проигравший теряет столько отрядов, сколько у победителя мечей минус щиты проигравшего, и сам выбирает, какие. Выжившие защитники отступают туда, куда выберет их хозяин: в соседнюю свою или свободную территорию; если некуда — погибают. Атакующие при поражении возвращаются назад. Осадные орудия не отступают — при поражении они уничтожаются. Свойства героев игра применяет сама.</li>
 <li><b>Пустая территория.</b> Территория без войск и построек ничья. Если на вашей территории только рудник или казарма, при нападении всё равно идёт бой: войск у обороны нет, но считаются карта героя, приказ защиты и поддержка. Если нападающий побеждает, постройки уничтожаются. Крепость без войск защищается силой 3. Родовая земля без войск остаётся вашей и защищается силой 1. Территория с замком без ваших войск не может быть вашей, кроме родовой земли.</li><li><b>Тайное.</b> Монеты, рука и сброс каждого игрока видны только ему.</li>
 <li><b>Поддержка.</b> Каждая соседняя с боем территория с приказом поддержки и войсками может поддержать атакующего, защитника или никого — решает её хозяин, даже если сам не участвует в бою. Сила поддержки — сила её войск плюс бонус приказа. После боя использованные приказы поддержки снимаются.</li>

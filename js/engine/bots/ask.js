@@ -161,18 +161,27 @@ function botHasHumanMate(pi) {
 }
 // В одновременных замыслах (сетевая игра): ждать, пока союзники-люди не будут готовы
 function botWaitsForMates(pi) {
+  // первый на треке Палантира ждёт приказов противников; союзника, который сам так ждёт, не ждём
+  if (palWaits(pi)) return G.phase === 'plan';
   return (
     G.phase === 'plan' &&
     G.players.some(
       (p, i) =>
-        i !== pi && p.alive && !isBot(i) && allied(pi, i) && planEligible(i) && !(G.ready && G.ready[i])
+        i !== pi &&
+        p.alive &&
+        !isBot(i) &&
+        allied(pi, i) &&
+        planEligible(i) &&
+        !(G.ready && G.ready[i]) &&
+        !palWaits(i)
     )
   );
 }
-// Порядок замыслов по очереди (игра на одном устройстве): такие боты — в конце
+// Порядок замыслов по очереди: боты-союзники людей — после людей,
+// первый на треке Палантира — самым последним (он видит все приказы противников)
 function planOrder() {
   const list = alivePlayers();
-  const late = pi => (G.solo && isBot(pi) && botHasHumanMate(pi) ? 1 : 0);
+  const late = pi => (pi === G.palSeer ? 2 : G.solo && isBot(pi) && botHasHumanMate(pi) ? 1 : 0);
   return list
     .map((pi, k) => [pi, k])
     .sort((a, b) => late(a[0]) - late(b[0]) || a[1] - b[1])

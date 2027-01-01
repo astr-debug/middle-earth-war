@@ -1,4 +1,4 @@
-// Боты: замыслы (расстановка приказов) и Палантир
+// Боты: замыслы (расстановка приказов); первый на Палантире видит приказы противников
 // ---------- замыслы ----------
 function botPlan(pi) {
   botDecideFairly(pi, () => botPlanOnce(pi));
@@ -8,6 +8,7 @@ function botPlanOnce(pi) {
     try {
       if (botPlanSearch(pi)) {
         askApplyOrders(pi);
+        botPalantirDefense(pi);
         botCmd('planDone', pi);
         return botTellPlan(pi);
       }
@@ -17,6 +18,7 @@ function botPlanOnce(pi) {
   }
   botPlanCore(pi);
   askApplyOrders(pi);
+  botPalantirDefense(pi);
   botCmd('planDone', pi);
   botTellPlan(pi);
 }
@@ -159,9 +161,10 @@ function planRestDefense(pi, thr, lv, di) {
   }
 }
 
-function botPalantir(pi) {
+// Первый на Палантире видит приказы противников: защита туда, куда метят их атаки
+function botPalantirDefense(pi) {
   const lv = botLv(pi);
-  if (lv.learn) {
+  if (palSees(pi) && lv.learn) {
     // поставить защиту туда, куда смотрят раскрытые атаки противника
     const used = usedOrders(pi);
     const freeD = ['D2', 'D1'].find(k => !used.has(k));
@@ -186,5 +189,4 @@ function botPalantir(pi) {
       if (best != null) botCmd('setOrder', best, freeD, pi, true);
     }
   }
-  botCmd('palantirDone');
 }

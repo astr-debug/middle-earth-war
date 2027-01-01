@@ -123,6 +123,11 @@ def game_tests(pg, errs):
        resetGame(); newGame(['Нуменор','Линдон'], [T('Умбар')]); render(); const less=document.querySelectorAll('#sea .searoute').length;
        resetGame(); return [all, less]; })()""")
     check('морские пути Нуменора: три пути, выключенная гавань прячет свой', sea == [3, 2], sea)
+    # номер раунда на весь экран в начале замыслов; подсказка к треку при наведении
+    rs = ev("""(()=>{ newGame(['Гондор','Мордор']); setRoundWin(true); render(); const el=document.getElementById('rsplash');
+       const r=[!!el && el.classList.contains('on'), el ? el.textContent : ''];
+       showTrackTip('palantir', document.body); const tip=document.getElementById('trktip').textContent; hideTrackTip(); resetGame(); return [r[0], r[1], tip]; })()""")
+    check('раунд на весь экран и подсказка к треку', rs[0] and 'Раунд 1' in rs[1] and 'из 30' in rs[1] and 'последним' in rs[2], rs)
     # просьбы боту-союзнику из чата
     ask = ev("""(()=>{ newGame(['Гондор','Рохан','Мордор','Харадрим']); botSetup({1:'normal',2:'normal',3:'normal'},0,[1,1,2,2]);
        const ally=botAskHtml(0,1), foe=botAskHtml(0,2); L2CHAT_TO=1; BOTASK={k:'coins',t:null}; botAskSend();
@@ -284,7 +289,7 @@ LEAK_JS = """() => {
   if (!G || NET.you == null) return out;
   const me = NET.you, b = G.battle;
   if (G.phase === 'plan')
-    G.orders.forEach(o => { if (!o || o.p === me || allied(o.p, me)) return; if (o.hid) out.hidOrders++; else out.leak.push('приказ'); });
+    G.orders.forEach(o => { if (!o || o.p === me || allied(o.p, me) || palSees(me)) return; if (o.hid) out.hidOrders++; else out.leak.push('приказ'); });
   if (b && ['cardA', 'cardD', 'repick'].includes(b.stage))
     for (const s of ['a', 'd']) { const c = b.card[s], own = s === 'a' ? b.att : b.def;
       if (c && own !== me && c.own !== me) { if (c.hid) out.hidCards++; else out.leak.push('карта в бою'); } }
@@ -351,8 +356,8 @@ def online_tests(br, base):
     B.evaluate("netSend({t:'state', G:Object.assign({}, G, {round: 99})})"); B.wait_for_timeout(300)
     rnd = srv.evaluate("ROOMS['main:E2ETEST'].logic.G.round")
     check('сеть: присланное игроком состояние партии сервер не принимает', rnd != 99, rnd)
-    # чужой ход: игрок, который сейчас не решает, не может закончить фазу Палантира
-    B.evaluate("msg=''; netCommand('palantirDone',[])"); B.wait_for_timeout(300)
+    # чужой ход: игрок, который сейчас не ходит, не может вести поход
+    B.evaluate("msg=''; netCommand('attackBack',[])"); B.wait_for_timeout(300)
     check('сеть: ход вне очереди отклонён', 'не ваш ход' in (B.evaluate("msg") or ''), B.evaluate("msg"))
     # дальше игра идёт сама: время на ход 1 секунда, боты ходят, страницы всё показывают
     A.evaluate("runUiCommand('setTurnSec',[1])")

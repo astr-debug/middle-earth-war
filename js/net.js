@@ -242,8 +242,6 @@ const UI_COMMANDS = [
   'attackCancelOrder',
   'attackBack',
   'attackSetTake',
-  'setOrder',
-  'palantirDone',
   'evPick',
   'evPickUnit',
   'evArrange',

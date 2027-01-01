@@ -89,6 +89,7 @@ test('просьбы и личные сообщения видят только 
 
 test('замыслы: бот с союзником-человеком ставит приказы после него', () => {
   const { F, G } = game();
+  G.palSeer = null; // Палантир проверяется отдельно
   // игра на одном устройстве — по очереди: бот 1 (союзник человека 0) последний
   const order = F.planOrder();
   eq(order[order.length - 1], 1, 'порядок замыслов ' + order.join(','));
@@ -100,4 +101,40 @@ test('замыслы: бот с союзником-человеком стави
   ok(!F.botWaitsForMates(2), 'бот другой команды ждать не должен');
   G.ready[0] = true;
   ok(!F.botWaitsForMates(1), 'человек готов — бот больше не ждёт');
+});
+
+test('Палантир: первый на треке ставит приказы последним и видит все приказы противников', () => {
+  const { F, G } = game();
+  G.online = false;
+  F.startPlan();
+  const top = G.palSeer;
+  ok(top != null, 'первый на Палантире не найден');
+  const order = F.planOrder();
+  eq(order[order.length - 1], top, 'порядок замыслов ' + order.join(','));
+  const foe = order.find(q => !F.allied(q, top));
+  const t = G.owner.findIndex(o => o === foe);
+  G.orders[t] = { p: foe, k: 'A1' };
+  ok(F.playerView(top).orders[t].hid, 'до своей очереди он не должен видеть чужой приказ');
+  G.palOpen = true;
+  eq(F.playerView(top).orders[t], { p: foe, k: 'A1' }, 'в свою очередь видит чужой приказ');
+  ok(
+    F.playerView(foe).orders.every(o => !o || o.p === foe || F.allied(o.p, foe) || o.hid),
+    'противник видит лишнее'
+  );
+  ok(F.botBelief(top).orders[t], 'бот-палантир видит приказ противника');
+});
+test('Палантир: в сетевой игре первый ждёт, пока противники закончат, потом ставит сам', () => {
+  const { F, G } = game();
+  G.online = true;
+  F.startPlan();
+  const top = G.palSeer,
+    others = F.alivePlayers().filter(q => q !== top);
+  const mine = G.owner.findIndex(o => o === top);
+  ok(F.setOrder(mine, 'D1', top), 'поставил приказ раньше времени');
+  ok(F.planDone(top), 'закончил раньше времени');
+  others.forEach(q => F.planDone(q));
+  eq([G.phase, G.palOpen], ['plan', true], 'очередь Палантира');
+  eq(F.setOrder(mine, 'D1', top), undefined, 'теперь ставить можно');
+  F.planDone(top);
+  eq(G.phase === 'plan', false, 'после него приказы раскрыты');
 });

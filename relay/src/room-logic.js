@@ -120,6 +120,8 @@ export class RoomLogic {
       L.off = Array.isArray(m.off) ? m.off.map(x => x | 0).filter(x => x >= 0) : [];
       // карта вокруг фракций, когда они станут известны: число шагов или null (обычный выбор)
       L.auto = m.auto == null || m.auto < 0 ? null : Math.min(8, m.auto | 0);
+    } else if (m.op === 'rules') {
+      L.roundWin = !!m.roundWin; // победа по раундам (после 30 раундов — по территориям, войскам, деньгам)
     } else return this.reply(m, 'Неизвестное действие');
     this.dirty = true;
     return this.reply(m, null);

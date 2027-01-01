@@ -44,9 +44,9 @@ test('комната: занятую фракцию выбрать нельзя,
 });
 test('комната: ход вне очереди отклоняется, своё «готово» принимается', () => {
   const R = started();
-  R.G.phase = 'palantir';
+  R.G.phase = 'attack';
   R.G.cur = 0;
-  const err = R.onMessage(B, { t: 'cmd', name: 'palantirDone', id: 1 }, 2000).err;
+  const err = R.onMessage(B, { t: 'cmd', name: 'attackBack', id: 1 }, 2000).err;
   eq(err, 'Сейчас не ваш ход', 'ответ');
   R.G.phase = 'plan';
   R.G.cur = null;

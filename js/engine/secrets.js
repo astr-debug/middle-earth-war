@@ -77,9 +77,10 @@ function guessCoins(q) {
   return Math.max(1, income(q));
 }
 
-// Во время замыслов чужие приказы не видны (союзникам — видны)
+// Во время замыслов чужие приказы не видны (союзникам — видны; первому на треке Палантира —
+// все, когда пришла его очередь ставить приказы)
 function hideForeignOrders(V, pi, mask) {
-  if (V.phase !== 'plan') return;
+  if (V.phase !== 'plan' || palSees(pi)) return;
   V.orders = V.orders.map(o => (o && !seesAllyInfo(pi, o.p) ? mask(o) : o));
 }
 // Пока соперник выбирает карту, ваша ему не видна

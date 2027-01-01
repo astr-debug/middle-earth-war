@@ -51,7 +51,7 @@ function setTurnSecRule(v) {
 function tmKey() {
   if (!G || G.phase === 'over' || (G.gate && !G.online)) return null;
   const b = G.battle;
-  if (simul() && !b && G.phase === 'plan') return 'S|' + G.phase + '|' + G.round;
+  if (simul() && !b && G.phase === 'plan') return 'S|' + G.phase + '|' + G.round + (G.palOpen ? '|pal' : '');
   const d = decider();
   if (d == null || !P(d) || !P(d).alive) return null;
   if (isBot(d)) return null;
@@ -65,7 +65,8 @@ function tmKey() {
 function timeoutAct() {
   const b = G.battle;
   if (simul() && !b && G.phase === 'plan') {
-    const left = alivePlayers().filter(q => !G.ready[q]);
+    // первый на Палантире, который ещё не видел приказов, получает своё время после противников
+    const left = alivePlayers().filter(q => !G.ready[q] && !palWaits(q));
     log('Время вышло: ' + left.map(q => P(q).f).join(', ') + ' — ход завершён автоматически.');
     left.forEach(q => {
       if (G.phase === 'plan') planDone(q);
@@ -97,8 +98,7 @@ function timeoutAct() {
     log(`${nm}: время вышло — приказы приняты как есть.`);
     planDone(d);
   } else if (G.phase === 'palantir') {
-    log(`${nm}: время вышло — палантир без изменений.`);
-    palantirDone();
+    startAttacks(); // партия, начатая до нового правила Палантира (раньше была отдельная фаза замены приказа)
   } else if (G.phase === 'build') {
     log(`${nm}: время вышло — владычество закончено.`);
     buildDone(d);
@@ -149,7 +149,8 @@ function skipFor(pi) {
   G.gate = null;
   log(`${p.f} не на связи больше минуты — ход пропущен.`);
   if (b) return skipBattleStep(b);
-  if (G.phase === 'palantir') palantirDone();
+  if (G.phase === 'palantir')
+    startAttacks(); // партия, начатая до нового правила Палантира
   else if (G.phase === 'event') evAuto(false);
   else if (G.phase === 'attack') skipAttacks(pi);
   else if (G.phase === 'build') buildDone(pi);
@@ -341,7 +342,8 @@ function homesLinked(homes, on) {
       }
   return homes.every(h => seen.has(h));
 }
-// lobby: {players: [{tok, name, f, t, bot}], off: [территории вне карты], auto: шагов вокруг столиц или null}
+// lobby: {players: [{tok, name, f, t, bot}], off: [территории вне карты], auto: шагов вокруг столиц или null,
+//        roundWin: победа по раундам}
 function startLobbyGame(lobby) {
   const L = lobby,
     auto = L.auto == null ? null : L.auto | 0;
@@ -369,6 +371,7 @@ function startLobbyGame(lobby) {
   if (Object.keys(bots).length) botSetup(bots, -1, null);
   G.online = true;
   G.gid = Math.random().toString(36).slice(2, 9);
+  setRoundWin(!!L.roundWin);
   startPlan();
   G.gate = null;
   G.v = 1;

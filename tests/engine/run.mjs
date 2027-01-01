@@ -5,6 +5,7 @@ import './heroes.test.mjs';
 import './fairness.test.mjs';
 import './secrets.test.mjs';
 import './ask.test.mjs';
+import './victory.test.mjs';
 import './golden.test.mjs';
 import './room.test.mjs';
 import './game-room.test.mjs';

@@ -33,7 +33,6 @@ function botAct() {
     return;
   }
   if (G.phase === 'plan') return botPlan(pi);
-  if (G.phase === 'palantir') return botPalantir(pi);
   if (G.phase === 'attack') return botAttack(pi);
   if (G.phase === 'build') return botBuild(pi);
 }
@@ -60,7 +59,6 @@ function botFallback() {
     return;
   }
   if (G.phase === 'plan') return botCmd('planDone', pi);
-  if (G.phase === 'palantir') return botCmd('palantirDone');
   if (G.phase === 'attack') {
     botCmd('botDropAttack', pi);
     return botCmd('afterAttackStep');
@@ -79,6 +77,7 @@ const BOT_CMD_FNS = {
   botSay: (...a) => askReply(...a),
   battleResolve: () => battleResolve(),
   killAnswer: (...a) => killAnswer(...a),
+  restoreAnswer: (...a) => restoreAnswer(...a),
   retreatAnswer: (...a) => retreatAnswer(...a),
   postAnswer: (...a) => postAnswer(...a),
   attackPickFrom: (...a) => attackPickFrom(...a),
@@ -87,7 +86,6 @@ const BOT_CMD_FNS = {
   attackCancelOrder: () => attackCancelOrder(),
   afterAttackStep: () => afterAttackStep(),
   setOrder: (...a) => setOrder(...a),
-  palantirDone: () => palantirDone(),
   evAuto: (...a) => evAuto(...a),
   planDone: (...a) => planDone(...a),
   buildDone: (...a) => buildDone(...a),

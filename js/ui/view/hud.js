@@ -38,7 +38,7 @@ function psBody() {
       })()
         ? 'checked'
         : ''
-    } onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){};if(this.checked){psTab=null;window._tut=true;renderHud();renderTut()}">Обучение для новичков (подсказки в начале игры)</label>${G && G.solo ? `<br><label class="ck"><input type="checkbox" ${skipBotBattles() ? '' : 'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){};render()">Показывать бои между ботами</label>` : ''}</p><p style="text-align:center">${btn('Открыть книгу правил', 'openBook()', false, 'main')}</p>`;
+    } onchange="try{localStorage.setItem('ring_tuton',this.checked?'1':'0');localStorage.removeItem('ring_tut')}catch(e){};if(this.checked){psTab=null;window._tut=true;renderHud();renderTut()}">Обучение для новичков (подсказки в начале игры)</label><br><label class="ck"><input type="checkbox" ${trackTipsOn() ? 'checked' : ''} onchange="setTrackTips(this.checked)">Подсказки к трекам при наведении</label>${G && G.solo ? `<br><label class="ck"><input type="checkbox" ${skipBotBattles() ? '' : 'checked'} onchange="try{localStorage.setItem('ring_skipbb',this.checked?'0':'1')}catch(e){};render()">Показывать бои между ботами</label>` : ''}</p><p style="text-align:center">${btn('Открыть книгу правил', 'openBook()', false, 'main')}</p>`;
   return '';
 }
 // Верхняя полоса: кто ходит, этапы раунда, чей ход по очереди
@@ -46,7 +46,6 @@ function renderTurnBar(me, simG, rdy, cur, ph) {
   const pal = document.getElementById('pal');
   const L = [
       ['plan', 'Замыслы'],
-      ['palantir', 'Палантир'],
       ['attack', 'Приказы'],
       ['build', 'Владычество']
     ],
