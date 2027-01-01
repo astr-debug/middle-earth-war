@@ -121,6 +121,11 @@ function l2TracksHtml(me, pm, showHand) {
 function l2TurnHtml(me, pm, showHand) {
   const simG = simPhase(),
     cur = G.cur;
+  if (G.phase === 'over' && G.winner != null) {
+    l2Box('l2cur').innerHTML =
+      `<img src="${crestF(P(G.winner).f)}" alt=""><b>Игра окончена</b><small>победа: ${esc(G.winTeam ? teamName(G.winTeam) : P(G.winner).f)}</small>`;
+    return;
+  }
   l2Box('l2cur').innerHTML =
     (simG
       ? `<img src="${me != null ? crestF(P(me).f) : 'ui/t_ring.png'}" alt=""><b>Ходят все</b><small>готовы ${alivePlayers().filter(q => G.ready[q]).length} из ${alivePlayers().length}</small>`
@@ -278,7 +283,7 @@ function l2ChatHtml(me, pm, showHand) {
     .join('');
 }
 function _renderL2() {
-  const on = !!G && l2On() && G.phase !== 'over';
+  const on = !!G && l2On(); // и после конца игры — тот же экран, старого интерфейса нет
   document.body.classList.toggle('L2', on);
   document.body.classList.toggle('PH', on && innerHeight <= 520);
   const ids = ['l2top', 'l2left', 'l2right', 'l2bot', 'l2chat', 'l2cur', 'l2zoom'];

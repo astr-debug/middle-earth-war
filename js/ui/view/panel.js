@@ -234,7 +234,10 @@ function renderPanel() {
     h += `<h3>Вы выбыли</h3><p><small>Вы остаётесь в комнате как наблюдатель и видите всю партию до конца.</small></p>`;
     if (G.battle) h += battleTab();
   } else if (G.phase === 'over') {
-    h += `<h3>Победа: ${G.winTeam ? esc(teamName(G.winTeam)) : esc(P(G.winner).f)}</h3>`;
+    h +=
+      `<h3>Победа: ${G.winTeam ? esc(teamName(G.winTeam)) : esc(P(G.winner).f)}</h3>` +
+      `<p>${G.winBy === 'rounds' ? `По итогам ${G.round} раундов.` : 'Средиземье захвачено.'} Карту партии можно рассмотреть; журнал — в настройках.</p>`;
+    ET = { label: 'Новая игра', js: "uiAsk('Начать новую игру?',resetGame)" };
   } else if (waiting && simPhase()) {
     const left = alivePlayers().filter(q => !G.ready[q]);
     h += `<h3>${G.phase === 'plan' ? 'Замыслы' : 'Владычество'}</h3><p class="wait">Вы закончили. Ждём остальных: ${left.map(q => crest(q) + '<b>' + esc(P(q).f) + '</b>').join(', ') || '—'}</p><p><small>Все игроки делают эту фазу одновременно. Как только все нажмут «Готово», игра пойдёт дальше.</small></p>`;
