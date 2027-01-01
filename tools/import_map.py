@@ -2,7 +2,7 @@
 """Ставит в игру карту из файла редактора карты (karta-*.json).
 Пример:  python3 tools/import_map.py data/source/karta-vladelca-2026-12-26-2.json --rename "87=Сумеречные холмы"
 Пишет: data/map.js (контуры, соседства, точки подписей), список замков в js/engine/core.js,
-исходную карту редактора (INIT в redaktor.html). Сохранения старой карты в игре сбросятся (другое число территорий)."""
+исходную карту редактора (INIT в data/editor-init-map.js), морские пути (data/sea-routes.js). Сохранения старой карты в игре сбросятся (другое число территорий)."""
 import json, re, sys, os, argparse
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -36,7 +36,7 @@ def main():
     core = os.path.join(ROOT, 'js/engine/core.js'); s = open(core, encoding='utf-8').read()
     s = re.sub(r"const CASTLE = new Set\(\[[^\]]*\]", "const CASTLE = new Set([" + ','.join("'" + c + "'" for c in castles) + "]", s, count=1)
     open(core, 'w', encoding='utf-8').write(s)
-    red = os.path.join(ROOT, 'redaktor.html'); r = open(red, encoding='utf-8').read(); i = r.find('const INIT=') + 11; e = r.find('\n', i)
+    red = os.path.join(ROOT, 'data/editor-init-map.js'); r = open(red, encoding='utf-8').read(); i = r.find('const INIT=') + 11; e = r.find('\n', i)
     old = json.loads(r[i:e].rstrip().rstrip(';'))
     init = {'nodes': nodes, 'rings': [t['ring'] for t in T], 'orig': gd['adj'], 'names': names, 'pt': gd['pt'], 'castles': castles,
             'homes': {names[i]: FIX_HOME.get(t['home'], t['home']) for i, t in enumerate(T) if t.get('home')}, 'factions': old['factions']}

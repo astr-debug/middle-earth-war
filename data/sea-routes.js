@@ -8,43 +8,73 @@ const SEA_ROUTES = [
     a: 'Нуменор',
     b: 'Серые Гавани',
     path: [
-      [600, 3080],
-      [400, 2600],
-      [500, 2000],
-      [700, 1760],
-      [979, 1677]
+      [506, 3084],
+      [575, 2654],
+      [258, 2214],
+      [502, 1812],
+      [1053, 1656]
     ],
     ends: [
-      { ship: 'ship_numenor', near: 230, side: 0, anchor: false },
-      { ship: 'ship_elf', near: 230, side: 0, anchor: true }
+      {
+        ship: 'ship_numenor',
+        near: 110,
+        side: 0,
+        anchor: false
+      },
+      {
+        ship: 'ship_elf',
+        near: 521,
+        side: -1,
+        anchor: true
+      }
     ]
   },
   {
     a: 'Нуменор',
     b: 'Минхириат',
     path: [
-      [860, 3280],
-      [1200, 2860],
-      [1407, 2433]
+      [867, 3216],
+      [1261, 2777],
+      [1404, 2401]
     ],
     ends: [
-      { ship: 'ship_numenor', near: 230, side: 0, anchor: false },
-      { ship: 'ship_cog', near: 230, side: 0, anchor: true }
+      {
+        ship: 'ship_numenor',
+        near: 166,
+        side: 0,
+        anchor: false
+      },
+      {
+        ship: 'ship_cog',
+        near: 87,
+        side: 0,
+        anchor: true
+      }
     ]
   },
   {
     a: 'Нуменор',
     b: 'Умбар',
     path: [
-      [960, 3580],
-      [1600, 3800],
-      [2400, 3880],
-      [2700, 3900],
-      [3049, 3703]
+      [990, 3590],
+      [1747, 3549],
+      [2127, 3779],
+      [2838, 3942],
+      [3059, 3691]
     ],
     ends: [
-      { ship: 'ship_numenor', near: 230, side: 0, anchor: false },
-      { ship: 'ship_corsair', near: 230, side: -1, anchor: true }
+      {
+        ship: 'ship_numenor',
+        near: 214,
+        side: 0,
+        anchor: false
+      },
+      {
+        ship: 'ship_corsair',
+        near: 212,
+        side: 1,
+        anchor: true
+      }
     ]
   }
 ];
