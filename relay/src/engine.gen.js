@@ -2193,8 +2193,8 @@ function restoreAnswer(u) {
   b.ask = null;
   resolve2();
 }
-// Саруман: если его сторона победила, выбранный отряд противника переходит к ней
-// (если поместится на территорию и не превысит лимит отрядов; иначе остаётся у противника)
+// Саруман: если его сторона победила и на оспариваемой территории есть место (лимит войск),
+// выбранный отряд противника переходит к ней; иначе остаётся у противника
 function sarumanTakes(W) {
   const b = G.battle,
     sr = b.sarUnit;
@@ -2204,11 +2204,8 @@ function sarumanTakes(W) {
     u = list[sr.idx];
   if (u !== sr.u) return;
   const mine = W === 'a' ? b.moving : G.units[b.to];
-  const have = count(bp(W), u) + (W === 'a' ? countOf(b.moving, u) : 0); // идущие в атаку ещё не на карте
-  if (mine.length >= CAP || have >= UNIT[u].lim) {
-    b.notes.push(
-      `Саруман: ${UNIT[u].name.toLowerCase()} не помещается (лимит или нет места) и остаётся у противника.`
-    );
+  if (mine.length >= CAP) {
+    b.notes.push(`Саруман: на территории нет места — ${UNIT[u].name.toLowerCase()} остаётся у противника.`);
     return;
   }
   setSideUnits(
@@ -5892,13 +5889,14 @@ heroFx('Бурдур', {
     if (burdurOn(c)) m.sw += 1;
   }
 });
-// Болг: знаков меча столько, сколько сила карты противника (после всех изменений её силы)
+// Болг: знаков меча столько, какая сила напечатана на карте противника
 heroFx('Болг', {
-  afterCards(c, res) {
-    const n = res[c.o].card;
+  marks(c, m) {
+    const foe = cardOf(c.o),
+      n = foe ? foe[1] : 0;
     if (n <= 0) return;
-    res[c.s].sw += n;
-    res[c.s].hfx.push(`Болг: +${n} меч. (сила карты противника)`);
+    m.sw += n;
+    c.hfx.push(`Болг: +${n} меч. (сила на карте противника)`);
   },
   bot(c) {
     c.my += 1;
