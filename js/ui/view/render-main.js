@@ -170,6 +170,7 @@ function render() {
   const MPC = G ? mapPick() : null;
   const MS = !G && MSEL.on ? mselState() : null;
   paintTerritories(MPC, MS);
+  renderSeaRoutes();
   gU.innerHTML = '';
   if (MS) drawLobbyHomes(MS);
   if (G) drawUnitsAndOrders();

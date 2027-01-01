@@ -118,6 +118,11 @@ def game_tests(pg, errs):
        const homes=G.players.map(p=>homeT(p.f)); const r=[G.off.length>0, homes.every(h=>!isOff(h)), /вокруг фракций/.test(mapRowHtml('bots'))];
        BS.watch=false; MSEL.auto=null; mselSave(); resetGame(); return r; })()""")
     check('случайные фракции: карта вокруг выпавших фракций строится при старте', am == [True, True, True], am)
+    # морские пути Нуменора на карте: видны, если обе территории в партии
+    sea = ev("""(()=>{ newGame(['Нуменор','Линдон']); render(); const all=document.querySelectorAll('#sea .searoute').length;
+       resetGame(); newGame(['Нуменор','Линдон'], [T('Умбар')]); render(); const less=document.querySelectorAll('#sea .searoute').length;
+       resetGame(); return [all, less]; })()""")
+    check('морские пути Нуменора: три пути, выключенная гавань прячет свой', sea == [3, 2], sea)
     # просьбы боту-союзнику из чата
     ask = ev("""(()=>{ newGame(['Гондор','Рохан','Мордор','Харадрим']); botSetup({1:'normal',2:'normal',3:'normal'},0,[1,1,2,2]);
        const ally=botAskHtml(0,1), foe=botAskHtml(0,2); L2CHAT_TO=1; BOTASK={k:'coins',t:null}; botAskSend();

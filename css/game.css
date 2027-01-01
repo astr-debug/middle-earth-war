@@ -5704,3 +5704,14 @@ body.nogame #panel summary {
     serif;
   color: #bfae86;
 }
+
+/* морские пути (js/ui/view/sea-routes.js) */
+#sea .searoute {
+  fill: none;
+  stroke: #c0392b;
+  stroke-width: 11;
+  stroke-dasharray: 44 30;
+  stroke-linecap: round;
+  opacity: 0.85;
+  filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.6));
+}

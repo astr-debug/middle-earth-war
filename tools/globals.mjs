@@ -10,7 +10,7 @@ function files(dir) {
 }
 export function gameGlobals() {
   const names = new Set(['GAMEDATA']);
-  const src = [...files('js'), 'data/map.js', 'data/factions.js', 'data/heroes.js', 'data/cards.js', 'data/editor-init-map.js'];
+  const src = [...files('js'), 'data/map.js', 'data/factions.js', 'data/heroes.js', 'data/cards.js', 'data/editor-init-map.js', 'data/sea-routes.js'];
   for (const f of src) {
     const text = readFileSync(f, 'utf8');
     for (const m of text.matchAll(/^(?:async )?function\s+(\w+)/gm)) names.add(m[1]);
