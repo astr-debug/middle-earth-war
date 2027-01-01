@@ -163,6 +163,56 @@ test('герои: Бурдур удваивает карту, если у защ
   const { r, card } = fight('Бурдур', PLAIN);
   eq(r.a.card, card('a', 'Бурдур')[1] * 2, 'сила карты');
 });
+test('герои: Бурдур при атаке без приказа защиты получает ещё 1 меч', () => {
+  const { r, card } = fight('Бурдур', PLAIN);
+  eq(r.a.sw, card('a', 'Бурдур')[2] + 1, 'мечи');
+});
+test('герои: Болг — знаков меча столько, сколько сила карты противника', () => {
+  const { r, card } = fight('Болг', PLAIN);
+  eq(r.a.sw, card('a', 'Болг')[2] + r.d.card, 'мечи');
+});
+test('герои: Саруман — сила выбранного отряда у него; победил — отряд переходит к нему', () => {
+  const { E } = fight('Саруман', PLAIN, { aUnits: ['к', 'к'], dUnits: ['к'] });
+  const G = E.G,
+    b = G.battle,
+    to = b.to;
+  b.sarUnit = { side: 'a', idx: 0, u: 'к' };
+  const r = E.fns.calcCore();
+  eq([r.a.units, r.d.units], [6, 0], 'сила войск');
+  G.arrived = Array(E.N).fill(0); // в настоящей игре заводится фазой атак
+  E.fns.battleResolve();
+  eq([G.owner[to], [...G.units[to]].sort().join('')], [0, 'ккк'], 'кто владеет и чьи отряды');
+});
+test('герои: Саруман проиграл — отряд остаётся у противника', () => {
+  const { E } = fight('Саруман', PLAIN, { aUnits: ['п'], dUnits: ['к', 'э'] });
+  const G = E.G,
+    b = G.battle,
+    to = b.to;
+  b.sarUnit = { side: 'a', idx: 0, u: 'к' };
+  E.fns.battleResolve();
+  while (G.battle && G.battle.stage === 'kill') E.fns.killAnswer([...Array(G.battle.ask.n).keys()]);
+  eq([G.owner[to], [...G.units[to]].sort().join('')], [1, 'кэ'], 'защитник сохранил отряды');
+});
+test('герои: Сирен — игрок сам выбирает отряд противника', () => {
+  const { E } = fight('Сирен', PLAIN, { dUnits: ['п', 'к'] });
+  const b = E.G.battle;
+  b.stage = 'choice';
+  b.ask = { side: 'a', kind: 'siren' };
+  E.fns.answer(0);
+  eq([b.sirenUnit.idx, b.sirenUnit.u], [0, 'п'], 'выбран отряд');
+});
+test('герои: Тауриэль — проигравший сам выбирает, какой погибший отряд восстановить', () => {
+  const { E } = fight('Болг', 'Тауриэль', { aUnits: ['к', 'к', 'к'], dUnits: ['п', 'к'] });
+  const F = E.fns,
+    G = E.G;
+  G.arrived = Array(E.N).fill(0); // в настоящей игре заводится фазой атак
+  F.battleResolve();
+  eq(G.battle.stage, 'kill', 'сначала выбор погибших');
+  F.killAnswer([0, 1]);
+  eq([G.battle.stage, G.battle.ask.opts.join('')], ['restore', 'пк'], 'вопрос Тауриэли');
+  F.restoreAnswer('к');
+  eq(G.battle.surv.join(''), 'к', 'восстановлена кавалерия');
+});
 test('герои: Элендиль — мечи по своим отрядам, щиты по отрядам противника', () => {
   const { r, card } = fight('Элендиль', PLAIN, { aUnits: ['п', 'п', 'к'], dUnits: ['п', 'к'] });
   eq(r.a.sw, card('a', 'Элендиль')[2] + 3, 'мечи');

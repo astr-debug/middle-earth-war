@@ -19,7 +19,7 @@
 //    returnsAfterWin     — после победы карта возвращается на руку (Назгул пеший)
 //    returnsAfterUse     — вернулась на руку, если свойство сработало (Ори)
 //    alwaysReturns       — после боя всегда возвращается на руку (Фродо)
-//    restoresLost        — восстанавливает погибший отряд (Тауриэль)
+//    restoresLost        — после боя игрок может восстановить 1 погибший от мечей отряд (Тауриэль)
 //
 //  До подсчёта сил (по порядку трека Палантира):
 //    pre(c)   — вернуть PASS (свойство не сработало, идём к auto),
@@ -599,79 +599,55 @@ heroFx('Галион', { hand: { extraDecree: 1 } });
 // =====================================================================
 // Отряды на поле боя
 // =====================================================================
+// Сирен и Саруман: игрок сам выбирает отряд противника (любой, в том числе осадное орудие)
 heroFx('Сирен', {
-  auto(c) {
-    const { b, s, o } = c;
-    const L = sideUnits(o);
-    let bi = -1;
-    L.forEach((u, i) => {
-      if (bi < 0 || UNIT[u].str > UNIT[L[bi]].str) bi = i;
-    });
-    if (bi >= 0) {
-      b.sirenUnit = { side: o, idx: bi, u: L[bi], by: s };
-      b.notes.push(
-        `Сирен: сила отряда противника (${UNIT[L[bi]].name.toLowerCase()}) не учитывается; при победе он будет уничтожен.`
+  pre(c) {
+    if (!sideUnits(c.o).length) return PASS;
+    ask(
+      c.s,
+      'siren',
+      'Сирен: выберите отряд противника — его сила не учитывается, при победе он будет уничтожен.'
+    );
+    return STOP;
+  },
+  answers: {
+    siren(c, v) {
+      const u = v == null ? null : sideUnits(c.o)[v];
+      if (!u) return;
+      c.b.sirenUnit = { side: c.o, idx: v, u, by: c.s };
+      c.b.notes.push(
+        `Сирен: сила отряда противника (${UNIT[u].name.toLowerCase()}) не учитывается; при победе он будет уничтожен.`
       );
     }
   },
   bot(c) {
-    if (c.oppU.includes('п')) c.op -= 1;
+    c.op -= bestUnit(c.oppU);
   }
 });
 heroFx('Саруман', {
   pre(c) {
-    if (!sideUnits(c.o).some(u => u !== 'о')) return PASS;
+    if (!sideUnits(c.o).length) return PASS;
     ask(
       c.s,
       'saruman',
-      'Саруман: выберите отряд противника, который перейдёт на вашу сторону (кроме осадных орудий).'
+      'Саруман: выберите отряд противника — его сила в этом бою засчитывается вам; победите — он перейдёт к вам.'
     );
     return STOP;
   },
-  auto(c) {
-    const { b, s, o, me } = c;
-    const L = [...sideUnits(o)],
-      mine = [...sideUnits(s)];
-    for (const u of ['э', 'к', 'п']) {
-      const i = L.indexOf(u);
-      if (i >= 0 && mine.length < CAP && count(me, u) < UNIT[u].lim) {
-        L.splice(i, 1);
-        mine.push(u);
-        setSideUnits(o, L);
-        setSideUnits(s, mine);
-        b.notes.push(`Саруман переманивает отряд: ${UNIT[u].name.toLowerCase()}.`);
-        break;
-      }
-    }
-  },
   answers: {
     saruman(c, v) {
-      if (v == null) return;
-      const { b, s, o, me } = c;
-      const L = [...sideUnits(o)],
-        u = L[v];
-      if (!u || u === 'о') return;
-      const mine = [...sideUnits(s)];
-      if (mine.length < CAP && count(me, u) < UNIT[u].lim) {
-        L.splice(v, 1);
-        mine.push(u);
-        setSideUnits(o, L);
-        setSideUnits(s, mine);
-        b.notes.push(`Саруман переманивает отряд: ${UNIT[u].name.toLowerCase()}.`);
-      } else {
-        b.sarUnit = { side: s, idx: v, str: UNIT[u].str };
-        b.notes.push(
-          `Саруман: ${UNIT[u].name.toLowerCase()} сражается за ${fname(s)} в этом бою (лимит отрядов), после боя вернётся к владельцу.`
-        );
-      }
+      const u = v == null ? null : sideUnits(c.o)[v];
+      if (!u) return;
+      c.b.sarUnit = { side: c.s, idx: v, u };
+      c.b.notes.push(
+        `Саруман: сила отряда противника (${UNIT[u].name.toLowerCase()}) в этом бою засчитывается ${fname(c.s)}.`
+      );
     }
   },
   bot(c) {
-    if (c.mineU.length < CAP) {
-      const v = bestUnit(c.oppU);
-      c.op -= v;
-      c.my += v;
-    }
+    const v = bestUnit(c.oppU);
+    c.op -= v;
+    c.my += v;
   }
 });
 heroFx('Карш', {
@@ -1020,8 +996,25 @@ heroFx('Румил', {
     else if (inHand(c.me, 'Орофин')) m.sw += 2;
   }
 });
+// Бурдур: атака на территорию без приказа защиты — сила карты ×2 и 1 меч
+const burdurOn = c => c.s === 'a' && !(G.orders[c.b.to] && ORD[G.orders[c.b.to].k].t === 'D');
 heroFx('Бурдур', {
-  card: (c, v) => (c.s === 'a' && !(G.orders[c.b.to] && ORD[G.orders[c.b.to].k].t === 'D') ? v * 2 : v)
+  card: (c, v) => (burdurOn(c) ? v * 2 : v),
+  marks(c, m) {
+    if (burdurOn(c)) m.sw += 1;
+  }
+});
+// Болг: знаков меча столько, сколько сила карты противника (после всех изменений её силы)
+heroFx('Болг', {
+  afterCards(c, res) {
+    const n = res[c.o].card;
+    if (n <= 0) return;
+    res[c.s].sw += n;
+    res[c.s].hfx.push(`Болг: +${n} меч. (сила карты противника)`);
+  },
+  bot(c) {
+    c.my += 1;
+  }
 });
 heroFx('Древобород', {
   card(c, v) {

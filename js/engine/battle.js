@@ -384,7 +384,7 @@ function sideUnitsPower(c) {
     units += c.unitVal(u, true);
   });
   if (b.salemeUnit && b.salemeUnit.side === s) units += b.salemeUnit.str;
-  if (b.sarUnit && b.sarUnit.side === s) units += b.sarUnit.str;
+  if (b.sarUnit && b.sarUnit.side === s) units += c.unitVal(b.sarUnit.u, false);
   return units;
 }
 function supportPower(c, noSup) {
@@ -649,6 +649,7 @@ function battleResolve() {
     lostFoot: 0,
     before: sideUnits(L).length
   };
+  sarumanTakes(W);
   const victims = sideUnits(L);
   loss = Math.min(loss, victims.length);
   if (loss > 0) {
@@ -672,7 +673,56 @@ function killAnswer(idx) {
   b.res.lostFoot = dead.filter(u => u === 'п').length;
   b.res.lost = dead;
   b.ask = null;
+  restoreAskOrGo();
+}
+// Тауриэль: проигравший сам выбирает, какой погибший от мечей отряд восстановить (или никакой)
+function restoreOptions(side) {
+  const R = G.battle.res;
+  if (!hasFx(side, 'restoresLost') || !R.lost || !R.lost.length) return [];
+  const me = bp(side);
+  return [...new Set(R.lost)].filter(u => count(me, u) < UNIT[u].lim);
+}
+function restoreAskOrGo() {
+  const b = G.battle,
+    L = b.res.L,
+    opts = restoreOptions(L);
+  if (!opts.length) return resolve2();
+  b.stage = 'restore';
+  b.ask = { side: L, kind: 'restore', opts };
+  return gate(bp(L), 'Тауриэль: какой погибший отряд восстановить?');
+}
+function restoreAnswer(u) {
+  const b = G.battle;
+  b.restoreU = b.ask.opts.includes(u) ? u : null;
+  b.ask = null;
   resolve2();
+}
+// Саруман: если его сторона победила, выбранный отряд противника переходит к ней
+// (если поместится на территорию и не превысит лимит отрядов; иначе остаётся у противника)
+function sarumanTakes(W) {
+  const b = G.battle,
+    sr = b.sarUnit;
+  if (!sr || sr.side !== W) return;
+  const L = OTH(W),
+    list = sideUnits(L),
+    u = list[sr.idx];
+  if (u !== sr.u) return;
+  const mine = W === 'a' ? b.moving : G.units[b.to];
+  const have = count(bp(W), u) + (W === 'a' ? countOf(b.moving, u) : 0); // идущие в атаку ещё не на карте
+  if (mine.length >= CAP || have >= UNIT[u].lim) {
+    b.notes.push(
+      `Саруман: ${UNIT[u].name.toLowerCase()} не помещается (лимит или нет места) и остаётся у противника.`
+    );
+    return;
+  }
+  setSideUnits(
+    L,
+    list.filter((_, i) => i !== sr.idx)
+  );
+  if (W === 'a') b.moving = [...b.moving, u];
+  else G.units[b.to] = [...G.units[b.to], u];
+  b.notes.push(`Саруман: ${UNIT[u].name.toLowerCase()} переходит к ${fname(W)}.`);
+  b.sarUnit = null; // отряд уже у Сарумана — дальше считается как свой
 }
 function resolve2() {
   const b = G.battle,
@@ -913,13 +963,8 @@ function sirenKill(surv, winSide) {
   return surv;
 }
 function taurielPick(side) {
-  const b = G.battle,
-    R = b.res;
-  if (!hasFx(side, 'restoresLost') || !R.lost || !R.lost.length) return null;
-  const me = bp(side);
-  for (const u of ['э', 'к', 'п'])
-    if (u !== 'о' && R.lost.includes(u) && count(me, u) < UNIT[u].lim) return u;
-  return null;
+  const b = G.battle;
+  return b.res.L === side && b.restoreU ? b.restoreU : null;
 }
 function retreatOptions(t, pi, exclude) {
   return [...ADJ[t]].filter(

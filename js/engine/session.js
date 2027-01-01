@@ -163,6 +163,7 @@ function skipBattleStep(b) {
     pickCard(i);
   } else if (b.stage === 'choice') answer(null);
   else if (b.stage === 'kill') killAnswer([...Array(b.ask.n).keys()]);
+  else if (b.stage === 'restore') restoreAnswer(b.ask.opts[0]);
   else if (b.stage === 'retreat') retreatAnswer(b.ask.opts[0]);
   else if (b.stage === 'post') postAnswer(null);
   else if (b.stage === 'reveal') battleResolve();

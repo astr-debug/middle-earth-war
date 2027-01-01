@@ -217,14 +217,8 @@ const BOT_ANSWERS = {
       );
     return botCmd('answer', []);
   },
-  saruman: ({ b, a, s, o, me, p, f, oc, pi }) => {
-    const L = sideUnits(o);
-    let bi = -1;
-    L.forEach((u, i) => {
-      if (u !== 'о' && (bi < 0 || UNIT[u].str > UNIT[L[bi]].str)) bi = i;
-    });
-    return botCmd('answer', bi < 0 ? null : bi);
-  },
+  saruman: ({ b, a, s, o, me, p, f, oc, pi }) => botCmd('answer', botStrongestFoe(o)),
+  siren: ({ b, a, s, o, me, p, f, oc, pi }) => botCmd('answer', botStrongestFoe(o)),
   karsh: ({ b, a, s, o, me, p, f, oc, pi }) => {
     const L = sideUnits(o);
     let bi = -1;
@@ -240,6 +234,19 @@ const BOT_ANSWERS = {
     return botCmd('answer', null);
   }
 };
+// Самый сильный отряд противника (номер в его списке) — для Сирена и Сарумана
+function botStrongestFoe(o) {
+  const L = sideUnits(o);
+  let bi = -1;
+  L.forEach((u, i) => {
+    if (bi < 0 || UNIT[u].str > UNIT[L[bi]].str) bi = i;
+  });
+  return bi < 0 ? null : bi;
+}
+// Тауриэль: восстановить самый сильный из погибших
+function botRestorePick(opts) {
+  return [...opts].sort((x, y) => UNIT[y].str - UNIT[x].str)[0];
+}
 function botAnswer(pi) {
   const b = G.battle,
     a = b.ask,

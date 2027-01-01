@@ -3,33 +3,34 @@
 let UP = null;
 // Выбор отрядов фигурками: настройка для каждого вида вопроса (C — что показать, остальное — бой и стороны)
 const UP_KINDS = {
-  saruman: (C, { b, a, s, o, me, coins }) => {
-    C.rows = [{ k: 'en', max: 1, dis: u => (u === 'о' ? 'Осадные орудия Саруман не переманивает' : '') }];
+  saruman: (C, { b, s, o }) => {
+    C.rows = [{ k: 'en', max: 1 }];
     C.ok = () => UP.en.length === 1;
     C.go = 'answer(UP.en[0])';
-    C.lab = 'Переманить';
+    C.lab = 'Выбрать';
     C.keepEn = true;
-    const L = sideUnits(o),
-      mine = sideUnits(s);
-    if (UP.en.length) {
-      const u = L[UP.en[0]],
-        perm = mine.length < CAP && count(me, u) < UNIT[u].lim;
-      const why =
-        count(me, u) >= UNIT[u].lim
-          ? `лимит: ${UNIT[u].name.toLowerCase()} у вас уже ${count(me, u)} из ${UNIT[u].lim}`
-          : `на территории нет места (максимум ${CAP} отряда)`;
-      C.extra = perm
-        ? 'Отряд перейдёт к вам насовсем.'
-        : `${why[0].toUpperCase() + why.slice(1)} — отряд сражается за вас только в этом бою, потом вернётся к владельцу.`;
-    }
+    C.extra =
+      'Сила отряда в этом бою засчитывается вам. Победите — отряд перейдёт к вам, проиграете — останется у противника.';
     C.tmp = () => {
       const v = b.sarUnit;
-      if (UP.en.length) {
-        const u = L[UP.en[0]];
-        b.sarUnit = { side: s, idx: UP.en[0], str: UNIT[u].str };
-      }
+      if (UP.en.length) b.sarUnit = { side: s, idx: UP.en[0], u: sideUnits(o)[UP.en[0]] };
       return () => {
         b.sarUnit = v;
+      };
+    };
+  },
+  siren: (C, { b, s, o }) => {
+    C.rows = [{ k: 'en', max: 1 }];
+    C.ok = () => UP.en.length === 1;
+    C.go = 'answer(UP.en[0])';
+    C.lab = 'Выбрать';
+    C.keepEn = true;
+    C.extra = 'Сила отряда не учитывается в этом бою. Победите — отряд будет уничтожен.';
+    C.tmp = () => {
+      const v = b.sirenUnit;
+      if (UP.en.length) b.sirenUnit = { side: o, idx: UP.en[0], u: sideUnits(o)[UP.en[0]], by: s };
+      return () => {
+        b.sirenUnit = v;
       };
     };
   },

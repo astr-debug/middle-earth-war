@@ -415,6 +415,7 @@ function overlapsOf(id) {
 // ---------- отрисовка ----------
 function renderAll() {
   renderTerr();
+  renderSea();
   renderAdj();
   renderNodes();
   renderTmp();
@@ -558,7 +559,8 @@ function renderHint() {
     adj:
       tmp && tmp.a
         ? `Щёлкните по второй территории, чтобы связать её с «${esc(T(tmp.a).name)}» или разорвать связь. Esc — отмена.`
-        : 'Линии показывают соседей: белые — по общей границе, зелёные пунктирные — добавлены вручную, красные — убраны вручную. Щёлкните по двум территориям, чтобы связать или разорвать.'
+        : 'Линии показывают соседей: белые — по общей границе, зелёные пунктирные — добавлены вручную, красные — убраны вручную. Щёлкните по двум территориям, чтобы связать или разорвать.',
+    sea: seaHint()
   };
   $('hint').innerHTML = H[mode];
   document
@@ -567,6 +569,11 @@ function renderHint() {
 }
 function renderSide() {
   const box = $('props');
+  $('propsH').textContent = mode === 'sea' ? 'Морские пути' : 'Выбранная территория';
+  if (mode === 'sea') {
+    seaSide(box);
+    return renderChecks();
+  }
   const t = selT && T(selT);
   if (!t) {
     box.innerHTML = '<p class="dim">Территория не выбрана. Нажмите на неё на карте (инструмент «Выбор»).</p>';
@@ -776,6 +783,7 @@ function help(show) {
 function setMode(m) {
   mode = m;
   tmp = null;
+  seaPick = null;
   selN = null;
   renderAll();
 }
@@ -1479,6 +1487,7 @@ function addPointAt(e) {
 function clickMap(e) {
   const [x, y] = toMap(e);
   const k = pxK();
+  if (mode === 'sea') return seaClick(x, y);
   if (mode === 'sel' || (mode === 'pts' && !e.target.dataset.n)) {
     const t = terrAt(x, y);
     if (mode === 'pts' && !t) return;
@@ -1571,7 +1580,7 @@ window.addEventListener('keydown', e => {
     tmp = null;
     renderAll();
   }
-  const M = { 1: 'sel', 2: 'pts', 3: 'cut', 4: 'merge', 5: 'draw', 6: 'adj', 7: 'redraw' };
+  const M = { 1: 'sel', 2: 'pts', 3: 'cut', 4: 'merge', 5: 'draw', 6: 'adj', 7: 'redraw', 8: 'sea' };
   if (M[e.key] && !e.ctrlKey) setMode(M[e.key]);
   if ((e.key === 'Delete' || e.key === 'Backspace') && mode === 'pts' && selN != null) {
     e.preventDefault();
@@ -1702,6 +1711,7 @@ function exportData() {
     add: S.adjAdd.map(([a, b]) => [idx.get(a), idx.get(b)]),
     del: S.adjDel.map(([a, b]) => [idx.get(a), idx.get(b)])
   };
+  out.seaRoutes = seaExport();
   return out;
 }
 function download() {
@@ -1742,6 +1752,7 @@ function importFile(f) {
       const ids = S.terr.map(t => t.id);
       S.adjAdd = ((d.manual && d.manual.add) || []).map(([a, b]) => [ids[a], ids[b]]);
       S.adjDel = ((d.manual && d.manual.del) || []).map(([a, b]) => [ids[a], ids[b]]);
+      S.sea = seaImport(d.seaRoutes);
       if (d.background && d.background.data) {
         BG = d.background;
         idbSet('bg', BG);
@@ -1763,7 +1774,7 @@ function blankMap() {
   )
     return;
   begin();
-  S = { v: 1, nodes: [], terr: [], adjAdd: [], adjDel: [] };
+  S = { v: 1, nodes: [], terr: [], adjAdd: [], adjDel: [], sea: [] };
   selT = null;
   selN = null;
   mode = 'draw';
@@ -1809,6 +1820,7 @@ function resetMap() {
   } catch (e) {}
   S = d && d.terr ? d : fromInit();
   maxUid();
+  seaInit();
   PRE = snap();
   fitView();
   renderAll();

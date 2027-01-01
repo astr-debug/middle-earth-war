@@ -9,6 +9,16 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FIX_HOME = {'Люди Востока': 'Харадрим', 'Лихолесье': 'Чернолесье', 'Нуминор': 'Нуменор'}  # старые названия фракций в файлах редактора
 FIX_NAME = {'Нуминор': 'Нуменор'}  # старые названия территорий
 
+SEA_HEAD = open(os.path.join(ROOT, 'data/sea-routes.js'), encoding='utf-8').read().split('const SEA_ROUTES')[0]
+
+def write_sea(routes, names):
+    """Морские пути из файла редактора → data/sea-routes.js (в старом файле их нет — оставляем как есть)."""
+    if routes is None: return
+    routes = [r for r in routes if r['a'] in names and r['b'] in names]
+    open(os.path.join(ROOT, 'data/sea-routes.js'), 'w', encoding='utf-8').write(
+        SEA_HEAD + 'const SEA_ROUTES = ' + json.dumps(routes, ensure_ascii=False, indent=2) + ';\n')
+    print(f'Морских путей: {len(routes)}.')
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('karta'); ap.add_argument('--rename', action='append', default=[], help='индекс=новое имя')
     a = ap.parse_args(); k = json.load(open(a.karta, encoding='utf-8'))
@@ -31,6 +41,7 @@ def main():
     init = {'nodes': nodes, 'rings': [t['ring'] for t in T], 'orig': gd['adj'], 'names': names, 'pt': gd['pt'], 'castles': castles,
             'homes': {names[i]: FIX_HOME.get(t['home'], t['home']) for i, t in enumerate(T) if t.get('home')}, 'factions': old['factions']}
     open(red, 'w', encoding='utf-8').write(r[:i] + json.dumps(init, ensure_ascii=False, separators=(',', ':')) + ';' + r[e:])
+    write_sea(k.get('seaRoutes'), names)
     print(f'Карта: {len(names)} территорий, {len(gd["adj"])} соседств, замков {len(castles)}.')
     print('Родовые земли в файле:', {names[i]: FIX_HOME.get(t['home'], t['home']) for i, t in enumerate(T) if t.get('home')})
     print('Проверьте FACTIONS[…].home в data/factions.js и прогоните тесты: python3 tests/run_tests.py')

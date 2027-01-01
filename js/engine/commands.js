@@ -52,6 +52,11 @@ const COMMANDS = {
     when: () => battleStage('kill'),
     run: (pi, [idx]) => killAnswer(cmdArr(idx).map(cmdInt))
   },
+  restoreAnswer: {
+    who: 'decider',
+    when: () => battleStage('restore'),
+    run: (pi, [u]) => restoreAnswer(typeof u === 'string' ? u : null)
+  },
   retreatAnswer: {
     who: 'decider',
     when: () => battleStage('retreat'),

@@ -249,13 +249,13 @@ const HEROES = {
   ],
   'Мглистые горы': [
     ['Азог', 3, 0, 0, 'Удвойте бонусы всех своих приказов в этом сражении'],
-    ['Болг', 2, 1, 0, ''],
+    ['Болг', 2, 0, 0, 'Вы получаете знаки меча равные силе карты противника'],
     [
       'Бурдур',
       2,
       0,
       0,
-      'При атаке на территорию без приказа защиты противника, сила вашей карты удваивается'
+      'При атаке на территорию без приказа защиты противника, сила вашей карты удваивается и вы получаете 1 знак меча'
     ],
     ['Горкил', 1, 0, 0, 'Атакуя, заберите 1 монету у противника'],
     [
@@ -496,7 +496,7 @@ const HEROES = {
       0,
       0,
       0,
-      'Немедленно замените один любой отряд противника на оспариваемой территории своим, не действует на осадные орудия'
+      'Сила одного отряда противника в этом сражении засчитывается вам, а не противнику в этом сражении, если вы одержали победу, то этот отряд отходит к вам, если проиграли, то остается у противника.'
     ]
   ],
   Арнор: [
@@ -629,7 +629,7 @@ const HEROES = {
 
 // ---- data/cards.js ----
 // Картинки карт героев для игры (ui/cards/<код>.webp). CARDV — метка версии (ставит tools/build.py).
-const CARDV='05093c4b';
+const CARDV='fe9e2b2c';
 const CARDIMG={"Имладрис|Элладан": "04_3", "Харадрим|Мухад": "12_2", "Арнор|Арведуи": "10_2", "Мордор|Назгул на твари": "08_0", "Мглистые горы|Горкил": "n4_misty_3", "Мордор|Назгул пеший": "08_2", "Арнор|Арафант": "10_4", "Мглистые горы|Голлум": "n4_misty_6", "Харадрим|Кастамир": "12_3", "Лотлориэн|Галадриэль": "06_6t", "Лотлориэн|Древобород": "06_1", "Изенгард|Углук": "n4_isengard_2", "Арнор|Исильдур": "10_1", "Мордор|Голос Саурона": "08_3", "Чернолесье|Трандуил": "05_0", "Харадрим|Суладан": "12_0t", "Имладрис|Эрестор": "04_6", "Мглистые горы|Азог": "n4_misty_0", "Арнор|Элендиль": "10_0", "Гондор|Берегонд": "02_4", "Рохан|Гамлинг": "n4_rohan_4", "Рохан|Эомер": "n4_rohan_1", "Арнор|Ундулус": "10_5", "Изенгард|Вульфгар": "n4_isengard_3", "Рохан|Теодред": "n4_rohan_2", "Чернолесье|Тауриэль": "05_3t", "Ангмар|Король чародей": "11_0", "Гондор|Арагорн": "02_0", "Харадрим|Алатар": "12_6t", "Изенгард|Маухур": "n4_isengard_4", "Ангмар|Халдар": "11_3", "Ангмар|Гольфимбул": "11_4", "Харадрим|Поландо": "12_5", "Чернолесье|Беорн": "05_2", "Мордор|Гришнак": "08_5", "Мглистые горы|Дрогот": "n4_misty_5", "Чернолесье|Радагаст": "05_6t", "Рохан|Теоден": "n4_rohan_0", "Рохан|Эовин": "n4_rohan_5", "Гондор|Дэнетор": "02_5", "Мордор|Назгул на коне": "08_1", "Ангмар|Рогаш": "11_2", "Харадрим|Салеме": "12_4", "Рохан|Хама": "n4_rohan_3", "Изенгард|Грима": "n4_isengard_5", "Арнор|Мальбет": "10_6", "Ангмар|Карш": "11_5", "Лотлориэн|Румил": "06_3", "Рохан|Ган-Бури-Ган": "n4_rohan_6", "Чернолесье|Леголас": "05_1", "Изенгард|Шарку": "n4_isengard_1", "Мордор|Саурон": "08_6", "Чернолесье|Галион": "05_5", "Мглистые горы|Бурдур": "n4_misty_2", "Изенгард|Лурц": "n4_isengard_0", "Арнор|Аранарт": "10_3", "Лотлориэн|Келеборн": "06_5", "Мглистые горы|Болг": "n4_misty_1", "Имладрис|Гвайхир": "04_1", "Харадрим|Гунбатар": "12_1", "Гондор|Боромир": "02_1", "Имладрис|Элрохир": "04_4", "Гондор|Фарамир": "02_2", "Гондор|Гэндальф": "02_6t", "Имладрис|Арвен": "04_5t", "Мглистые горы|Гробок": "n4_misty_4", "Изенгард|Саруман": "n4_isengard_6", "Мордор|Готмог": "08_4", "Имладрис|Глорфиндел": "04_2", "Лотлориэн|Халдир": "06_2", "Имладрис|Элронд": "04_0", "Лотлориэн|Орофин": "06_4", "Гондор|Имрахиль": "02_3", "Чернолесье|Сирен": "05_4", "Ангмар|Моргамир": "11_1", "Лотлориэн|Амрот": "06_0", "Ангмар|Гульматар": "11_6", "Линдон|Гиль-галад": "n4_lindon_0", "Линдон|Кирдан": "n4_lindon_1", "Линдон|Келебримбор": "n4_lindon_2", "Линдон|Аранвион": "n4_lindon_3", "Линдон|Гилдор": "n4_lindon_4", "Линдон|Галдор": "n4_lindon_5", "Линдон|Пенголод": "n4_lindon_6", "Синие горы|Торин II Дубощит": "n4_bluemts_0", "Синие горы|Фили": "n4_bluemts_1", "Синие горы|Кили": "n4_bluemts_2", "Синие горы|Двалин": "n4_bluemts_3", "Синие горы|Оин": "n4_bluemts_4", "Синие горы|Бифур, Бофур, Бомбур": "n4_bluemts_5", "Синие горы|Ори": "n4_bluemts_6", "Железные холмы|Даин II Железностоп": "n4_ironhills_0", "Железные холмы|Грор": "n4_ironhills_1", "Железные холмы|Фрор": "n4_ironhills_2", "Железные холмы|Нарин": "n4_ironhills_3", "Железные холмы|Мурин": "n4_ironhills_4", "Железные холмы|Драр": "n4_ironhills_5", "Железные холмы|Торин III Каменный Шлем": "n4_ironhills_6", "Эребор|Трор": "n4_erebor_0", "Эребор|Траин II": "n4_erebor_1", "Эребор|Гимли": "n4_erebor_2", "Эребор|Глоин": "n4_erebor_3", "Эребор|Бард": "n4_erebor_4", "Эребор|Дрозд Эребора": "n4_erebor_5", "Эребор|Балин": "n4_erebor_6", "Хоббиты|Бандобрас": "n4_hobbits_0", "Хоббиты|Сэмвайз": "n4_hobbits_1", "Хоббиты|Фродо": "n4_hobbits_2", "Хоббиты|Мериадок": "n4_hobbits_3", "Хоббиты|Перегрин": "n4_hobbits_4", "Хоббиты|Бильбо": "n4_hobbits_5", "Хоббиты|Том Бомбадил": "n4_hobbits_6", "Нуменор|Эльрос Тар-Миньятур": "n4_numenor_0", "Нуменор|Ар-Фаразон Золотой": "n4_numenor_1", "Нуменор|Кирьятур": "n4_numenor_2", "Нуменор|Тар-Альдарион": "n4_numenor_3", "Нуменор|Тар-Минастир": "n4_numenor_4", "Нуменор|Тар-Палантир": "n4_numenor_5", "Нуменор|Амандиль": "n4_numenor_6"};
 
 // ---- js/engine/core.js ----
@@ -1880,7 +1880,7 @@ function sideUnitsPower(c) {
     units += c.unitVal(u, true);
   });
   if (b.salemeUnit && b.salemeUnit.side === s) units += b.salemeUnit.str;
-  if (b.sarUnit && b.sarUnit.side === s) units += b.sarUnit.str;
+  if (b.sarUnit && b.sarUnit.side === s) units += c.unitVal(b.sarUnit.u, false);
   return units;
 }
 function supportPower(c, noSup) {
@@ -2145,6 +2145,7 @@ function battleResolve() {
     lostFoot: 0,
     before: sideUnits(L).length
   };
+  sarumanTakes(W);
   const victims = sideUnits(L);
   loss = Math.min(loss, victims.length);
   if (loss > 0) {
@@ -2168,7 +2169,56 @@ function killAnswer(idx) {
   b.res.lostFoot = dead.filter(u => u === 'п').length;
   b.res.lost = dead;
   b.ask = null;
+  restoreAskOrGo();
+}
+// Тауриэль: проигравший сам выбирает, какой погибший от мечей отряд восстановить (или никакой)
+function restoreOptions(side) {
+  const R = G.battle.res;
+  if (!hasFx(side, 'restoresLost') || !R.lost || !R.lost.length) return [];
+  const me = bp(side);
+  return [...new Set(R.lost)].filter(u => count(me, u) < UNIT[u].lim);
+}
+function restoreAskOrGo() {
+  const b = G.battle,
+    L = b.res.L,
+    opts = restoreOptions(L);
+  if (!opts.length) return resolve2();
+  b.stage = 'restore';
+  b.ask = { side: L, kind: 'restore', opts };
+  return gate(bp(L), 'Тауриэль: какой погибший отряд восстановить?');
+}
+function restoreAnswer(u) {
+  const b = G.battle;
+  b.restoreU = b.ask.opts.includes(u) ? u : null;
+  b.ask = null;
   resolve2();
+}
+// Саруман: если его сторона победила, выбранный отряд противника переходит к ней
+// (если поместится на территорию и не превысит лимит отрядов; иначе остаётся у противника)
+function sarumanTakes(W) {
+  const b = G.battle,
+    sr = b.sarUnit;
+  if (!sr || sr.side !== W) return;
+  const L = OTH(W),
+    list = sideUnits(L),
+    u = list[sr.idx];
+  if (u !== sr.u) return;
+  const mine = W === 'a' ? b.moving : G.units[b.to];
+  const have = count(bp(W), u) + (W === 'a' ? countOf(b.moving, u) : 0); // идущие в атаку ещё не на карте
+  if (mine.length >= CAP || have >= UNIT[u].lim) {
+    b.notes.push(
+      `Саруман: ${UNIT[u].name.toLowerCase()} не помещается (лимит или нет места) и остаётся у противника.`
+    );
+    return;
+  }
+  setSideUnits(
+    L,
+    list.filter((_, i) => i !== sr.idx)
+  );
+  if (W === 'a') b.moving = [...b.moving, u];
+  else G.units[b.to] = [...G.units[b.to], u];
+  b.notes.push(`Саруман: ${UNIT[u].name.toLowerCase()} переходит к ${fname(W)}.`);
+  b.sarUnit = null; // отряд уже у Сарумана — дальше считается как свой
 }
 function resolve2() {
   const b = G.battle,
@@ -2409,13 +2459,8 @@ function sirenKill(surv, winSide) {
   return surv;
 }
 function taurielPick(side) {
-  const b = G.battle,
-    R = b.res;
-  if (!hasFx(side, 'restoresLost') || !R.lost || !R.lost.length) return null;
-  const me = bp(side);
-  for (const u of ['э', 'к', 'п'])
-    if (u !== 'о' && R.lost.includes(u) && count(me, u) < UNIT[u].lim) return u;
-  return null;
+  const b = G.battle;
+  return b.res.L === side && b.restoreU ? b.restoreU : null;
 }
 function retreatOptions(t, pi, exclude) {
   return [...ADJ[t]].filter(
@@ -2664,7 +2709,8 @@ function decider() {
     if (b.stage === 'cardD') return b.def;
     if (b.stage === 'repick') return bp(b.repickSide);
     if (b.stage === 'choice') return b.ask.kind === 'consent' ? b.ask.who : bp(b.ask.side);
-    if (b.stage === 'kill' || b.stage === 'retreat' || b.stage === 'post') return bp(b.ask.side);
+    if (b.stage === 'kill' || b.stage === 'restore' || b.stage === 'retreat' || b.stage === 'post')
+      return bp(b.ask.side);
     if (b.stage === 'reveal') return b.att;
     return null;
   }
@@ -3700,14 +3746,8 @@ const BOT_ANSWERS = {
       );
     return botCmd('answer', []);
   },
-  saruman: ({ b, a, s, o, me, p, f, oc, pi }) => {
-    const L = sideUnits(o);
-    let bi = -1;
-    L.forEach((u, i) => {
-      if (u !== 'о' && (bi < 0 || UNIT[u].str > UNIT[L[bi]].str)) bi = i;
-    });
-    return botCmd('answer', bi < 0 ? null : bi);
-  },
+  saruman: ({ b, a, s, o, me, p, f, oc, pi }) => botCmd('answer', botStrongestFoe(o)),
+  siren: ({ b, a, s, o, me, p, f, oc, pi }) => botCmd('answer', botStrongestFoe(o)),
   karsh: ({ b, a, s, o, me, p, f, oc, pi }) => {
     const L = sideUnits(o);
     let bi = -1;
@@ -3723,6 +3763,19 @@ const BOT_ANSWERS = {
     return botCmd('answer', null);
   }
 };
+// Самый сильный отряд противника (номер в его списке) — для Сирена и Сарумана
+function botStrongestFoe(o) {
+  const L = sideUnits(o);
+  let bi = -1;
+  L.forEach((u, i) => {
+    if (bi < 0 || UNIT[u].str > UNIT[L[bi]].str) bi = i;
+  });
+  return bi < 0 ? null : bi;
+}
+// Тауриэль: восстановить самый сильный из погибших
+function botRestorePick(opts) {
+  return [...opts].sort((x, y) => UNIT[y].str - UNIT[x].str)[0];
+}
 function botAnswer(pi) {
   const b = G.battle,
     a = b.ask,
@@ -4107,6 +4160,7 @@ function botAct() {
     if (b.stage === 'repick') return botCmd('pickCard', botPickCard(b.repickSide, pi));
     if (b.stage === 'choice') return botAnswer(pi);
     if (b.stage === 'kill') return botKill(pi);
+    if (b.stage === 'restore') return botCmd('restoreAnswer', botRestorePick(b.ask.opts));
     if (b.stage === 'retreat') return botRetreat(pi);
     if (b.stage === 'post') return botPost(pi);
     if (b.stage === 'reveal') {
@@ -4136,6 +4190,7 @@ function botFallback() {
         b.ask.kind === 'alatar' ? [] : b.ask.kind === 'coins' || b.ask.kind === 'gulmatar' ? 0 : null
       );
     if (b.stage === 'kill') return botCmd('killAnswer', [...Array(b.ask.n).keys()]);
+    if (b.stage === 'restore') return botCmd('restoreAnswer', b.ask.opts[0]);
     if (b.stage === 'retreat') return botCmd('retreatAnswer', b.ask.opts[0]);
     if (b.stage === 'post') return botCmd('postAnswer', null);
     if (b.stage === 'reveal') return botCmd('battleResolve');
@@ -4852,7 +4907,7 @@ function elrondBottom() {
 //    returnsAfterWin     — после победы карта возвращается на руку (Назгул пеший)
 //    returnsAfterUse     — вернулась на руку, если свойство сработало (Ори)
 //    alwaysReturns       — после боя всегда возвращается на руку (Фродо)
-//    restoresLost        — восстанавливает погибший отряд (Тауриэль)
+//    restoresLost        — после боя игрок может восстановить 1 погибший от мечей отряд (Тауриэль)
 //
 //  До подсчёта сил (по порядку трека Палантира):
 //    pre(c)   — вернуть PASS (свойство не сработало, идём к auto),
@@ -5432,79 +5487,55 @@ heroFx('Галион', { hand: { extraDecree: 1 } });
 // =====================================================================
 // Отряды на поле боя
 // =====================================================================
+// Сирен и Саруман: игрок сам выбирает отряд противника (любой, в том числе осадное орудие)
 heroFx('Сирен', {
-  auto(c) {
-    const { b, s, o } = c;
-    const L = sideUnits(o);
-    let bi = -1;
-    L.forEach((u, i) => {
-      if (bi < 0 || UNIT[u].str > UNIT[L[bi]].str) bi = i;
-    });
-    if (bi >= 0) {
-      b.sirenUnit = { side: o, idx: bi, u: L[bi], by: s };
-      b.notes.push(
-        `Сирен: сила отряда противника (${UNIT[L[bi]].name.toLowerCase()}) не учитывается; при победе он будет уничтожен.`
+  pre(c) {
+    if (!sideUnits(c.o).length) return PASS;
+    ask(
+      c.s,
+      'siren',
+      'Сирен: выберите отряд противника — его сила не учитывается, при победе он будет уничтожен.'
+    );
+    return STOP;
+  },
+  answers: {
+    siren(c, v) {
+      const u = v == null ? null : sideUnits(c.o)[v];
+      if (!u) return;
+      c.b.sirenUnit = { side: c.o, idx: v, u, by: c.s };
+      c.b.notes.push(
+        `Сирен: сила отряда противника (${UNIT[u].name.toLowerCase()}) не учитывается; при победе он будет уничтожен.`
       );
     }
   },
   bot(c) {
-    if (c.oppU.includes('п')) c.op -= 1;
+    c.op -= bestUnit(c.oppU);
   }
 });
 heroFx('Саруман', {
   pre(c) {
-    if (!sideUnits(c.o).some(u => u !== 'о')) return PASS;
+    if (!sideUnits(c.o).length) return PASS;
     ask(
       c.s,
       'saruman',
-      'Саруман: выберите отряд противника, который перейдёт на вашу сторону (кроме осадных орудий).'
+      'Саруман: выберите отряд противника — его сила в этом бою засчитывается вам; победите — он перейдёт к вам.'
     );
     return STOP;
   },
-  auto(c) {
-    const { b, s, o, me } = c;
-    const L = [...sideUnits(o)],
-      mine = [...sideUnits(s)];
-    for (const u of ['э', 'к', 'п']) {
-      const i = L.indexOf(u);
-      if (i >= 0 && mine.length < CAP && count(me, u) < UNIT[u].lim) {
-        L.splice(i, 1);
-        mine.push(u);
-        setSideUnits(o, L);
-        setSideUnits(s, mine);
-        b.notes.push(`Саруман переманивает отряд: ${UNIT[u].name.toLowerCase()}.`);
-        break;
-      }
-    }
-  },
   answers: {
     saruman(c, v) {
-      if (v == null) return;
-      const { b, s, o, me } = c;
-      const L = [...sideUnits(o)],
-        u = L[v];
-      if (!u || u === 'о') return;
-      const mine = [...sideUnits(s)];
-      if (mine.length < CAP && count(me, u) < UNIT[u].lim) {
-        L.splice(v, 1);
-        mine.push(u);
-        setSideUnits(o, L);
-        setSideUnits(s, mine);
-        b.notes.push(`Саруман переманивает отряд: ${UNIT[u].name.toLowerCase()}.`);
-      } else {
-        b.sarUnit = { side: s, idx: v, str: UNIT[u].str };
-        b.notes.push(
-          `Саруман: ${UNIT[u].name.toLowerCase()} сражается за ${fname(s)} в этом бою (лимит отрядов), после боя вернётся к владельцу.`
-        );
-      }
+      const u = v == null ? null : sideUnits(c.o)[v];
+      if (!u) return;
+      c.b.sarUnit = { side: c.s, idx: v, u };
+      c.b.notes.push(
+        `Саруман: сила отряда противника (${UNIT[u].name.toLowerCase()}) в этом бою засчитывается ${fname(c.s)}.`
+      );
     }
   },
   bot(c) {
-    if (c.mineU.length < CAP) {
-      const v = bestUnit(c.oppU);
-      c.op -= v;
-      c.my += v;
-    }
+    const v = bestUnit(c.oppU);
+    c.op -= v;
+    c.my += v;
   }
 });
 heroFx('Карш', {
@@ -5853,8 +5884,25 @@ heroFx('Румил', {
     else if (inHand(c.me, 'Орофин')) m.sw += 2;
   }
 });
+// Бурдур: атака на территорию без приказа защиты — сила карты ×2 и 1 меч
+const burdurOn = c => c.s === 'a' && !(G.orders[c.b.to] && ORD[G.orders[c.b.to].k].t === 'D');
 heroFx('Бурдур', {
-  card: (c, v) => (c.s === 'a' && !(G.orders[c.b.to] && ORD[G.orders[c.b.to].k].t === 'D') ? v * 2 : v)
+  card: (c, v) => (burdurOn(c) ? v * 2 : v),
+  marks(c, m) {
+    if (burdurOn(c)) m.sw += 1;
+  }
+});
+// Болг: знаков меча столько, сколько сила карты противника (после всех изменений её силы)
+heroFx('Болг', {
+  afterCards(c, res) {
+    const n = res[c.o].card;
+    if (n <= 0) return;
+    res[c.s].sw += n;
+    res[c.s].hfx.push(`Болг: +${n} меч. (сила карты противника)`);
+  },
+  bot(c) {
+    c.my += 1;
+  }
 });
 heroFx('Древобород', {
   card(c, v) {
@@ -6330,6 +6378,7 @@ function skipBattleStep(b) {
     pickCard(i);
   } else if (b.stage === 'choice') answer(null);
   else if (b.stage === 'kill') killAnswer([...Array(b.ask.n).keys()]);
+  else if (b.stage === 'restore') restoreAnswer(b.ask.opts[0]);
   else if (b.stage === 'retreat') retreatAnswer(b.ask.opts[0]);
   else if (b.stage === 'post') postAnswer(null);
   else if (b.stage === 'reveal') battleResolve();
@@ -6612,6 +6661,11 @@ const COMMANDS = {
     when: () => battleStage('kill'),
     run: (pi, [idx]) => killAnswer(cmdArr(idx).map(cmdInt))
   },
+  restoreAnswer: {
+    who: 'decider',
+    when: () => battleStage('restore'),
+    run: (pi, [u]) => restoreAnswer(typeof u === 'string' ? u : null)
+  },
   retreatAnswer: {
     who: 'decider',
     when: () => battleStage('retreat'),
@@ -6739,6 +6793,6 @@ function runCommand(pi, name, args) {
     FACTIONS,
     MAX_PLAYERS,
     BOT_LV,
-    fns: {active, actorNow, addPrev, afterAttackStep, aggrEff, aliveCount, aliveN, alivePlayers, allied, amandilSupport, amandilTargets, answer, applyAct, applyAuto, applyHand, applyOff, applyOwn, applyPalantirConflicts, applyRelic, applySupPre, army, ask, askApplyOrders, askBestFrom, askBot, askFreeKey, askFreeText, askNearMine, askProblem, askReply, askSavesCoins, askSetOrder, askSpares, askText, asksFor, asksNewRound, atkOrd, attackBack, attackCancelOrder, attackGo, attackPickFrom, attackPickTo, attackSetTake, attacksLeft, balinTargets, base, battleCalc, battleOrder, battleResolve, battleStage, battleWinner, bfsDist, bilboPick, bldCount, botAct, botAnswer, botAttack, botBelief, botBuild, botBusy, botCmd, botDecideFairly, botFallback, botHasHumanMate, botIntent, botKill, botLearn, botLv, botMem, botMemSave, botNeutralSide, botNoise, botPalantir, botPickCard, botPlan, botPlanCore, botPlanOnce, botPlanSearch, botPost, botRetreat, botRing, botRingOnce, botSetup, botStep, botStepOnce, botStyle, botTellPlan, botWaitsForMates, bp, buildDone, buyAt, byStr, calcCore, calcSide, canReach, canRecruitAt, canUndo, canUseRing, cardExp, cardOf, celebornPullback, checkElims, chooseMove, clearBattleOrders, clearSoloGate, cmdArr, cmdInt, cmdObj, cmdSide, cname, coinsPre, commandAllowed, count, curEv, curMargin, dealGuess, decUsed, decider, declareWin, decreeLimit, defWalls, discardBattleCards, discardCard, distMap, drawRelic, effName, elrondBottom, elrondPeek, endBattle, endBoost, endRound, enemiesOf, estAttack, evArrange, evAskUnit, evAuto, evCardBanned, evDeckFresh, evDone, evDraw, evFacBonus, evMineGold, evNext, evNextTxt, evOrdBanned, evOrdMod, evPick, evPickUnit, evQueueFor, evSkip, evStepValid, evTargets, far2, finishCancelled, fixF, fixOldState, fname, foePri, freeT, fxCtx, fxOf, galNote, galProt, gate, guessCoins, handFx, handHas, handHeroes, hasBuildings, hasFort, hasFx, hasWalls, heroBattleRewards, heroExtraDecrees, heroFx, heroPostActions, heroReach, heroesInHand, hideBattleCards, hideChat, hideEvents, hideForeignOrders, homeOwner, homesArea, homesLinked, inDiscard, inHand, income, isBot, isOff, killAnswer, killN, learnedAtk, leaveOrigin, linkHomes, load, log, lsKey, mapAroundHomes, menaceTo, migrateNames, migrateTracks, movable, newBattle, newGame, nextAttacker, nextBuilder, nextPlanner, nextPost, nextSupport, normalizeOwners, oppWeights, pairU, palRank, palantirDone, pauseOff, pauseSet, pauseWho, pickCard, planAttackCands, planDefense, planDone, planEligible, planOrder, planPickAttacks, planRestDefense, planSupport, playerView, posValue, postAnswer, powerOf, preAdj, recordLastBattle, refillHand, relValue, relicOk, rescueOffUnits, resolve2, resolve3, resolveRandom, retreatAnswer, retreatOptions, revealOrders, rewardUnitsLost, ringHolder, ringRank, rowFor, runCommand, runPre, save, seesAllyInfo, selStage, setOrder, setSideUnits, setTurnSecRule, shuffled, sideFx, sideSum, sideUnits, sideUnitsPower, simPrep, simRound, simWith, simul, sinkTracks, sirenKill, skipAttacks, skipBattleStep, skipBotBattles, skipFor, spendCost, stakeOf, stall, startAttacks, startBuild, startEvents, startLobbyGame, startPlan, startPre, strength, supEst, supOK, supOfferAnswer, supportChoose, supportCounts, supportPower, supportPreset, supportRequest, surrender, tValue, takeFromHand, taurielPick, teamArmy, teamFocus, teamName, teamOf, terrCount, thrOn, threat, timeoutAct, timeoutAttack, tmKey, trackDown, trackUp, turnSec, turnTimerTick, undoAct, unitStr, useRing, usedOrders, wallsPower}
+    fns: {active, actorNow, addPrev, afterAttackStep, aggrEff, aliveCount, aliveN, alivePlayers, allied, amandilSupport, amandilTargets, answer, applyAct, applyAuto, applyHand, applyOff, applyOwn, applyPalantirConflicts, applyRelic, applySupPre, army, ask, askApplyOrders, askBestFrom, askBot, askFreeKey, askFreeText, askNearMine, askProblem, askReply, askSavesCoins, askSetOrder, askSpares, askText, asksFor, asksNewRound, atkOrd, attackBack, attackCancelOrder, attackGo, attackPickFrom, attackPickTo, attackSetTake, attacksLeft, balinTargets, base, battleCalc, battleOrder, battleResolve, battleStage, battleWinner, bfsDist, bilboPick, bldCount, botAct, botAnswer, botAttack, botBelief, botBuild, botBusy, botCmd, botDecideFairly, botFallback, botHasHumanMate, botIntent, botKill, botLearn, botLv, botMem, botMemSave, botNeutralSide, botNoise, botPalantir, botPickCard, botPlan, botPlanCore, botPlanOnce, botPlanSearch, botPost, botRestorePick, botRetreat, botRing, botRingOnce, botSetup, botStep, botStepOnce, botStrongestFoe, botStyle, botTellPlan, botWaitsForMates, bp, buildDone, buyAt, byStr, calcCore, calcSide, canReach, canRecruitAt, canUndo, canUseRing, cardExp, cardOf, celebornPullback, checkElims, chooseMove, clearBattleOrders, clearSoloGate, cmdArr, cmdInt, cmdObj, cmdSide, cname, coinsPre, commandAllowed, count, curEv, curMargin, dealGuess, decUsed, decider, declareWin, decreeLimit, defWalls, discardBattleCards, discardCard, distMap, drawRelic, effName, elrondBottom, elrondPeek, endBattle, endBoost, endRound, enemiesOf, estAttack, evArrange, evAskUnit, evAuto, evCardBanned, evDeckFresh, evDone, evDraw, evFacBonus, evMineGold, evNext, evNextTxt, evOrdBanned, evOrdMod, evPick, evPickUnit, evQueueFor, evSkip, evStepValid, evTargets, far2, finishCancelled, fixF, fixOldState, fname, foePri, freeT, fxCtx, fxOf, galNote, galProt, gate, guessCoins, handFx, handHas, handHeroes, hasBuildings, hasFort, hasFx, hasWalls, heroBattleRewards, heroExtraDecrees, heroFx, heroPostActions, heroReach, heroesInHand, hideBattleCards, hideChat, hideEvents, hideForeignOrders, homeOwner, homesArea, homesLinked, inDiscard, inHand, income, isBot, isOff, killAnswer, killN, learnedAtk, leaveOrigin, linkHomes, load, log, lsKey, mapAroundHomes, menaceTo, migrateNames, migrateTracks, movable, newBattle, newGame, nextAttacker, nextBuilder, nextPlanner, nextPost, nextSupport, normalizeOwners, oppWeights, pairU, palRank, palantirDone, pauseOff, pauseSet, pauseWho, pickCard, planAttackCands, planDefense, planDone, planEligible, planOrder, planPickAttacks, planRestDefense, planSupport, playerView, posValue, postAnswer, powerOf, preAdj, recordLastBattle, refillHand, relValue, relicOk, rescueOffUnits, resolve2, resolve3, resolveRandom, restoreAnswer, restoreAskOrGo, restoreOptions, retreatAnswer, retreatOptions, revealOrders, rewardUnitsLost, ringHolder, ringRank, rowFor, runCommand, runPre, sarumanTakes, save, seesAllyInfo, selStage, setOrder, setSideUnits, setTurnSecRule, shuffled, sideFx, sideSum, sideUnits, sideUnitsPower, simPrep, simRound, simWith, simul, sinkTracks, sirenKill, skipAttacks, skipBattleStep, skipBotBattles, skipFor, spendCost, stakeOf, stall, startAttacks, startBuild, startEvents, startLobbyGame, startPlan, startPre, strength, supEst, supOK, supOfferAnswer, supportChoose, supportCounts, supportPower, supportPreset, supportRequest, surrender, tValue, takeFromHand, taurielPick, teamArmy, teamFocus, teamName, teamOf, terrCount, thrOn, threat, timeoutAct, timeoutAttack, tmKey, trackDown, trackUp, turnSec, turnTimerTick, undoAct, unitStr, useRing, usedOrders, wallsPower}
   };
 }

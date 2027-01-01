@@ -66,6 +66,14 @@ label.ck{display:flex;gap:8px;align-items:center}
 #zoom{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:4px}
 #zoom button{width:38px;height:38px;padding:0;font-size:20px}
 .file{position:relative;overflow:hidden} .file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#gS{pointer-events:none;opacity:.75} #gS.on{pointer-events:auto;opacity:1}
+.searoute{fill:none;stroke:#c0392b;stroke-width:11;stroke-dasharray:44 30;opacity:.9}
+.seaone.sel .searoute{stroke:#ffd24a}
+.seahit{fill:none;stroke:transparent;stroke-width:22px;vector-effect:non-scaling-stroke;cursor:pointer}
+.seaship{cursor:ew-resize} .seaanchor{pointer-events:none}
+.seapt{fill:#ffd24a;stroke:#1a0f05;stroke-width:1.5;vector-effect:non-scaling-stroke;cursor:grab} .seapt.sel{fill:#fff}
+.sealists{display:flex;flex-direction:column;gap:4px;margin:8px 0} .sealist.on{outline:2px solid #ffd24a}
+.seah{margin:10px 0 4px;color:#f3cf7a;font-size:14px} .seaend{border:1px solid rgba(217,184,0,.3);border-radius:6px;padding:6px;margin:6px 0;display:flex;flex-direction:column;gap:4px}
 </style>
 <style>
 #hswitch{display:block;width:100%;margin:8px 0 4px;padding:9px;font-weight:700;font-size:14px;background:#7a5a1a;color:#fff3d0;border:1px solid #d9a441;border-radius:8px;cursor:pointer}
@@ -116,11 +124,12 @@ label.ck{display:flex;gap:8px;align-items:center}
     <button data-m="draw" onclick="setMode('draw')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20l4-1 11-11-3-3L5 16z"/></svg>Нарисовать <kbd>5</kbd></button>
     <button data-m="redraw" onclick="setMode('redraw')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 17c4-8 8 4 12-4 2-4 4-5 6-5"/><circle cx="3" cy="17" r="1.8"/><circle cx="21" cy="8" r="1.8"/></svg>Перерисовать участок <kbd>7</kbd></button>
     <button data-m="adj" onclick="setMode('adj')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="5" cy="12" r="3"/><circle cx="19" cy="6" r="3"/><circle cx="19" cy="18" r="3"/><path d="M8 11l8-4M8 13l8 4"/></svg>Соседство <kbd>6</kbd></button>
+    <button data-m="sea" onclick="setMode('sea')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="5" r="2"/><path d="M12 7v13M8 10h8M5 14c0 4 3 6 7 6s7-2 7-6"/></svg>Морские пути <kbd>8</kbd></button>
   </div>
   <div class="row" style="margin-top:8px"><button onclick="undo()" title="Ctrl+Z">↶ Отменить</button><button onclick="redo()" title="Ctrl+Y">↷ Вернуть</button>
     <label class="ck" style="margin:0 0 0 auto"><input type="checkbox" checked onchange="showLabels=this.checked;renderTerr()"> Названия</label></div>
   <h2>Найти территорию</h2><input id="q" placeholder="Начните вводить название…" oninput="renderList()"><div id="list"></div>
-  <h2>Выбранная территория</h2>
+  <h2 id="propsH">Выбранная территория</h2>
   <div id="props"></div>
   <h2>Фон карты</h2>
   <div id="bginfo" class="dim"></div>
@@ -137,7 +146,7 @@ label.ck{display:flex;gap:8px;align-items:center}
 <div id="wrap">
   <svg id="map" viewBox="0 660 5120 3436" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Карта Средиземья">
     <image href="map.jpg?v=a1d1c87f" x="0" y="660" width="5120" height="3436" opacity=".85" preserveAspectRatio="none"/>
-    <g id="gT"></g><g id="gA"></g><g id="gL"></g><g id="gN"></g><g id="gX"></g>
+    <g id="gT"></g><g id="gS"></g><g id="gA"></g><g id="gL"></g><g id="gN"></g><g id="gX"></g>
   </svg>
   <div id="zoom"><button onclick="zoomBy(1/1.4)" aria-label="Приблизить">+</button><button onclick="zoomBy(1.4)" aria-label="Отдалить">−</button><button onclick="fitView()" aria-label="Вся карта" style="font-size:14px">⤢</button></div>
   <div id="toast"></div><div id="tip"></div><div id="bar"></div>
@@ -153,6 +162,7 @@ label.ck{display:flex;gap:8px;align-items:center}
 <li><b>Склейка:</b> если отпустить перетаскиваемую точку рядом с чужой точкой или границей, она приклеится к ней — щелей не будет.</li>
 <li><b>Флажок</b> на выбранной территории — место, где в игре стоят отряды и замок. Его можно перетащить.</li>
 <li><b>Соседство</b> <kbd>6</kbd> — кто с кем граничит считается само по общим границам. Чтобы связать территории через воду или разорвать связь, щёлкните по двум территориям.</li>
+<li><b>Морские пути</b> <kbd>8</kbd> — пунктир с кораблями и якорями, которым в игре показано, куда можно плыть. «＋ Новый морской путь» — щёлкните по двум территориям. Точки пути тащите мышью (двойной щелчок по линии — новая точка, правый щелчок по точке — убрать), корабль тащите вдоль пути; справа — какой корабль, с какой стороны линии и где якорь.</li>
 <li>Ошиблись — <kbd>Ctrl</kbd>+<kbd>Z</kbd> или «Отменить». <kbd>Esc</kbd> прерывает действие.</li>
 <li>Всё сохраняется в браузере само. Когда карта готова, нажмите <b>«Сохранить файл»</b> и отправьте файл Андрею.</li></ul>
 <p class="dim">Снизу на карте всегда есть подсказка к текущему инструменту. Список «Проверка» слева показывает, что ещё нужно доделать — по замечанию можно щёлкнуть.</p>
@@ -161,7 +171,10 @@ label.ck{display:flex;gap:8px;align-items:center}
 </div>
 <script>try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i),v=localStorage.getItem(k);if(v&&v.indexOf('Нуминор')>=0)localStorage.setItem(k,v.split('Нуминор').join('Нуменор'));}}catch(e){}</script>
 <script src="data/editor-init-map.js?v=749694ec"></script>
-<script src="js/editor/map-editor.js?v=1e8a3533"></script>
+<script src="data/sea-routes.js?v=767371c8"></script>
+<script src="js/ui/sea-geom.js?v=c2b76df8"></script>
+<script src="js/editor/sea-editor.js?v=4738fba9"></script>
+<script src="js/editor/map-editor.js?v=2417114b"></script>
 
 <div id="hed"><div class="hs">
  <h1>Редактор героев</h1><div class="sub">Битва за Средиземье · черновик хранится в этом браузере</div>
@@ -254,5 +267,5 @@ label.ck{display:flex;gap:8px;align-items:center}
 </div></div>
 <script src="js/editor/card-layout.js?v=b0419a1d"></script>
 
-<script src="js/editor/update.js?v=6629248e"></script>
+<script src="js/editor/update.js?v=24e0e9f4"></script>
 </body></html>

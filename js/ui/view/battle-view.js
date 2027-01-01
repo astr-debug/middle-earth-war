@@ -254,10 +254,20 @@ function battleChoiceHtml(b, me, head, ro) {
       btn('Да, поддержать', 'answer(true);render()', false, 'main') +
       btn('Нет', 'answer(false);render()') +
       `</div>`;
-  if (['karsh', 'gulmatar', 'golf', 'alatar', 'saleme', 'saruman'].includes(a.kind))
+  if (['karsh', 'siren', 'gulmatar', 'golf', 'alatar', 'saleme', 'saruman'].includes(a.kind))
     h += unitPickHtml(a.kind);
   if (a.kind === 'coins') h += coinPickHtml(a);
   return h;
+}
+// Тауриэль: какой из погибших отрядов восстановить
+function battleRestoreHtml(b, me, head) {
+  return (
+    head +
+    `<h4>Тауриэль: можно бесплатно восстановить 1 отряд, погибший от мечей противника</h4><div class="ob">` +
+    b.ask.opts.map(u => btn(UNIT[u].name, `restoreAnswer('${u}');render()`, false, 'main')).join('') +
+    btn('Не восстанавливать', 'restoreAnswer(null);render()') +
+    `</div>`
+  );
 }
 function battleKillHtml(b, me, head, ro) {
   return head + `<h4>Выберите ${b.ask.n} своих отряд(а), которые погибнут</h4>` + unitPickHtml('kill');
@@ -386,6 +396,7 @@ function battlePanel(ro, noHead) {
     return battleCardPickHtml(b, me, head, ro);
   if (b.stage === 'choice') return battleChoiceHtml(b, me, head, ro);
   if (b.stage === 'kill') return battleKillHtml(b, me, head, ro);
+  if (b.stage === 'restore') return battleRestoreHtml(b, me, head);
   if (b.stage === 'retreat') return battleRetreatHtml(b, me, head, ro);
   if (b.stage === 'post') return battlePostHtml(b, me, head, ro);
   return battleRevealHtml(b, me, head, ro);

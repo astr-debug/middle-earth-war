@@ -170,6 +170,15 @@ def game_tests(pg, errs):
 def editor_tests(br, base):
     errs = []; pg = open_page(br, base + 'redaktor.html', errs)
     check('редактор карты загружается', not errs and pg.evaluate("S.terr.length") >= 100, errs[:2])
+    # морские пути в редакторе карты: видны, точку можно утащить мышью, путь попадает в файл карты
+    sea = pg.evaluate("""(()=>{ help(false); setMode('sea'); seaSelect(0); view={x:0,y:1300,w:3400,h:2700}; setVB(); renderAll();
+       const c=document.querySelector('#gS .seapt[data-pt="1"]').getBoundingClientRect();
+       return [document.querySelectorAll('#gS .searoute').length, c.x+c.width/2, c.y+c.height/2, S.sea[0].path[1].join()]; })()""")
+    pg.mouse.move(sea[1], sea[2]); pg.mouse.down(); pg.mouse.move(sea[1] + 40, sea[2] + 30, steps=5); pg.mouse.up()
+    out = pg.evaluate("(()=>{ const r=exportData().seaRoutes; return [r.length, r[0].a, r[0].b, r[0].path[1].join(), r[0].ends[1].ship]; })()")
+    check('редактор: морские пути видны, точку можно утащить, путь уходит в файл карты',
+          sea[0] == 3 and out[:3] == [3, 'Нуменор', 'Серые Гавани'] and out[3] != sea[3] and out[4] == 'ship_elf', (sea, out))
+    pg.evaluate("undo(); setMode('sel')")
     pg.evaluate("localStorage.removeItem('ring_hero_edits')"); pg.click('#hswitch'); pg.wait_for_timeout(2500)
     ok = pg.evaluate("!!HED.base&&Object.keys(HED.base).length===17")
     check('редактор героев загружает данные игры', ok and not errs, errs[:2])

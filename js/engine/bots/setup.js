@@ -179,7 +179,8 @@ function decider() {
     if (b.stage === 'cardD') return b.def;
     if (b.stage === 'repick') return bp(b.repickSide);
     if (b.stage === 'choice') return b.ask.kind === 'consent' ? b.ask.who : bp(b.ask.side);
-    if (b.stage === 'kill' || b.stage === 'retreat' || b.stage === 'post') return bp(b.ask.side);
+    if (b.stage === 'kill' || b.stage === 'restore' || b.stage === 'retreat' || b.stage === 'post')
+      return bp(b.ask.side);
     if (b.stage === 'reveal') return b.att;
     return null;
   }

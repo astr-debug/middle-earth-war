@@ -23,6 +23,7 @@ function botAct() {
     if (b.stage === 'repick') return botCmd('pickCard', botPickCard(b.repickSide, pi));
     if (b.stage === 'choice') return botAnswer(pi);
     if (b.stage === 'kill') return botKill(pi);
+    if (b.stage === 'restore') return botCmd('restoreAnswer', botRestorePick(b.ask.opts));
     if (b.stage === 'retreat') return botRetreat(pi);
     if (b.stage === 'post') return botPost(pi);
     if (b.stage === 'reveal') {
@@ -52,6 +53,7 @@ function botFallback() {
         b.ask.kind === 'alatar' ? [] : b.ask.kind === 'coins' || b.ask.kind === 'gulmatar' ? 0 : null
       );
     if (b.stage === 'kill') return botCmd('killAnswer', [...Array(b.ask.n).keys()]);
+    if (b.stage === 'restore') return botCmd('restoreAnswer', b.ask.opts[0]);
     if (b.stage === 'retreat') return botCmd('retreatAnswer', b.ask.opts[0]);
     if (b.stage === 'post') return botCmd('postAnswer', null);
     if (b.stage === 'reveal') return botCmd('battleResolve');

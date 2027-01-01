@@ -233,6 +233,7 @@ const UI_COMMANDS = [
   'supportChoose',
   'battleResolve',
   'killAnswer',
+  'restoreAnswer',
   'retreatAnswer',
   'postAnswer',
   'attackPickFrom',
