@@ -207,7 +207,7 @@ function renderOver() {
           .map(i => esc(P(i).f))
           .join(', ')
       : esc(P(w).f)
-  } ${G.winBy === 'rounds' ? `побеждает по итогам ${G.round} раундов` : 'захватывает Средиземье'}</div><div class="ob">${btn('Посмотреть карту', "window._overSeen=G.round+'-'+G.winner;render()")}${btn('Новая игра', "uiAsk('Начать новую игру?',resetGame)", false, 'main')}</div></div>`;
+  } ${G.winBy === 'rounds' ? `побеждает по итогам ${G.round} раундов` : 'захватывает Средиземье'}</div><div class="ob">${btn('Посмотреть карту', "window._overSeen=G.round+'-'+G.winner;render()")}${btn('Новая игра', 'resetGame()', false, 'main')}</div></div>`;
   el.style.display = 'flex';
 }
 function renderResult() {
