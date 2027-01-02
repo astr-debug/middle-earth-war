@@ -320,6 +320,8 @@ export class RoomLogic {
     const L = this.lobby;
     return {
       off: L.off,
+      auto: L.auto == null ? null : L.auto,
+      roundWin: !!L.roundWin, // победа по раундам — видна всем, переключатель у создателя
       players: L.players.map((p, i) => ({
         tok: p.tok === tok || p.bot ? p.tok : 'player-' + i,
         name: p.name,

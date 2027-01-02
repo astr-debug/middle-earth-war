@@ -25,7 +25,7 @@ addEventListener('resize',fit); fit();
 function goHashPage(){ const m=/^#p(\d+)$/.exec(location.hash); if(!m) return; const d=document.querySelectorAll('.pw')[+m[1]-1]; if(d) L.scrollTop=d.offsetTop-10; }
 addEventListener('hashchange',goHashPage); addEventListener('load',()=>setTimeout(goHashPage,150)); setTimeout(goHashPage,200);
 </script><script>// ===== Автообновление: сравниваем версию страницы с version.json на сайте =====
-const BUILD = '20270102032307';
+const BUILD = '20270102213722';
 (function(){
   let shown=false;
   function inGame(){ try{ return typeof G!=='undefined'&&G&&G.phase&&G.phase!=='over'&&!(document.getElementById('menu')&&getComputedStyle(document.getElementById('menu')).display!=='none'); }catch(e){ return false; } }

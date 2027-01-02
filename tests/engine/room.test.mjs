@@ -184,3 +184,17 @@ test('карта вокруг фракций: даже при 0 шагов ст�
   const d = F.bfsDist([homes[0]]);
   ok(E.N - off.size <= d[homes[1]] + d[homes[2]] + 1, 'включено слишком много: ' + (E.N - off.size));
 });
+
+test('комната: победа по раундам — создатель включает, все видят, партия начинается с ней', () => {
+  const R = room();
+  R.connect(A);
+  R.connect(B);
+  R.onMessage(A, { t: 'join', name: 'А', f: 'Гондор' }, 0);
+  R.onMessage(B, { t: 'join', name: 'Б', f: 'Мордор' }, 0);
+  R.onMessage(A, { t: 'lobby', op: 'rules', roundWin: true, id: 1 }, 0);
+  eq(R.publicLobby(B).roundWin, true, 'второй игрок видит включённую победу по раундам');
+  const err = R.onMessage(B, { t: 'lobby', op: 'rules', roundWin: false, id: 2 }, 0).err;
+  eq(err, 'Это может только создатель комнаты', 'чужой переключатель');
+  R.onMessage(A, { t: 'start', id: 3 }, 0);
+  eq(R.G.roundWin, 30, 'в начатой партии');
+});
