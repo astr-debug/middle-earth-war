@@ -5920,3 +5920,15 @@ body.nogame #panel summary {
 #mselp .mfoot {
   margin-top: 0.6em;
 }
+
+/* чат: число непрочитанных личных сообщений у фракции */
+#l2chat .to .unr {
+  display: inline-block;
+  min-width: 1.4em;
+  padding: 0 0.3em;
+  border-radius: 0.7em;
+  background: #c0392b;
+  color: #fff;
+  font-size: 0.8em;
+  text-align: center;
+}

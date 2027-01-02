@@ -1,7 +1,8 @@
 // Экран для компьютера (схема владельца 19.12)
 // ===================== Новый экран для компьютера (схема владельца 19.12) =====================
 let L2Z = null,
-  L2CHAT_TO = -1;
+  L2CHAT_TO = -1,
+  L2CHAT_SEEN = {}; // сколько личных сообщений от каждой фракции уже прочитано
 function l2On() {
   return innerWidth >= 900 || (innerWidth >= 560 && innerWidth > innerHeight);
 }
@@ -254,7 +255,12 @@ function l2ChatHtml(me, pm, showHand) {
     ch.dataset.ok = 1;
     ch.innerHTML = `<div class="cm"><h5>Чат</h5><div class="msgs"></div><div class="ask"></div><input id="l2in" maxlength="200" placeholder="Сообщение… (Enter — отправить)" onkeydown="if(event.key==='Enter')l2Send()"></div><div class="to"></div>`;
   }
-  const vis = (G.chat || []).filter(m => m.to < 0 || m.to === me || m.p === me).slice(-60);
+  // «Все» — только общий чат; вкладка фракции — личная переписка с ней
+  const priv = (m, i) => (m.p === me && m.to === i) || (m.p === i && m.to === me);
+  const vis = (G.chat || []).filter(m => (L2CHAT_TO < 0 ? m.to < 0 : priv(m, L2CHAT_TO))).slice(-60);
+  if (L2CHAT_TO >= 0)
+    L2CHAT_SEEN[L2CHAT_TO] = (G.chat || []).filter(m => m.p === L2CHAT_TO && m.to === me).length;
+  const unread = i => (G.chat || []).filter(m => m.p === i && m.to === me).length - (L2CHAT_SEEN[i] || 0);
   ch.querySelector('.msgs').innerHTML =
     vis
       .map(
@@ -278,7 +284,7 @@ function l2ChatHtml(me, pm, showHand) {
   ]
     .map(
       ([i, n]) =>
-        `<div class="${L2CHAT_TO === i ? 'on' : ''}" onclick="L2CHAT_TO=${i};renderL2()">${esc(n)}</div>`
+        `<div class="${L2CHAT_TO === i ? 'on' : ''}" onclick="L2CHAT_TO=${i};renderL2()">${esc(n)}${i >= 0 && unread(i) > 0 ? ` <span class="unr">${unread(i)}</span>` : ''}</div>`
     )
     .join('');
 }

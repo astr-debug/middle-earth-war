@@ -1,5 +1,5 @@
 // ===== Автообновление: сравниваем версию страницы с version.json на сайте =====
-const BUILD = '20270102213916';
+const BUILD = '20270102214615';
 (function () {
   let shown = false;
   function inGame() {
